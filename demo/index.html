@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>pangen — Primate Avatar Gallery</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 32px;
+        background: #0d0f14;
+        color: #f4f3ee;
+        font-family: system-ui, -apple-system, sans-serif;
+      }
+      h1 {
+        margin: 0 0 8px;
+        font-size: 28px;
+      }
+      p {
+        margin: 0 0 24px;
+        color: #abb2c2;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
+        gap: 18px;
+      }
+      .card {
+        background: #171b24;
+        border: 1px solid #282e3d;
+        border-radius: 16px;
+        padding: 14px;
+        text-align: center;
+      }
+      .card img {
+        width: 112px;
+        height: 112px;
+        border-radius: 999px;
+        display: block;
+        margin: 0 auto 10px;
+        border: 2px solid #2f374a;
+      }
+      .name {
+        font-weight: 700;
+        font-size: 14px;
+      }
+      .pt {
+        color: #94a3b8;
+        font-size: 12px;
+        margin-top: 2px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>pangen — 20 Primate Species</h1>
+    <p>Procedural SVG primate avatars (zero dependencies).</p>
+    <div id="grid" class="grid"></div>
+    <script type="module">
+      import { createPrimateAvatar, PRIMATE_PRESETS } from "../dist/index.js";
+      const grid = document.getElementById("grid");
+      for (const preset of PRIMATE_PRESETS) {
+        const avatar = createPrimateAvatar(preset.config);
+        const card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML = `<img src="${avatar.toDataUri()}" alt="${preset.labelEn}" /><div class="name">${preset.labelEn}</div><div class="pt">${preset.labelPt}</div>`;
+        grid.appendChild(card);
+      }
+    </script>
+  </body>
+</html>
