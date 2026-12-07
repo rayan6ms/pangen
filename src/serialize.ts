@@ -1,6 +1,7 @@
 import {
   PRIMATE_ACCESSORY_IDS,
   PRIMATE_BG_COLORS,
+  PRIMATE_BG_STYLES,
   PRIMATE_EYE_IDS,
   PRIMATE_GLASSES_IDS,
   PRIMATE_HEADWEAR_IDS,
@@ -8,6 +9,7 @@ import {
   PRIMATE_PALETTE_IDS,
   PRIMATE_SPECIES_IDS,
   type PrimateAccessoryId,
+  type PrimateBackgroundStyle,
   type PrimateBgColor,
   type PrimateConfig,
   type PrimateEyeId,
@@ -18,14 +20,15 @@ import {
   type PrimateSpeciesId,
 } from "./types.js";
 
-const SPECIES_SET = new Set<string>(PRIMATE_SPECIES_IDS);
-const PALETTE_SET = new Set<string>(PRIMATE_PALETTE_IDS);
-const EYE_SET = new Set<string>(PRIMATE_EYE_IDS);
-const MOUTH_SET = new Set<string>(PRIMATE_MOUTH_IDS);
-const HEADWEAR_SET = new Set<string>(PRIMATE_HEADWEAR_IDS);
-const GLASSES_SET = new Set<string>(PRIMATE_GLASSES_IDS);
-const ACCESSORY_SET = new Set<string>(PRIMATE_ACCESSORY_IDS);
-const BG_SET = new Set<string>(PRIMATE_BG_COLORS);
+export const SPECIES_SET = new Set<string>(PRIMATE_SPECIES_IDS);
+export const PALETTE_SET = new Set<string>(PRIMATE_PALETTE_IDS);
+export const EYE_SET = new Set<string>(PRIMATE_EYE_IDS);
+export const MOUTH_SET = new Set<string>(PRIMATE_MOUTH_IDS);
+export const HEADWEAR_SET = new Set<string>(PRIMATE_HEADWEAR_IDS);
+export const GLASSES_SET = new Set<string>(PRIMATE_GLASSES_IDS);
+export const ACCESSORY_SET = new Set<string>(PRIMATE_ACCESSORY_IDS);
+export const BG_SET = new Set<string>(PRIMATE_BG_COLORS);
+export const BG_STYLE_SET = new Set<string>(PRIMATE_BG_STYLES);
 
 export const PANGEN_PREFIX = "pangen:v1:";
 
@@ -44,13 +47,16 @@ export function serializePrimateConfig(cfg: PrimateConfig): `pangen:v1:${string}
     `ac=${cfg.accessory}`,
     `bg=${cfg.bgColor}`,
   ];
+  if (cfg.bgStyle && cfg.bgStyle !== "spotlight" && BG_STYLE_SET.has(cfg.bgStyle)) {
+    parts.push(`bs=${cfg.bgStyle}`);
+  }
   return `${PANGEN_PREFIX}${parts.join(":")}` as `pangen:v1:${string}`;
 }
 
 export function parsePrimateConfig(value: string): PrimateConfig | null {
-  if (!isPrimateAvatarId(value) || value.length > 160) return null;
+  if (!isPrimateAvatarId(value) || value.length > 180) return null;
   const parts = value.slice(PANGEN_PREFIX.length).split(":");
-  if (parts.length !== 8) return null;
+  if (parts.length !== 8 && parts.length !== 9) return null;
 
   const map: Record<string, string> = {};
   for (const part of parts) {
@@ -70,6 +76,7 @@ export function parsePrimateConfig(value: string): PrimateConfig | null {
   const g = map.g ?? "";
   const ac = map.ac ?? "";
   const bg = map.bg ?? "";
+  const bs = map.bs;
 
   if (
     !SPECIES_SET.has(sp) ||
@@ -79,12 +86,14 @@ export function parsePrimateConfig(value: string): PrimateConfig | null {
     !HEADWEAR_SET.has(hw) ||
     !GLASSES_SET.has(g) ||
     !ACCESSORY_SET.has(ac) ||
-    !BG_SET.has(bg)
+    !BG_SET.has(bg) ||
+    (bs !== undefined && !BG_STYLE_SET.has(bs)) ||
+    (parts.length === 9 && bs === undefined)
   ) {
     return null;
   }
 
-  return {
+  const config: PrimateConfig = {
     species: sp as PrimateSpeciesId,
     palette: p as PrimatePaletteId,
     eyes: e as PrimateEyeId,
@@ -94,4 +103,8 @@ export function parsePrimateConfig(value: string): PrimateConfig | null {
     accessory: ac as PrimateAccessoryId,
     bgColor: bg as PrimateBgColor,
   };
+  if (bs && bs !== "spotlight") {
+    config.bgStyle = bs as PrimateBackgroundStyle;
+  }
+  return config;
 }

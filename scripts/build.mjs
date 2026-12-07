@@ -8,12 +8,15 @@ execFileSync(
   [
     "build",
     "src/index.ts",
+    "src/presets.ts",
+    "src/meta.ts",
     "--outdir",
     "dist",
     "--format",
     "esm",
     "--target",
     "browser",
+    "--splitting",
     "--minify",
   ],
   { stdio: "inherit" },
@@ -51,6 +54,7 @@ const schema = {
   glasses: [...pkg.PRIMATE_GLASSES_IDS],
   accessories: [...pkg.PRIMATE_ACCESSORY_IDS],
   bgColors: [...pkg.PRIMATE_BG_COLORS],
+  bgStyles: [...pkg.PRIMATE_BG_STYLES],
 };
 writeFileSync("dist/schema.json", `${JSON.stringify(schema, null, 2)}\n`);
 

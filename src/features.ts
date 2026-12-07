@@ -70,7 +70,12 @@ export const PRIMATE_ACCESSORY_OPTIONS: readonly FeatureMeta<PrimateAccessoryId>
   { id: "bandaid", labelEn: "Cheek Patch", labelPt: "Curativo" },
 ];
 
-function singleEye(cx: number, cy: number, scale: number, kind: "normal" | "wide" | "sparkle"): string {
+function singleEye(
+  cx: number,
+  cy: number,
+  scale: number,
+  kind: "normal" | "wide" | "sparkle",
+): string {
   const rWhite = (kind === "wide" ? 13 : 11) * scale;
   const rPupil = (kind === "wide" ? 6.2 : 6.4) * scale;
   const rShine = 2.6 * scale;
@@ -91,32 +96,27 @@ export function renderEyes(
   eyeY: number,
   scale: number,
   darkFace = false,
+  eyelidFill = "#8c4a2f",
 ): string {
   const lx = 103;
   const rx = 153;
   const stroke = darkFace ? "#f8fafc" : INK;
-  const browY = eyeY - 17 * Math.min(scale, 1.12);
+  const browY = eyeY - 19 * Math.min(scale, 1.12);
 
   switch (eyes) {
     case "bright":
-      return `
-        ${singleEye(lx, eyeY, scale, "normal")}
-        ${singleEye(rx, eyeY, scale, "normal")}
-      `;
+      return `${singleEye(lx, eyeY, scale, "normal")}${singleEye(rx, eyeY, scale, "normal")}`;
 
     case "happy":
-      return `
-        <path d="M${lx - 11} ${eyeY + 3} Q${lx} ${eyeY - 12 * scale} ${lx + 11} ${eyeY + 3}" fill="none" stroke="${stroke}" stroke-width="4.8" stroke-linecap="round"/>
-        <path d="M${rx - 11} ${eyeY + 3} Q${rx} ${eyeY - 12 * scale} ${rx + 11} ${eyeY + 3}" fill="none" stroke="${stroke}" stroke-width="4.8" stroke-linecap="round"/>
-      `;
+      return `<path d="M${lx - 11} ${eyeY + 3} Q${lx} ${eyeY - 12 * scale} ${lx + 11} ${eyeY + 3}" fill="none" stroke="${stroke}" stroke-width="4.8" stroke-linecap="round"/><path d="M${rx - 11} ${eyeY + 3} Q${rx} ${eyeY - 12 * scale} ${rx + 11} ${eyeY + 3}" fill="none" stroke="${stroke}" stroke-width="4.8" stroke-linecap="round"/>`;
 
-    case "chill":
-      return `
-        ${singleEye(lx, eyeY, scale, "normal")}
-        ${singleEye(rx, eyeY, scale, "normal")}
-        <path d="M${lx - 13 * scale} ${eyeY - 2} L${lx + 13 * scale} ${eyeY - 2}" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>
-        <path d="M${rx - 13 * scale} ${eyeY - 2} L${rx + 13 * scale} ${eyeY - 2}" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>
-      `;
+    case "chill": {
+      const rLid = 12.2 * scale;
+      const lidY = eyeY - 1.5;
+      const lidArc = (cx: number) =>
+        `<path d="M${(cx - rLid).toFixed(1)} ${lidY.toFixed(1)} A${rLid.toFixed(1)} ${rLid.toFixed(1)} 0 0 1 ${(cx + rLid).toFixed(1)} ${lidY.toFixed(1)} Z" fill="${eyelidFill}" stroke="${INK}" stroke-width="3.6" stroke-linejoin="round"/>`;
+      return `${singleEye(lx, eyeY + 1, scale, "normal")}${singleEye(rx, eyeY + 1, scale, "normal")}${lidArc(lx)}${lidArc(rx)}`;
+    }
 
     case "wink":
       return `
@@ -220,9 +220,11 @@ export function renderMouth(mouth: PrimateMouthId, y: number, darkFace = false):
   }
 }
 
-export function renderGlasses(glasses: PrimateGlassesId, eyeY: number): string {
+export function renderGlasses(glasses: PrimateGlassesId, eyeY: number, headRx = 58): string {
   const lx = 103;
   const rx = 153;
+  const templeLeft = Math.max(66, 128 - headRx);
+  const templeRight = Math.min(190, 128 + headRx);
 
   switch (glasses) {
     case "none":
@@ -233,14 +235,14 @@ export function renderGlasses(glasses: PrimateGlassesId, eyeY: number): string {
         <circle cx="${lx}" cy="${eyeY}" r="18" fill="#ffffff" fill-opacity="0.16" stroke="#f59e0b" stroke-width="4"/>
         <circle cx="${rx}" cy="${eyeY}" r="18" fill="#ffffff" fill-opacity="0.16" stroke="#f59e0b" stroke-width="4"/>
         <path d="M${lx + 18} ${eyeY} Q128 ${eyeY - 4} ${rx - 18} ${eyeY}" fill="none" stroke="#f59e0b" stroke-width="4"/>
-        <path d="M${lx - 18} ${eyeY} L72 ${eyeY - 4} M${rx + 18} ${eyeY} L184 ${eyeY - 4}" stroke="#f59e0b" stroke-width="3.6" stroke-linecap="round"/>
+        <path d="M${lx - 18} ${eyeY} L${templeLeft} ${eyeY - 3} M${rx + 18} ${eyeY} L${templeRight} ${eyeY - 3}" stroke="#f59e0b" stroke-width="3.6" stroke-linecap="round"/>
       `;
 
     case "shades":
       return `
         <rect x="82" y="${eyeY - 14}" width="40" height="27" rx="8" fill="#111827" stroke="${INK}" stroke-width="3.6"/>
         <rect x="134" y="${eyeY - 14}" width="40" height="27" rx="8" fill="#111827" stroke="${INK}" stroke-width="3.6"/>
-        <path d="M122 ${eyeY - 3} L134 ${eyeY - 3} M82 ${eyeY - 5} L70 ${eyeY - 8} M174 ${eyeY - 5} L186 ${eyeY - 8}" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>
+        <path d="M122 ${eyeY - 3} L134 ${eyeY - 3} M82 ${eyeY - 5} L${templeLeft} ${eyeY - 7} M174 ${eyeY - 5} L${templeRight} ${eyeY - 7}" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>
         <path d="M90 ${eyeY - 8} L100 ${eyeY + 6} M142 ${eyeY - 8} L152 ${eyeY + 6}" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity="0.35"/>
       `;
 
@@ -265,7 +267,12 @@ export function renderGlasses(glasses: PrimateGlassesId, eyeY: number): string {
   }
 }
 
-export function renderHeadwear(headwear: PrimateHeadwearId, hatY: number): string {
+export function renderHeadwear(
+  headwear: PrimateHeadwearId,
+  hatY: number,
+  headRx = 58,
+  earX = 72,
+): string {
   switch (headwear) {
     case "none":
       return "";
@@ -309,22 +316,31 @@ export function renderHeadwear(headwear: PrimateHeadwearId, hatY: number): strin
         </g>
       `;
 
-    case "headphones":
+    case "headphones": {
+      const bandLeft = 128 - earX + 4;
+      const bandRight = 128 + earX - 4;
+      const cupLeft = 128 - earX - 10;
+      const cupRight = 128 + earX - 12;
+      const archTop = Math.min(42, hatY - 14);
       return `
-        <path d="M62 126 C60 66 90 42 128 42 C166 42 196 66 194 126" fill="none" stroke="#38bdf8" stroke-width="10" stroke-linecap="round"/>
-        <path d="M62 126 C60 66 90 42 128 42 C166 42 196 66 194 126" fill="none" stroke="${INK}" stroke-width="3.5" stroke-linecap="round"/>
-        <rect x="46" y="106" width="22" height="44" rx="10" fill="#0ea5e9" stroke="${INK}" stroke-width="4"/>
-        <rect x="188" y="106" width="22" height="44" rx="10" fill="#0ea5e9" stroke="${INK}" stroke-width="4"/>
+        <path d="M${bandLeft} 126 C${bandLeft - 2} ${archTop + 20} 88 ${archTop} 128 ${archTop} C168 ${archTop} ${bandRight + 2} ${archTop + 20} ${bandRight} 126" fill="none" stroke="#38bdf8" stroke-width="10" stroke-linecap="round"/>
+        <path d="M${bandLeft} 126 C${bandLeft - 2} ${archTop + 20} 88 ${archTop} 128 ${archTop} C168 ${archTop} ${bandRight + 2} ${archTop + 20} ${bandRight} 126" fill="none" stroke="${INK}" stroke-width="3.5" stroke-linecap="round"/>
+        <rect x="${cupLeft}" y="106" width="22" height="44" rx="10" fill="#0ea5e9" stroke="${INK}" stroke-width="4"/>
+        <rect x="${cupRight}" y="106" width="22" height="44" rx="10" fill="#0ea5e9" stroke="${INK}" stroke-width="4"/>
       `;
+    }
 
-    case "bandana":
+    case "bandana": {
+      const left = 128 - Math.max(44, headRx - 2);
+      const right = 128 + Math.max(44, headRx - 2);
       return `
         <g transform="translate(0 ${hatY - 60})">
-          <path d="M74 86 Q128 72 182 86 L180 100 Q128 86 76 100 Z" fill="#ef4444" stroke="${INK}" stroke-width="3.8" stroke-linejoin="round"/>
-          <path d="M180 88 L204 82 L198 98 L180 96 Z" fill="#dc2626" stroke="${INK}" stroke-width="3.2" stroke-linejoin="round"/>
+          <path d="M${left} 86 Q128 72 ${right} 86 L${right - 2} 100 Q128 86 ${left + 2} 100 Z" fill="#0d9488" stroke="${INK}" stroke-width="3.8" stroke-linejoin="round"/>
+          <path d="M${right - 2} 88 L${right + 22} 82 L${right + 16} 98 L${right - 2} 96 Z" fill="#0f766e" stroke="${INK}" stroke-width="3.2" stroke-linejoin="round"/>
           <circle cx="128" cy="86" r="6" fill="#fde047" stroke="${INK}" stroke-width="2.4"/>
         </g>
       `;
+    }
 
     case "gradcap":
       return `
@@ -336,9 +352,10 @@ export function renderHeadwear(headwear: PrimateHeadwearId, hatY: number): strin
         </g>
       `;
 
-    case "flower":
+    case "flower": {
+      const fx = Math.round(128 + headRx * 0.6);
       return `
-        <g transform="translate(164 ${hatY + 14})">
+        <g transform="translate(${fx} ${hatY + 14})">
           <circle cx="0" cy="-12" r="10" fill="#f472b6" stroke="${INK}" stroke-width="3"/>
           <circle cx="11" cy="-4" r="10" fill="#f472b6" stroke="${INK}" stroke-width="3"/>
           <circle cx="7" cy="10" r="10" fill="#f472b6" stroke="${INK}" stroke-width="3"/>
@@ -347,6 +364,7 @@ export function renderHeadwear(headwear: PrimateHeadwearId, hatY: number): strin
           <circle cx="0" cy="0" r="7" fill="#fde047" stroke="${INK}" stroke-width="2.6"/>
         </g>
       `;
+    }
 
     case "halo":
       return `

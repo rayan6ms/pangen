@@ -118,6 +118,10 @@ export const PRIMATE_BG_COLORS = [
 
 export type PrimateBgColor = (typeof PRIMATE_BG_COLORS)[number];
 
+export const PRIMATE_BG_STYLES = ["spotlight", "solid", "canopy", "sunburst"] as const;
+
+export type PrimateBackgroundStyle = (typeof PRIMATE_BG_STYLES)[number];
+
 export type PrimateConfig = {
   species: PrimateSpeciesId;
   palette: PrimatePaletteId;
@@ -127,19 +131,18 @@ export type PrimateConfig = {
   glasses: PrimateGlassesId;
   accessory: PrimateAccessoryId;
   bgColor: PrimateBgColor;
+  bgStyle?: PrimateBackgroundStyle;
 };
 
-export type PrimateBackgroundStyle = "spotlight" | "solid" | "canopy" | "sunburst";
-
-export type PrimateCreateOptions = Partial<PrimateConfig> & {
+export type PrimateCreateOptions = Partial<Omit<PrimateConfig, "bgColor">> & {
+  /** Background hex color (preset token or any valid 6-digit hex, with or without `#`). */
+  bgColor?: PrimateBgColor | (string & {});
   /** Optional deterministic seed string; fills any omitted trait deterministically. */
   seed?: string;
   /** Optional explicit width/height attributes on the root <svg>. Defaults to scalable viewBox-only SVG. */
   size?: number;
   /** Accessible <title> inside the SVG. */
   title?: string;
-  /** Visual background motif behind the primate (default: "spotlight"). */
-  bgStyle?: PrimateBackgroundStyle;
   /** Horizontally mirrors the primate portrait. */
   flip?: boolean;
 };

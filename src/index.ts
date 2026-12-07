@@ -1,6 +1,7 @@
 export {
   PRIMATE_ACCESSORY_IDS,
   PRIMATE_BG_COLORS,
+  PRIMATE_BG_STYLES,
   PRIMATE_EYE_IDS,
   PRIMATE_GLASSES_IDS,
   PRIMATE_HEADWEAR_IDS,
@@ -34,6 +35,8 @@ export {
 } from "./features.js";
 
 export {
+  hexLuminance,
+  isDarkColor,
   PRIMATE_BG_OPTIONS,
   PRIMATE_PALETTE_OPTIONS,
   resolveSpeciesColors,

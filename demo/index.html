@@ -215,6 +215,10 @@
               <option value="sunburst">Sunburst</option>
             </select>
           </label>
+          <label style="flex-direction: row; align-items: center; gap: 8px; padding-top: 20px">
+            <input id="flipCheck" type="checkbox" style="width: 18px; height: 18px; padding: 0" />
+            <span>Flip horizontally</span>
+          </label>
         </div>
       </section>
 
@@ -241,10 +245,17 @@
 
       let state = { ...PRIMATE_PRESETS[0].config };
       let bgStyle = "spotlight";
+      let flip = false;
       let latestSvg = "";
 
       function fillSelect(el, items, getLabel) {
-        el.innerHTML = items.map((i) => `<option value="${i.id}">${getLabel(i)}</option>`).join("");
+        el.replaceChildren();
+        for (const item of items) {
+          const opt = document.createElement("option");
+          opt.value = item.id;
+          opt.textContent = getLabel(item);
+          el.appendChild(opt);
+        }
       }
 
       const speciesSel = document.getElementById("speciesSel");
@@ -256,7 +267,9 @@
       const accessorySel = document.getElementById("accessorySel");
       const bgSel = document.getElementById("bgSel");
       const bgStyleSel = document.getElementById("bgStyleSel");
+      const flipCheck = document.getElementById("flipCheck");
       const seedInput = document.getElementById("seedInput");
+      const copyBtn = document.getElementById("copyBtn");
 
       fillSelect(speciesSel, PRIMATE_SPECIES_LIST, (x) => `${x.labelEn} (${x.labelPt})`);
       fillSelect(paletteSel, PRIMATE_PALETTE_OPTIONS, (x) => x.labelEn);
@@ -280,7 +293,7 @@
       }
 
       function render() {
-        const res = createPrimateAvatar({ ...state, bgStyle });
+        const res = createPrimateAvatar({ ...state, bgStyle, flip });
         latestSvg = res.svg;
         document.getElementById("previewImg").src = res.toDataUri();
         document.getElementById("avatarId").textContent = res.id;
@@ -308,6 +321,11 @@
         render();
       });
 
+      flipCheck.addEventListener("change", () => {
+        flip = flipCheck.checked;
+        render();
+      });
+
       seedInput.addEventListener("input", () => {
         if (!seedInput.value.trim()) return;
         state = configFromSeed(seedInput.value.trim());
@@ -321,8 +339,12 @@
         render();
       });
 
-      document.getElementById("copyBtn").addEventListener("click", async () => {
+      copyBtn.addEventListener("click", async () => {
         await navigator.clipboard.writeText(latestSvg);
+        copyBtn.textContent = "Copied!";
+        setTimeout(() => {
+          copyBtn.textContent = "Copy SVG";
+        }, 1400);
       });
 
       document.getElementById("downloadBtn").addEventListener("click", () => {
@@ -341,7 +363,16 @@
         const card = document.createElement("button");
         card.type = "button";
         card.className = "card";
-        card.innerHTML = `<img src="${avatar.toDataUri()}" alt="${preset.labelEn}" /><div class="name">${preset.labelEn}</div><div class="pt">${preset.labelPt}</div>`;
+        const img = document.createElement("img");
+        img.src = avatar.toDataUri();
+        img.alt = preset.labelEn;
+        const nameEl = document.createElement("div");
+        nameEl.className = "name";
+        nameEl.textContent = preset.labelEn;
+        const ptEl = document.createElement("div");
+        ptEl.className = "pt";
+        ptEl.textContent = preset.labelPt;
+        card.append(img, nameEl, ptEl);
         card.addEventListener("click", () => {
           seedInput.value = "";
           state = { ...preset.config };

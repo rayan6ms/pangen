@@ -5,17 +5,38 @@ import {
   renderHeadwear,
   renderMouth,
 } from "./features.js";
-import { resolveSpeciesColors } from "./palettes.js";
+import { isDarkColor, resolveSpeciesColors } from "./palettes.js";
 import { DEFAULT_PRIMATE_CONFIG } from "./presets.js";
 import { configFromSeed } from "./seed.js";
-import { serializePrimateConfig } from "./serialize.js";
+import {
+  ACCESSORY_SET,
+  BG_SET,
+  BG_STYLE_SET,
+  EYE_SET,
+  GLASSES_SET,
+  HEADWEAR_SET,
+  MOUTH_SET,
+  PALETTE_SET,
+  serializePrimateConfig,
+  SPECIES_SET,
+} from "./serialize.js";
 import { buildSpeciesGeometry, PRIMATE_SPECIES_MAP } from "./species.js";
 import type {
+  PrimateAccessoryId,
   PrimateAvatarResult,
   PrimateBackgroundStyle,
+  PrimateBgColor,
   PrimateConfig,
   PrimateCreateOptions,
+  PrimateEyeId,
+  PrimateGlassesId,
+  PrimateHeadwearId,
+  PrimateMouthId,
+  PrimatePaletteId,
+  PrimateSpeciesId,
 } from "./types.js";
+
+const HEX6_RE = /^[0-9a-f]{6}$/;
 
 function escapeXml(text: string): string {
   return text
@@ -26,26 +47,78 @@ function escapeXml(text: string): string {
     .replaceAll("'", "&#39;");
 }
 
+function compactMarkup(svgFragment: string): string {
+  return svgFragment.replace(/>\s+</g, "><").trim();
+}
+
+function normalizeHexColor(raw: unknown, fallback: string): string {
+  if (typeof raw !== "string") return fallback;
+  const trimmed = raw.trim().replace(/^#/, "").toLowerCase();
+  return HEX6_RE.test(trimmed) ? trimmed : fallback;
+}
+
+function validOrFallback<T extends string>(val: unknown, allowed: Set<string>, fallback: T): T {
+  return typeof val === "string" && allowed.has(val) ? (val as T) : fallback;
+}
+
 export function svgToDataUri(svg: string): string {
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
 
+/**
+ * Resolves and strictly sanitizes partial options into a valid PrimateConfig.
+ * Never throws or injects unescaped markup even if called with untrusted JS input.
+ */
 export function resolvePrimateConfig(options: PrimateCreateOptions = {}): PrimateConfig {
-  const base = options.seed !== undefined ? configFromSeed(options.seed) : DEFAULT_PRIMATE_CONFIG;
-  return {
-    species: options.species ?? base.species,
-    palette: options.palette ?? base.palette,
-    eyes: options.eyes ?? base.eyes,
-    mouth: options.mouth ?? base.mouth,
-    headwear: options.headwear ?? base.headwear,
-    glasses: options.glasses ?? base.glasses,
-    accessory: options.accessory ?? base.accessory,
-    bgColor: options.bgColor ?? base.bgColor,
+  const base =
+    typeof options.seed === "string" ? configFromSeed(options.seed) : DEFAULT_PRIMATE_CONFIG;
+
+  const species = validOrFallback<PrimateSpeciesId>(options.species, SPECIES_SET, base.species);
+  const palette = validOrFallback<PrimatePaletteId>(options.palette, PALETTE_SET, base.palette);
+  const eyes = validOrFallback<PrimateEyeId>(options.eyes, EYE_SET, base.eyes);
+  const mouth = validOrFallback<PrimateMouthId>(options.mouth, MOUTH_SET, base.mouth);
+  const headwear = validOrFallback<PrimateHeadwearId>(
+    options.headwear,
+    HEADWEAR_SET,
+    base.headwear,
+  );
+  const glasses = validOrFallback<PrimateGlassesId>(options.glasses, GLASSES_SET, base.glasses);
+  const accessory = validOrFallback<PrimateAccessoryId>(
+    options.accessory,
+    ACCESSORY_SET,
+    base.accessory,
+  );
+  const bgColor = validOrFallback<PrimateBgColor>(
+    typeof options.bgColor === "string"
+      ? options.bgColor.trim().replace(/^#/, "").toLowerCase()
+      : undefined,
+    BG_SET,
+    base.bgColor,
+  );
+  const bgStyle = validOrFallback<PrimateBackgroundStyle>(
+    options.bgStyle,
+    BG_STYLE_SET,
+    base.bgStyle ?? "spotlight",
+  );
+
+  const resolved: PrimateConfig = {
+    species,
+    palette,
+    eyes,
+    mouth,
+    headwear,
+    glasses,
+    accessory,
+    bgColor,
   };
+  if (bgStyle !== "spotlight") {
+    resolved.bgStyle = bgStyle;
+  }
+  return resolved;
 }
 
-function renderBackground(bgColor: string, style: PrimateBackgroundStyle): string {
-  const base = `<rect width="256" height="256" fill="#${bgColor}"/>`;
+function renderBackground(bgColorHex: string, style: PrimateBackgroundStyle): string {
+  const base = `<rect width="256" height="256" fill="#${bgColorHex}"/>`;
   switch (style) {
     case "solid":
       return base;
@@ -61,55 +134,89 @@ function renderBackground(bgColor: string, style: PrimateBackgroundStyle): strin
 
 export function renderPrimateSvg(
   config: PrimateConfig,
-  opts: { size?: number; title?: string; bgStyle?: PrimateBackgroundStyle; flip?: boolean } = {},
+  opts: {
+    size?: number;
+    title?: string;
+    bgStyle?: PrimateBackgroundStyle;
+    bgHex?: string;
+    flip?: boolean;
+  } = {},
 ): string {
-  const meta = PRIMATE_SPECIES_MAP[config.species];
-  const colors = resolveSpeciesColors(meta.natural, config.palette);
-  const geom = buildSpeciesGeometry(config.species, colors);
-  const { eyeY, eyeScale, mouthY, hatY, eyeBack, darkEyes, darkMouth } = geom.anchors;
+  const safe = resolvePrimateConfig(config);
+  const meta = PRIMATE_SPECIES_MAP[safe.species];
+  const colors = resolveSpeciesColors(meta.natural, safe.palette);
+  const geom = buildSpeciesGeometry(safe.species, colors);
+  const {
+    eyeY,
+    eyeScale,
+    mouthY,
+    hatY,
+    headRx = 58,
+    earX = 72,
+    eyeBack,
+    eyeSurface = "face",
+    mouthSurface = "face",
+  } = geom.anchors;
+
+  const eyeSurfaceHex = eyeSurface === "accent" ? colors.accent : colors.face;
+  const mouthSurfaceHex = mouthSurface === "accent" ? colors.accent : colors.face;
+  const darkEyes = isDarkColor(eyeSurfaceHex);
+  const darkMouth = isDarkColor(mouthSurfaceHex);
 
   const sizeAttr =
     typeof opts.size === "number" && Number.isFinite(opts.size) && opts.size > 0
       ? ` width="${Math.round(opts.size)}" height="${Math.round(opts.size)}"`
       : "";
-  const titleTag = opts.title ? `<title>${escapeXml(opts.title)}</title>` : "";
+  const titleTag =
+    typeof opts.title === "string" && opts.title.length > 0
+      ? `<title>${escapeXml(opts.title)}</title>`
+      : "";
 
-  const isCheekAccessory = config.accessory === "bandaid";
-  const neckAccessory = isCheekAccessory ? "" : renderAccessory(config.accessory);
-  const cheekAccessory = isCheekAccessory ? renderAccessory(config.accessory) : "";
+  const isCheekAccessory = safe.accessory === "bandaid";
+  const neckAccessory = isCheekAccessory ? "" : renderAccessory(safe.accessory);
+  const cheekAccessory = isCheekAccessory ? renderAccessory(safe.accessory) : "";
 
-  const character = [
-    geom.back,
-    neckAccessory,
-    geom.ears,
-    geom.head,
-    eyeBack ?? "",
-    renderEyes(config.eyes, eyeY, eyeScale, darkEyes),
-    renderMouth(config.mouth, mouthY, darkMouth),
-    geom.nose,
-    geom.front,
-    cheekAccessory,
-    renderGlasses(config.glasses, eyeY),
-    renderHeadwear(config.headwear, hatY),
-  ]
-    .filter(Boolean)
-    .join("");
-
-  const bg = renderBackground(config.bgColor, opts.bgStyle ?? "spotlight");
-  const wrapped = opts.flip ? `<g transform="translate(256 0) scale(-1 1)">${character}</g>` : character;
-
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none"${sizeAttr}>${titleTag}${bg}${wrapped}</svg>`.replace(
-    />\s+</g,
-    "><",
+  const character = compactMarkup(
+    [
+      geom.back,
+      neckAccessory,
+      geom.ears,
+      geom.head,
+      eyeBack ?? "",
+      renderEyes(safe.eyes, eyeY, eyeScale, darkEyes, eyeSurfaceHex),
+      renderMouth(safe.mouth, mouthY, darkMouth),
+      geom.nose,
+      geom.front,
+      cheekAccessory,
+      renderGlasses(safe.glasses, eyeY, headRx),
+      renderHeadwear(safe.headwear, hatY, headRx, earX),
+    ]
+      .filter(Boolean)
+      .join(""),
   );
+
+  const bgHex = normalizeHexColor(opts.bgHex ?? safe.bgColor, safe.bgColor);
+  const bgStyle = validOrFallback<PrimateBackgroundStyle>(
+    opts.bgStyle ?? safe.bgStyle,
+    BG_STYLE_SET,
+    "spotlight",
+  );
+  const bg = renderBackground(bgHex, bgStyle);
+  const wrapped = opts.flip
+    ? `<g transform="translate(256 0) scale(-1 1)">${character}</g>`
+    : character;
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none"${sizeAttr}>${titleTag}${bg}${wrapped}</svg>`;
 }
 
 export function createPrimateAvatar(options: PrimateCreateOptions = {}): PrimateAvatarResult {
   const config = resolvePrimateConfig(options);
+  const customBgHex = normalizeHexColor(options.bgColor, config.bgColor);
   const svg = renderPrimateSvg(config, {
     size: options.size,
     title: options.title,
-    bgStyle: options.bgStyle,
+    bgStyle: options.bgStyle ?? config.bgStyle,
+    bgHex: customBgHex,
     flip: options.flip,
   });
   const id = serializePrimateConfig(config);
