@@ -1,14 +1,24 @@
 # pangen
 
-Zero-dependency procedural SVG primate avatar generator featuring **20 distinct primate species** (great apes, Old World monkeys, New World / Brazilian primates, and prosimians) and **50M+ combinatorial variations**.
+Zero-dependency procedural SVG primate avatar generator featuring **20 distinct primate species** and **50M+ combinations** — crisp at 36px mobile badges and 4K TV displays alike.
 
-## Features
+![pangen 20 primate species gallery](./assets/preview.svg)
 
-- **20 Distinct Species:** Gorilla, Orangutan, Chimpanzee, Bonobo, Mandrill, Proboscis Monkey, Snow Macaque, Baboon, Gibbon, Colobus, Golden Lion Tamarin, Emperor Tamarin, Capuchin, Marmoset, Howler Monkey, Bald Uakari, Squirrel Monkey, Spider Monkey, Ring-Tailed Lemur, and Tarsier.
-- **Modular Traits:** 6 color palettes (`natural` + 5 studio themes), 10 eye expressions, 10 mouths, 10 headwear items, 6 glasses styles, 6 accessories, and 12 background colors.
-- **Deterministic Seed Mode:** Pass `{ seed: "player-123" }` for reproducible avatars.
-- **Compact Serialization:** Strict `pangen:v1:...` string serializer & validator for database storage.
-- **Pure SVG, Zero Dependencies:** Works in browsers, Solid, React, Node, Bun, and Deno with zero network calls.
+## Why `pangen`?
+
+Most open-source avatar libraries either generate human portraits or generic geometric shapes. `pangen` generates expressive, unmistakably distinct primates — great apes, Old World monkeys, Brazilian/New World primates, and prosimians — with zero runtime dependencies, zero network calls, and zero `<defs>` ID collisions when multiple SVGs are inlined on the same page.
+
+## Species Roster (20)
+
+- **Great Apes:** Gorilla, Orangutan, Chimpanzee, Bonobo, Gibbon
+- **Old World Monkeys:** Mandrill, Proboscis Monkey, Snow Macaque, Baboon, Colobus
+- **New World / Brazilian Primates:** Golden Lion Tamarin (*Mico-Leão-Dourado*), Emperor Tamarin (*Sagui-Imperador*), Capuchin (*Macaco-Prego*), Marmoset (*Sagui*), Howler Monkey (*Bugio*), Bald Uakari (*Uacari-Branco*), Squirrel Monkey (*Macaco-de-Cheiro*), Spider Monkey (*Macaco-Aranha*)
+- **Prosimians:** Ring-Tailed Lemur, Tarsier
+
+## Trait System
+
+- **20 species** × **6 coat palettes** (`natural`, `golden`, `frost`, `midnight`, `jungle`, `berry`) × **10 eye expressions** × **10 mouths** × **10 headwear items** × **6 glasses** × **6 accessories** × **12 backgrounds**
+- Optional visual render modifiers: `bgStyle` (`"spotlight" | "solid" | "canopy" | "sunburst"`), `flip`, `size`, and XML-escaped `title`.
 
 ## Usage
 
@@ -19,9 +29,9 @@ import {
   PRIMATE_PRESETS,
 } from "pangen";
 
-// Deterministic from any seed
-const randomMonkey = createPrimateAvatar({ seed: "rayan" });
-const dataUri = randomMonkey.toDataUri();
+// Deterministic from any username or seed
+const avatar = createPrimateAvatar({ seed: "player-42" });
+const dataUri = avatar.toDataUri();
 
 // Explicit customization
 const emperor = createPrimateAvatar({
@@ -33,11 +43,17 @@ const emperor = createPrimateAvatar({
   glasses: "monocle",
   accessory: "bowtie",
   bgColor: "ede9fe",
+  bgStyle: "sunburst",
 });
 
-// Compact ID round-trip
+// Compact, strictly validated ID round-trip for database storage
+// "pangen:v1:sp=emperor-tamarin:p=natural:e=starry:m=smile:hw=crown:g=monocle:ac=bowtie:bg=ede9fe"
 const parsed = parsePrimateConfig(emperor.id);
 ```
+
+## Language-Agnostic Backend Validation (`schema.json`)
+
+Every build emits [`dist/schema.json`](./dist/schema.json) (`import schema from "pangen/schema.json"`), exposing the canonical list of valid `presets`, `species`, `palettes`, `eyes`, `mouths`, `headwear`, `glasses`, `accessories`, and `bgColors`. Backends in Rust, Go, Python, or Node can validate `pangen:v1:...` avatar IDs directly against this manifest without duplicating allowlists.
 
 ## Development
 
@@ -46,6 +62,8 @@ bun install
 bun run verify
 ```
 
+Open [`demo/index.html`](./demo/index.html) over any local static server (e.g. `bunx serve .`) for the interactive Primate Studio playground.
+
 ## License
 
-MIT
+[MIT](./LICENSE)

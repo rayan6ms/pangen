@@ -9,6 +9,7 @@ export {
   PRIMATE_SPECIES_IDS,
   type PrimateAccessoryId,
   type PrimateAvatarResult,
+  type PrimateBackgroundStyle,
   type PrimateBgColor,
   type PrimateConfig,
   type PrimateCreateOptions,

@@ -1,4 +1,4 @@
-import { rmSync } from "node:fs";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 
 rmSync("dist", { recursive: true, force: true });
@@ -36,3 +36,32 @@ execFileSync(
 );
 
 execFileSync("bunx", ["tsc", "--emitDeclarationOnly"], { stdio: "inherit" });
+
+// Emit canonical schema.json for backend validators in any language (Rust, Python, Go, etc.)
+const pkg = await import("../dist/index.js");
+const schema = {
+  version: 1,
+  prefix: pkg.PANGEN_PREFIX,
+  presets: pkg.PRIMATE_PRESETS.map((p) => p.id),
+  species: [...pkg.PRIMATE_SPECIES_IDS],
+  palettes: [...pkg.PRIMATE_PALETTE_IDS],
+  eyes: [...pkg.PRIMATE_EYE_IDS],
+  mouths: [...pkg.PRIMATE_MOUTH_IDS],
+  headwear: [...pkg.PRIMATE_HEADWEAR_IDS],
+  glasses: [...pkg.PRIMATE_GLASSES_IDS],
+  accessories: [...pkg.PRIMATE_ACCESSORY_IDS],
+  bgColors: [...pkg.PRIMATE_BG_COLORS],
+};
+writeFileSync("dist/schema.json", `${JSON.stringify(schema, null, 2)}\n`);
+
+// Refresh README preview SVG sheet
+mkdirSync("assets", { recursive: true });
+const cells = pkg.PRIMATE_PRESETS.map((p, i) => {
+  const svg = pkg.createPrimateAvatar(p.config).svg;
+  const x = (i % 5) * 196;
+  const y = Math.floor(i / 5) * 218;
+  const inner = svg.replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "");
+  return `<g transform="translate(${x + 12} ${y + 12})"><defs><clipPath id="pg${i}"><circle cx="86" cy="86" r="82"/></clipPath></defs><g clip-path="url(#pg${i})"><g transform="scale(0.671875)">${inner}</g></g><circle cx="86" cy="86" r="82" fill="none" stroke="#2f374a" stroke-width="3"/><text x="86" y="192" text-anchor="middle" fill="#f4f3ee" font-family="system-ui,-apple-system,sans-serif" font-size="13.5" font-weight="700">${p.labelEn}</text></g>`;
+}).join("");
+const previewSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="988" height="888" viewBox="0 0 988 888"><rect width="988" height="888" rx="20" fill="#0d0f14"/>${cells}</svg>`;
+writeFileSync("assets/preview.svg", previewSvg);

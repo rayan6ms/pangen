@@ -73,13 +73,19 @@ describe("pangen", () => {
     expect(parsePrimateConfig("custom:v1:s=f2d3b1")).toBeNull();
   });
 
-  test("escapes XML title safely", () => {
+  test("escapes XML title safely and supports bgStyle and flip options", () => {
     const avatar = createPrimateAvatar({
       species: "gorilla",
       title: 'Gorilla <script>"&',
       bgColor: PRIMATE_BG_COLORS[0],
+      bgStyle: "sunburst",
+      flip: true,
     });
     expect(avatar.svg).toContain("<title>Gorilla &lt;script&gt;&quot;&amp;</title>");
     expect(avatar.svg).not.toContain("<script>");
+    expect(avatar.svg).toContain('transform="translate(256 0) scale(-1 1)"');
+    expect(avatar.svg).toContain("<polygon");
+    expect(createPrimateAvatar({ species: "lemur", bgStyle: "canopy" }).svg).toContain("<svg");
+    expect(createPrimateAvatar({ species: "tarsier", bgStyle: "solid" }).svg).toContain("<svg");
   });
 });

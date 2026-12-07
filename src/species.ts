@@ -397,8 +397,9 @@ export const PRIMATE_SPECIES_MAP: Record<PrimateSpeciesId, PrimateSpeciesMeta> =
 
 function standardShoulders(fill: string, highlight: string): string {
   return `
-    <path d="M52 260 C56 212 86 196 128 196 C170 196 200 212 204 260 Z" fill="${fill}" stroke="${INK}" stroke-width="4.5" stroke-linejoin="round"/>
-    <path d="M98 206 Q128 222 158 206 Q150 236 128 240 Q106 236 98 206 Z" fill="${highlight}" opacity="0.45"/>
+    <path d="M50 260 C54 210 86 194 128 194 C170 194 202 210 206 260 Z" fill="${fill}" stroke="${INK}" stroke-width="4.5" stroke-linejoin="round"/>
+    <path d="M96 204 Q128 220 160 204 Q152 238 128 242 Q104 238 96 204 Z" fill="${highlight}" opacity="0.42"/>
+    <ellipse cx="128" cy="197" rx="44" ry="12" fill="#000000" opacity="0.16"/>
   `;
 }
 
@@ -407,17 +408,25 @@ function roundEars(outer: string, inner: string, rx: number, ry: number, offsetX
   const rxPos = 128 + offsetX;
   return `
     <ellipse cx="${lx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${outer}" stroke="${INK}" stroke-width="4.5"/>
-    <ellipse cx="${lx + 2}" cy="${cy + 1}" rx="${(rx * 0.55).toFixed(1)}" ry="${(ry * 0.56).toFixed(1)}" fill="${inner}"/>
+    <ellipse cx="${lx + 2}" cy="${cy + 1}" rx="${(rx * 0.56).toFixed(1)}" ry="${(ry * 0.56).toFixed(1)}" fill="${inner}"/>
+    <path d="M${(lx - rx * 0.12).toFixed(1)} ${(cy - ry * 0.24).toFixed(1)} Q${(lx + rx * 0.24).toFixed(1)} ${cy} ${(lx - rx * 0.05).toFixed(1)} ${(cy + ry * 0.26).toFixed(1)}" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linecap="round" opacity="0.32"/>
     <ellipse cx="${rxPos}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${outer}" stroke="${INK}" stroke-width="4.5"/>
-    <ellipse cx="${rxPos - 2}" cy="${cy + 1}" rx="${(rx * 0.55).toFixed(1)}" ry="${(ry * 0.56).toFixed(1)}" fill="${inner}"/>
+    <ellipse cx="${rxPos - 2}" cy="${cy + 1}" rx="${(rx * 0.56).toFixed(1)}" ry="${(ry * 0.56).toFixed(1)}" fill="${inner}"/>
+    <path d="M${(rxPos + rx * 0.12).toFixed(1)} ${(cy - ry * 0.24).toFixed(1)} Q${(rxPos - rx * 0.24).toFixed(1)} ${cy} ${(rxPos + rx * 0.05).toFixed(1)} ${(cy + ry * 0.26).toFixed(1)}" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linecap="round" opacity="0.32"/>
   `;
 }
 
 function classicPrimateMask(face: string, shadow: string): string {
   return `
     <path d="M84 114 C84 94 102 86 116 94 C122 97 125 101 128 101 C131 101 134 97 140 94 C154 86 172 94 172 114 C172 126 168 134 171 146 C175 164 158 184 128 184 C98 184 81 164 85 146 C88 134 84 126 84 114 Z" fill="${face}" stroke="${INK}" stroke-width="3.2" stroke-linejoin="round"/>
-    <path d="M90 154 C96 172 112 180 128 180 C144 180 160 172 166 154 C156 164 142 168 128 168 C114 168 100 164 90 154 Z" fill="${shadow}" opacity="0.32"/>
+    <path d="M90 152 C96 172 112 181 128 181 C144 181 160 172 166 152 C156 164 142 169 128 169 C114 169 100 164 90 152 Z" fill="${shadow}" opacity="0.36"/>
+    <ellipse cx="97" cy="144" rx="7.5" ry="4.5" fill="#fb7185" opacity="0.22"/>
+    <ellipse cx="159" cy="144" rx="7.5" ry="4.5" fill="#fb7185" opacity="0.22"/>
   `;
+}
+
+function crownSheen(y = 74): string {
+  return `<path d="M96 ${y + 10} Q128 ${y - 6} 160 ${y + 10}" fill="none" stroke="#ffffff" stroke-width="5.5" stroke-linecap="round" opacity="0.16"/>`;
 }
 
 function standardNostrils(noseColor: string, width = 18, y = 143): string {
@@ -435,12 +444,14 @@ export function buildSpeciesGeometry(species: PrimateSpeciesId, c: SpeciesColors
         back: `
           <path d="M36 260 C40 202 78 186 128 186 C178 186 216 202 220 260 Z" fill="${c.fur}" stroke="${INK}" stroke-width="4.5" stroke-linejoin="round"/>
           <path d="M62 214 Q128 198 194 214 Q182 238 128 238 Q74 238 62 214 Z" fill="${c.furLight}" opacity="0.45"/>
+          <ellipse cx="128" cy="194" rx="48" ry="12" fill="#000000" opacity="0.22"/>
         `,
         ears: roundEars(c.fur, c.earInner, 13, 15, 62, 128),
         head: `
-          <path d="M66 132 C66 86 92 56 128 56 C164 56 190 86 190 132 C190 172 164 196 128 196 C92 196 66 172 66 132 Z" fill="${c.fur}" stroke="${INK}" stroke-width="4.5"/>
-          <path d="M98 62 C110 56 146 56 158 62 C148 76 108 76 98 62 Z" fill="${c.furLight}" opacity="0.5"/>
+          <path d="M66 134 C66 90 88 54 128 52 C168 54 190 90 190 134 C190 172 166 196 128 196 C90 196 66 172 66 134 Z" fill="${c.fur}" stroke="${INK}" stroke-width="4.5"/>
+          <path d="M96 62 C110 54 146 54 160 62 C150 76 106 76 96 62 Z" fill="${c.furLight}" opacity="0.55"/>
           <path d="M84 120 C84 102 100 96 128 96 C156 96 172 102 172 120 C176 152 162 184 128 184 C94 184 80 152 84 120 Z" fill="${c.face}" stroke="${INK}" stroke-width="3.2"/>
+          <path d="M88 156 C96 176 112 182 128 182 C144 182 160 176 168 156 C156 168 142 172 128 172 C114 172 100 168 88 156 Z" fill="${c.faceShadow}" opacity="0.45"/>
         `,
         nose: `
           <path d="M106 144 C106 134 116 130 128 130 C140 130 150 134 150 144 C150 152 140 155 128 155 C116 155 106 152 106 144 Z" fill="${c.faceShadow}" stroke="${INK}" stroke-width="3.2"/>
@@ -488,6 +499,7 @@ export function buildSpeciesGeometry(species: PrimateSpeciesId, c: SpeciesColors
         ears: roundEars(c.face, c.earInner, 23, 21, 66, 122),
         head: `
           <ellipse cx="128" cy="126" rx="60" ry="62" fill="${c.fur}" stroke="${INK}" stroke-width="4.5"/>
+          ${crownSheen(72)}
           ${classicPrimateMask(c.face, c.faceShadow)}
         `,
         nose: standardNostrils(c.nose, 17, 142),
@@ -616,6 +628,7 @@ export function buildSpeciesGeometry(species: PrimateSpeciesId, c: SpeciesColors
         ears: roundEars(c.fur, c.earInner, 11, 13, 60, 126),
         head: `
           <ellipse cx="128" cy="126" rx="60" ry="60" fill="${c.fur}" stroke="${INK}" stroke-width="4.5"/>
+          ${crownSheen(72)}
           <!-- Iconic bright white ring around round dark face -->
           <ellipse cx="128" cy="130" rx="48" ry="49" fill="${c.accent}" stroke="${INK}" stroke-width="3.6"/>
           <ellipse cx="128" cy="131" rx="39" ry="40" fill="${c.face}" stroke="${INK}" stroke-width="3"/>

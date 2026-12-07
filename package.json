@@ -3,8 +3,17 @@
   "version": "0.1.0",
   "description": "Zero-dependency procedural SVG primate avatar generator featuring 20 distinct monkey, ape, and prosimian species.",
   "type": "module",
+  "sideEffects": false,
   "license": "MIT",
   "author": "Rayan Medeiros Souza",
+  "homepage": "https://github.com/rayan6ms/pangen#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/rayan6ms/pangen.git"
+  },
+  "bugs": {
+    "url": "https://github.com/rayan6ms/pangen/issues"
+  },
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -13,7 +22,8 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
       "require": "./dist/index.cjs"
-    }
+    },
+    "./schema.json": "./dist/schema.json"
   },
   "files": [
     "dist",
@@ -35,7 +45,7 @@
     "orangutan",
     "generator",
     "procedural",
-    "dicebear"
+    "zero-dependency"
   ],
   "devDependencies": {
     "typescript": "^5.9.3"

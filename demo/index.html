@@ -3,68 +3,354 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>pangen — Primate Avatar Gallery</title>
+    <title>pangen — Procedural Primate SVG Avatar Generator</title>
     <style>
+      :root {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+      }
       body {
         margin: 0;
-        padding: 32px;
+        padding: 28px;
         background: #0d0f14;
         color: #f4f3ee;
         font-family: system-ui, -apple-system, sans-serif;
       }
-      h1 {
-        margin: 0 0 8px;
-        font-size: 28px;
+      main {
+        max-width: 1120px;
+        margin: 0 auto;
+        display: grid;
+        gap: 28px;
       }
-      p {
-        margin: 0 0 24px;
-        color: #abb2c2;
+      h1 {
+        margin: 0 0 6px;
+        font-size: 30px;
+      }
+      p.sub {
+        margin: 0;
+        color: #9aa3b5;
+      }
+      .studio {
+        display: grid;
+        grid-template-columns: minmax(260px, 320px) 1fr;
+        gap: 24px;
+        background: #151922;
+        border: 1px solid #282e3d;
+        border-radius: 20px;
+        padding: 22px;
+      }
+      @media (max-width: 780px) {
+        .studio {
+          grid-template-columns: 1fr;
+        }
+      }
+      .preview-col {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 14px;
+      }
+      .preview-avatar {
+        width: 220px;
+        height: 220px;
+        border-radius: 999px;
+        border: 3px solid #f5b82e;
+        overflow: hidden;
+        background: #0d0f14;
+      }
+      .preview-avatar img {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      .id-box {
+        width: 100%;
+        font-family: ui-monospace, SFMono-Regular, monospace;
+        font-size: 11px;
+        background: #0d0f14;
+        border: 1px solid #282e3d;
+        border-radius: 10px;
+        padding: 8px 10px;
+        color: #cbd5e1;
+        word-break: break-all;
+      }
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        justify-content: center;
+      }
+      button,
+      select,
+      input {
+        font: inherit;
+        color: #f4f3ee;
+        background: #0d0f14;
+        border: 1px solid #2f374a;
+        border-radius: 10px;
+        padding: 8px 12px;
+      }
+      button {
+        cursor: pointer;
+        font-weight: 600;
+        font-size: 13px;
+      }
+      button.primary {
+        background: #f5b82e;
+        border-color: #f5b82e;
+        color: #101216;
+      }
+      .controls {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+        gap: 12px;
+        align-content: start;
+      }
+      label {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        font-size: 12px;
+        color: #9aa3b5;
       }
       .grid {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
-        gap: 18px;
+        grid-template-columns: repeat(auto-fill, minmax(144px, 1fr));
+        gap: 14px;
       }
       .card {
-        background: #171b24;
+        background: #151922;
         border: 1px solid #282e3d;
         border-radius: 16px;
-        padding: 14px;
+        padding: 12px;
         text-align: center;
+        cursor: pointer;
+        transition: border-color 120ms ease, transform 120ms ease;
+      }
+      .card:hover {
+        border-color: #f5b82e;
+        transform: translateY(-2px);
       }
       .card img {
-        width: 112px;
-        height: 112px;
+        width: 96px;
+        height: 96px;
         border-radius: 999px;
         display: block;
-        margin: 0 auto 10px;
+        margin: 0 auto 8px;
         border: 2px solid #2f374a;
       }
       .name {
         font-weight: 700;
-        font-size: 14px;
+        font-size: 13px;
       }
       .pt {
         color: #94a3b8;
-        font-size: 12px;
+        font-size: 11px;
         margin-top: 2px;
       }
     </style>
   </head>
   <body>
-    <h1>pangen — 20 Primate Species</h1>
-    <p>Procedural SVG primate avatars (zero dependencies).</p>
-    <div id="grid" class="grid"></div>
+    <main>
+      <header>
+        <h1>pangen</h1>
+        <p class="sub">Zero-dependency procedural SVG primate avatar generator — 20 species, 50M+ combinations.</p>
+      </header>
+
+      <section class="studio">
+        <div class="preview-col">
+          <div class="preview-avatar"><img id="previewImg" alt="Primate preview" /></div>
+          <div id="avatarId" class="id-box"></div>
+          <div class="actions">
+            <button id="randomBtn" class="primary" type="button">Randomize</button>
+            <button id="copyBtn" type="button">Copy SVG</button>
+            <button id="downloadBtn" type="button">Download SVG</button>
+          </div>
+        </div>
+        <div class="controls">
+          <label>
+            Seed (deterministic)
+            <input id="seedInput" type="text" placeholder="Type any username..." />
+          </label>
+          <label>
+            Species
+            <select id="speciesSel"></select>
+          </label>
+          <label>
+            Palette
+            <select id="paletteSel"></select>
+          </label>
+          <label>
+            Eyes
+            <select id="eyesSel"></select>
+          </label>
+          <label>
+            Mouth
+            <select id="mouthSel"></select>
+          </label>
+          <label>
+            Headwear
+            <select id="headwearSel"></select>
+          </label>
+          <label>
+            Glasses
+            <select id="glassesSel"></select>
+          </label>
+          <label>
+            Accessory
+            <select id="accessorySel"></select>
+          </label>
+          <label>
+            Background
+            <select id="bgSel"></select>
+          </label>
+          <label>
+            Background Style
+            <select id="bgStyleSel">
+              <option value="spotlight">Spotlight</option>
+              <option value="solid">Solid</option>
+              <option value="canopy">Canopy</option>
+              <option value="sunburst">Sunburst</option>
+            </select>
+          </label>
+        </div>
+      </section>
+
+      <section>
+        <h2 style="margin: 0 0 14px; font-size: 18px">20 Curated Presets (click to load)</h2>
+        <div id="grid" class="grid"></div>
+      </section>
+    </main>
+
     <script type="module">
-      import { createPrimateAvatar, PRIMATE_PRESETS } from "../dist/index.js";
+      import {
+        configFromSeed,
+        createPrimateAvatar,
+        PRIMATE_ACCESSORY_OPTIONS,
+        PRIMATE_BG_OPTIONS,
+        PRIMATE_EYE_OPTIONS,
+        PRIMATE_GLASSES_OPTIONS,
+        PRIMATE_HEADWEAR_OPTIONS,
+        PRIMATE_MOUTH_OPTIONS,
+        PRIMATE_PALETTE_OPTIONS,
+        PRIMATE_PRESETS,
+        PRIMATE_SPECIES_LIST,
+      } from "../dist/index.js";
+
+      let state = { ...PRIMATE_PRESETS[0].config };
+      let bgStyle = "spotlight";
+      let latestSvg = "";
+
+      function fillSelect(el, items, getLabel) {
+        el.innerHTML = items.map((i) => `<option value="${i.id}">${getLabel(i)}</option>`).join("");
+      }
+
+      const speciesSel = document.getElementById("speciesSel");
+      const paletteSel = document.getElementById("paletteSel");
+      const eyesSel = document.getElementById("eyesSel");
+      const mouthSel = document.getElementById("mouthSel");
+      const headwearSel = document.getElementById("headwearSel");
+      const glassesSel = document.getElementById("glassesSel");
+      const accessorySel = document.getElementById("accessorySel");
+      const bgSel = document.getElementById("bgSel");
+      const bgStyleSel = document.getElementById("bgStyleSel");
+      const seedInput = document.getElementById("seedInput");
+
+      fillSelect(speciesSel, PRIMATE_SPECIES_LIST, (x) => `${x.labelEn} (${x.labelPt})`);
+      fillSelect(paletteSel, PRIMATE_PALETTE_OPTIONS, (x) => x.labelEn);
+      fillSelect(eyesSel, PRIMATE_EYE_OPTIONS, (x) => x.labelEn);
+      fillSelect(mouthSel, PRIMATE_MOUTH_OPTIONS, (x) => x.labelEn);
+      fillSelect(headwearSel, PRIMATE_HEADWEAR_OPTIONS, (x) => x.labelEn);
+      fillSelect(glassesSel, PRIMATE_GLASSES_OPTIONS, (x) => x.labelEn);
+      fillSelect(accessorySel, PRIMATE_ACCESSORY_OPTIONS, (x) => x.labelEn);
+      fillSelect(bgSel, PRIMATE_BG_OPTIONS, (x) => x.labelEn);
+
+      function syncInputs() {
+        speciesSel.value = state.species;
+        paletteSel.value = state.palette;
+        eyesSel.value = state.eyes;
+        mouthSel.value = state.mouth;
+        headwearSel.value = state.headwear;
+        glassesSel.value = state.glasses;
+        accessorySel.value = state.accessory;
+        bgSel.value = state.bgColor;
+        bgStyleSel.value = bgStyle;
+      }
+
+      function render() {
+        const res = createPrimateAvatar({ ...state, bgStyle });
+        latestSvg = res.svg;
+        document.getElementById("previewImg").src = res.toDataUri();
+        document.getElementById("avatarId").textContent = res.id;
+        syncInputs();
+      }
+
+      for (const [el, key] of [
+        [speciesSel, "species"],
+        [paletteSel, "palette"],
+        [eyesSel, "eyes"],
+        [mouthSel, "mouth"],
+        [headwearSel, "headwear"],
+        [glassesSel, "glasses"],
+        [accessorySel, "accessory"],
+        [bgSel, "bgColor"],
+      ]) {
+        el.addEventListener("change", () => {
+          state = { ...state, [key]: el.value };
+          render();
+        });
+      }
+
+      bgStyleSel.addEventListener("change", () => {
+        bgStyle = bgStyleSel.value;
+        render();
+      });
+
+      seedInput.addEventListener("input", () => {
+        if (!seedInput.value.trim()) return;
+        state = configFromSeed(seedInput.value.trim());
+        render();
+      });
+
+      document.getElementById("randomBtn").addEventListener("click", () => {
+        const seed = `rand-${Math.random().toString(36).slice(2)}`;
+        seedInput.value = seed;
+        state = configFromSeed(seed);
+        render();
+      });
+
+      document.getElementById("copyBtn").addEventListener("click", async () => {
+        await navigator.clipboard.writeText(latestSvg);
+      });
+
+      document.getElementById("downloadBtn").addEventListener("click", () => {
+        const blob = new Blob([latestSvg], { type: "image/svg+xml" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `pangen-${state.species}.svg`;
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+
       const grid = document.getElementById("grid");
       for (const preset of PRIMATE_PRESETS) {
         const avatar = createPrimateAvatar(preset.config);
-        const card = document.createElement("div");
+        const card = document.createElement("button");
+        card.type = "button";
         card.className = "card";
         card.innerHTML = `<img src="${avatar.toDataUri()}" alt="${preset.labelEn}" /><div class="name">${preset.labelEn}</div><div class="pt">${preset.labelPt}</div>`;
+        card.addEventListener("click", () => {
+          seedInput.value = "";
+          state = { ...preset.config };
+          render();
+        });
         grid.appendChild(card);
       }
+
+      render();
     </script>
   </body>
 </html>

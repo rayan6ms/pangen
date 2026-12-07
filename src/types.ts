@@ -129,6 +129,8 @@ export type PrimateConfig = {
   bgColor: PrimateBgColor;
 };
 
+export type PrimateBackgroundStyle = "spotlight" | "solid" | "canopy" | "sunburst";
+
 export type PrimateCreateOptions = Partial<PrimateConfig> & {
   /** Optional deterministic seed string; fills any omitted trait deterministically. */
   seed?: string;
@@ -136,6 +138,10 @@ export type PrimateCreateOptions = Partial<PrimateConfig> & {
   size?: number;
   /** Accessible <title> inside the SVG. */
   title?: string;
+  /** Visual background motif behind the primate (default: "spotlight"). */
+  bgStyle?: PrimateBackgroundStyle;
+  /** Horizontally mirrors the primate portrait. */
+  flip?: boolean;
 };
 
 export type PrimateAvatarResult = {
