@@ -13,6 +13,7 @@ export {
   type PrimateAvatarResult,
   type PrimateBackgroundStyle,
   type PrimateBgColor,
+  type PrimateBorderOption,
   type PrimateConfig,
   type PrimateCreateOptions,
   type PrimateEyeId,
@@ -23,6 +24,7 @@ export {
   type PrimatePaletteId,
   type PrimatePreset,
   type PrimateRenderOptions,
+  type PrimateRosterOptions,
   type PrimateShape,
   type PrimateSpeciesId,
   type PrimateSpeciesMeta,
@@ -50,6 +52,7 @@ export { hexLuminance, isDarkColor, resolveSpeciesColors } from "./palettes.js";
 export { PRIMATE_SPECIES_LIST, PRIMATE_SPECIES_MAP } from "./species-meta.js";
 export { DEFAULT_PRIMATE_CONFIG, PRIMATE_PRESETS } from "./presets.js";
 export { configFromSeed, createPrng, hashSeed } from "./seed.js";
+export { createPrimateRoster } from "./roster.js";
 export {
   isPrimateAvatarId,
   PANGEN_PREFIX,
@@ -61,6 +64,7 @@ export {
   renderFromId,
   renderPrimateSvg,
   resolvePrimateConfig,
+  svgToBase64DataUri,
   svgToDataUri,
 } from "./render.js";
 export { svgToPngBlob } from "./png.js";

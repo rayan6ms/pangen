@@ -6,6 +6,7 @@ import {
   renderMouth,
 } from "./features.js";
 import { isDarkColor, resolveSpeciesColors } from "./palettes.js";
+import { svgToPngBlob } from "./png.js";
 import { DEFAULT_PRIMATE_CONFIG } from "./presets.js";
 import { configFromSeed } from "./seed.js";
 import {
@@ -28,6 +29,7 @@ import type {
   PrimateAccessoryId,
   PrimateAvatarResult,
   PrimateBackgroundStyle,
+  PrimateBorderOption,
   PrimateConfig,
   PrimateCreateOptions,
   PrimateEyeId,
@@ -38,6 +40,7 @@ import type {
   PrimateRenderOptions,
   PrimateShape,
   PrimateSpeciesId,
+  SpeciesColors,
 } from "./types.js";
 
 function escapeXml(text: string): string {
@@ -70,6 +73,19 @@ const DATA_URI_ESCAPE_MAP: Record<string, string> = {
  */
 export function svgToDataUri(svg: string): string {
   return `data:image/svg+xml;charset=utf-8,${svg.replace(DATA_URI_ESCAPE_RE, (ch) => DATA_URI_ESCAPE_MAP[ch] ?? ch)}`;
+}
+
+/**
+ * Encodes an SVG string into a Base64 Data URI (`data:image/svg+xml;base64,...`).
+ * Works identically in browsers, Bun, Deno, and Node 16+ without Node-specific globals.
+ */
+export function svgToBase64DataUri(svg: string): string {
+  const bytes = new TextEncoder().encode(svg);
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 1) {
+    binary += String.fromCharCode(bytes[i]!);
+  }
+  return `data:image/svg+xml;base64,${btoa(binary)}`;
 }
 
 /**
@@ -147,22 +163,89 @@ function renderBackground(bgColorHex: string, style: PrimateBackgroundStyle): st
       const glowOpacity = darkBg ? "0.08" : "0.16";
       return `${base}<g fill="#fff" opacity="${rayOpacity}"><polygon points="128,128 112,0 144,0"/><polygon points="128,128 214,0 256,36"/><polygon points="128,128 256,112 256,144"/><polygon points="128,128 256,220 214,256"/><polygon points="128,128 144,256 112,256"/><polygon points="128,128 42,256 0,220"/><polygon points="128,128 0,144 0,112"/><polygon points="128,128 0,36 42,0"/></g><circle cx="128" cy="120" r="88" fill="#fff" opacity="${glowOpacity}"/>`;
     }
+    case "rings": {
+      const ringOpacity = darkBg ? "0.12" : "0.28";
+      return `${base}<g stroke="#fff" stroke-width="10" opacity="${ringOpacity}"><circle cx="128" cy="128" r="56"/><circle cx="128" cy="128" r="86"/><circle cx="128" cy="128" r="116"/></g>`;
+    }
+    case "dots": {
+      const dotFill = darkBg ? "#fff" : "#000";
+      const dotOpacity = darkBg ? "0.1" : "0.07";
+      return `${base}<g fill="${dotFill}" opacity="${dotOpacity}"><circle cx="28" cy="28" r="7"/><circle cx="84" cy="28" r="7"/><circle cx="172" cy="28" r="7"/><circle cx="228" cy="28" r="7"/><circle cx="56" cy="76" r="7"/><circle cx="200" cy="76" r="7"/><circle cx="28" cy="128" r="7"/><circle cx="228" cy="128" r="7"/><circle cx="56" cy="180" r="7"/><circle cx="200" cy="180" r="7"/><circle cx="28" cy="228" r="7"/><circle cx="228" cy="228" r="7"/></g>`;
+    }
+    case "stripes": {
+      const stripeFill = darkBg ? "#fff" : "#000";
+      const stripeOpacity = darkBg ? "0.08" : "0.05";
+      return `${base}<g stroke="${stripeFill}" stroke-width="18" opacity="${stripeOpacity}"><path d="M-32 64 L64 -32 M-32 128 L128 -32 M-32 192 L192 -32 M-32 256 L256 -32 M32 256 L256 32 M96 256 L256 96 M160 256 L256 160 M224 256 L256 224"/></g>`;
+    }
     case "spotlight":
     default:
       return `${base}<circle cx="128" cy="112" r="96" fill="#fff" opacity="${darkBg ? "0.12" : "0.28"}"/>`;
   }
 }
 
-function shapeClipAttr(shape: PrimateShape | undefined): string {
-  const safeShape = validOrFallback<PrimateShape>(shape, SHAPE_SET, "square");
-  if (safeShape === "circle") return ' clip-path="circle(50%)"';
-  if (safeShape === "rounded") return ' clip-path="inset(0 round 18.75%)"';
+function shapeClipAttr(shape: PrimateShape): string {
+  if (shape === "circle") return ' clip-path="circle(50%)"';
+  if (shape === "rounded") return ' clip-path="inset(0 round 18.75%)"';
   return "";
 }
 
+function renderBorder(border: PrimateBorderOption | undefined, shape: PrimateShape): string {
+  if (!border) return "";
+  const rawColor = typeof border === "string" ? border : border.color;
+  const hex = normalizeHex6(rawColor);
+  if (!hex) return "";
+
+  const rawWidth = typeof border === "string" ? 8 : (border.width ?? 8);
+  const w =
+    typeof rawWidth === "number" && Number.isFinite(rawWidth)
+      ? Math.round(Math.min(24, Math.max(1, rawWidth)) * 10) / 10
+      : 8;
+  const half = w / 2;
+
+  if (shape === "circle") {
+    return `<circle cx="128" cy="128" r="${128 - half}" stroke="#${hex}" stroke-width="${w}"/>`;
+  }
+  if (shape === "rounded") {
+    const rx = Math.max(0, 48 - half);
+    return `<rect x="${half}" y="${half}" width="${256 - w}" height="${256 - w}" rx="${rx}" stroke="#${hex}" stroke-width="${w}"/>`;
+  }
+  return `<rect x="${half}" y="${half}" width="${256 - w}" height="${256 - w}" stroke="#${hex}" stroke-width="${w}"/>`;
+}
+
+function applyColorOverrides(
+  base: SpeciesColors,
+  overrides: Partial<SpeciesColors> | undefined,
+): SpeciesColors {
+  if (!overrides) return base;
+  let merged: SpeciesColors | null = null;
+  for (const key of [
+    "fur",
+    "furDark",
+    "furLight",
+    "face",
+    "faceShadow",
+    "earInner",
+    "accent",
+    "accentAlt",
+    "nose",
+    "mane",
+  ] as const) {
+    const hex = normalizeHex6(overrides[key]);
+    if (hex) {
+      if (!merged) merged = { ...base };
+      merged[key] = `#${hex}`;
+    }
+  }
+  return merged ?? base;
+}
+
+const ANIMATE_STYLE =
+  "<style>@media (prefers-reduced-motion:no-preference){@keyframes pg-blink{0%,92%,100%{transform:scaleY(1)}96%{transform:scaleY(.08)}}@keyframes pg-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}.pg-eyes{animation:pg-blink 4.6s ease-in-out infinite}.pg-halo{animation:pg-float 3s ease-in-out infinite}}</style>";
+
 function renderResolvedSvg(safe: PrimateConfig, opts: PrimateRenderOptions = {}): string {
   const meta = PRIMATE_SPECIES_MAP[safe.species];
-  const colors = resolveSpeciesColors(meta.natural, safe.palette);
+  const resolvedColors = resolveSpeciesColors(meta.natural, safe.palette);
+  const colors = applyColorOverrides(resolvedColors, opts.colors);
   const geom = buildSpeciesGeometry(safe.species, colors);
   const {
     eyeY,
@@ -181,6 +264,11 @@ function renderResolvedSvg(safe: PrimateConfig, opts: PrimateRenderOptions = {})
   const darkEyes = isDarkColor(eyeSurfaceHex);
   const darkMouth = isDarkColor(mouthSurfaceHex);
 
+  const safeShape = validOrFallback<PrimateShape>(opts.shape, SHAPE_SET, "square");
+  const accentHex = normalizeHex6(opts.accentColor);
+  const accentCss = accentHex ? `#${accentHex}` : undefined;
+  const animate = opts.animate === true;
+
   const sizeAttr =
     typeof opts.size === "number" && Number.isFinite(opts.size) && opts.size > 0
       ? ` width="${Math.round(opts.size)}" height="${Math.round(opts.size)}"`
@@ -197,11 +285,12 @@ function renderResolvedSvg(safe: PrimateConfig, opts: PrimateRenderOptions = {})
     titleTag = "";
   }
 
-  const clipAttr = shapeClipAttr(opts.shape);
+  const clipAttr = shapeClipAttr(safeShape);
+  const styleTag = animate ? ANIMATE_STYLE : "";
 
   const isCheekAccessory = safe.accessory === "bandaid";
-  const neckAccessory = isCheekAccessory ? "" : renderAccessory(safe.accessory);
-  const cheekAccessory = isCheekAccessory ? renderAccessory(safe.accessory) : "";
+  const neckAccessory = isCheekAccessory ? "" : renderAccessory(safe.accessory, accentCss);
+  const cheekAccessory = isCheekAccessory ? renderAccessory(safe.accessory, accentCss) : "";
 
   const character =
     geom.back +
@@ -209,13 +298,13 @@ function renderResolvedSvg(safe: PrimateConfig, opts: PrimateRenderOptions = {})
     geom.ears +
     geom.head +
     (eyeBack ?? "") +
-    renderEyes(safe.eyes, eyeY, eyeScale, darkEyes, eyeSurfaceHex) +
+    renderEyes(safe.eyes, eyeY, eyeScale, darkEyes, eyeSurfaceHex, animate) +
     renderMouth(safe.mouth, mouthY, darkMouth) +
     geom.nose +
     geom.front +
     cheekAccessory +
-    renderGlasses(safe.glasses, eyeY, headRx, eyeScale) +
-    renderHeadwear(safe.headwear, hatY, headRx, earX);
+    renderGlasses(safe.glasses, eyeY, headRx, eyeScale, accentCss) +
+    renderHeadwear(safe.headwear, hatY, headRx, earX, accentCss, animate);
 
   const bgHex = normalizeHex6(opts.bgHex) ?? safe.bgColor;
   const bgStyle = validOrFallback<PrimateBackgroundStyle>(
@@ -226,8 +315,9 @@ function renderResolvedSvg(safe: PrimateConfig, opts: PrimateRenderOptions = {})
   const bg = renderBackground(bgHex, bgStyle);
   const transformAttr = opts.flip ? ' transform="translate(256 0) scale(-1 1)"' : "";
   const wrapped = `<g stroke-linecap="round" stroke-linejoin="round"${transformAttr}>${character}</g>`;
+  const borderMarkup = renderBorder(opts.border, safeShape);
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none"${sizeAttr}${clipAttr}${a11yAttr}>${titleTag}${bg}${wrapped}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none"${sizeAttr}${clipAttr}${a11yAttr}>${titleTag}${styleTag}${bg}${wrapped}${borderMarkup}</svg>`;
 }
 
 export function renderPrimateSvg(config: PrimateConfig, opts: PrimateRenderOptions = {}): string {
@@ -252,6 +342,10 @@ export function createPrimateAvatar(options: PrimateCreateOptions = {}): Primate
     bgHex: config.bgColor,
     flip: options.flip,
     shape: options.shape,
+    border: options.border,
+    accentColor: options.accentColor,
+    colors: options.colors,
+    animate: options.animate,
   });
   const id = serializePrimateConfig(config);
   return {
@@ -260,5 +354,7 @@ export function createPrimateAvatar(options: PrimateCreateOptions = {}): Primate
     svg,
     toSvg: () => svg,
     toDataUri: () => svgToDataUri(svg),
+    toBase64DataUri: () => svgToBase64DataUri(svg),
+    toPngBlob: (size?: number) => svgToPngBlob(svg, size),
   };
 }

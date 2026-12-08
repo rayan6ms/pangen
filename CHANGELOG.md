@@ -2,6 +2,26 @@
 
 All notable changes to `pangen` are documented in this file.
 
+## [0.4.0] - 2026-12-08
+
+### Added
+- **Collision-free room/team roster (`createPrimateRoster`) & incremental `excludeSpecies`** — Deterministically assigns distinct primate species across a batch (preserving earlier avatars as new players join), plus `seedOptions.excludeSpecies` for apps where players join one-by-one without a known roster up front.
+- **Web Component subpath (`pangen/element`)** — Zero-dependency `<pangen-avatar>` Custom Element (`PangenAvatarElement`, `definePangenElement`) with Shadow DOM encapsulation and SSR-safe import.
+- **Avatar border/ring option (`border`)** — Supports `string` or `{ color, width }` matching `square`, `rounded`, or `circle` shapes cleanly without clipping.
+- **Themeable `accentColor` & custom coat overrides (`colors?: Partial<SpeciesColors>`)** — Strictly sanitized hex overrides for matching team/brand colors across headwear, glasses, accessories, and fur/face tokens.
+- **Opt-in accessible micro-animations (`animate: true`)** — Subtle idle eye-blink and floating halo using scoped SVG CSS guarded by `@media (prefers-reduced-motion: no-preference)`, with zero `<defs>` IDs.
+- **New traits & zero-ID background patterns**:
+  - 4 headwear items: `cap`, `beret`, `wizard`, `party-hat` (14 total)
+  - 2 glasses: `heart`, `pixel` (8 total)
+  - 2 accessories: `gold-chain`, `lei` (8 total)
+  - 3 dark-aware background patterns: `rings`, `dots`, `stripes` (8 total)
+- **Isomorphic Base64 Data URI & result conveniences**: `svgToBase64DataUri(svg)`, `avatar.toBase64DataUri()`, and `avatar.toPngBlob(size?)`.
+- **Expanded CLI flags**: `--group`, `--bg-tone`, `--natural-only`, `--no-headwear`, `--no-glasses`, `--no-accessory`, `--border`, `--border-width`, `--accent-color`, `--animate`, `--base64`.
+- **GitHub Pages Playground deployment workflow** (`.github/workflows/pages.yml`) and demo controls for border ring, accent tint, animation, and new background styles.
+
+### Fixed
+- Fixed `beanie` pom-pom clipping at the top edge of `viewBox` / `circle(50%)` on tall-crested/maned species (`golden-tamarin`, `mandrill`, `spider-monkey`).
+
 ## [0.3.0] - 2026-12-08
 
 ### Added
@@ -9,9 +29,9 @@ All notable changes to `pangen` are documented in this file.
 - **Transparent backgrounds** via `bgStyle: "none"` and `bgColor: "transparent"` alias.
 - **6 dark/rich curated background presets** (`1e293b`, `1e1b4b`, `14532d`, `3b0764`, `292524`, `0c4a6e`) with `tone: "light" | "dark"` metadata and dark-aware `spotlight`/`canopy`/`sunburst` background shading.
 - **Direct ID rendering**: `createPrimateAvatar({ id })` and `renderFromId(id, opts?)`.
-- **Configurable seeded generation**: `configFromSeed(seed, options?)` and `createPrimateAvatar({ seed, seedOptions })` with `species`, `groups`, `palettes`, `naturalWeight`, `headwearChance`, `glassesChance`, `accessoryChance`, `bgColors`, `bgTone`, and `bgStyleChance`.
+- **Configurable seeded generation**: `configFromSeed(seed, options?)` and `createPrimateAvatar({ seed, seedOptions })`.
 - **Browser PNG export helper**: `svgToPngBlob(svg, size?)` using the Canvas API.
-- **CLI binary** (`bin/pangen.mjs`) supporting seeds, serialized IDs, trait flags, shapes, `--data-uri`, `--print-id`, `--list`, and `-o/--out`.
+- **CLI binary** (`bin/pangen.mjs`).
 - **Lightweight `pangen/serialize` subpath** (~2.5 KB ESM / ~2.9 KB CJS) and CJS (`require`) parity for `pangen/presets`, `pangen/meta`, and `pangen/serialize`.
 - **Root `<svg>` accessibility attributes**: `role="img"` + `aria-label` + `<title>` when titled, and `aria-hidden="true"` when decorative.
 - **Demo playground upgrades**: Download PNG, Shape selector, grouped Light/Dark backgrounds, editable/pasteable ID box, and URL hash sharing.

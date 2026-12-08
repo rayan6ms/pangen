@@ -1,6 +1,8 @@
 # pangen
 
-Zero-dependency procedural SVG primate avatar generator featuring **20 distinct primate species** and **380M+ combinations** — crisp at 36px mobile badges and 4K displays alike.
+Zero-dependency procedural SVG primate avatar generator featuring **20 distinct primate species** and **1.5B+ combinations** — crisp at 36px mobile badges and 4K displays alike.
+
+**Interactive Playground:** [rayan6ms.github.io/pangen](https://rayan6ms.github.io/pangen/)
 
 ![pangen 20 primate species gallery](./assets/preview.svg)
 
@@ -11,8 +13,8 @@ Most open-source avatar libraries either generate human portraits or generic geo
 - **Zero runtime dependencies** & **zero network calls**
 - **Zero `<defs>` ID collisions** when multiple SVGs are inlined on the same page
 - **Strict XSS sanitization** & **WCAG contrast** across all 120 species × palette combinations
-- **Tree-shakeable ESM & CJS subpath exports** (`pangen/meta`, `pangen/presets`, `pangen/serialize`, `pangen/schema.json`)
-- **Built-in CLI** & browser **PNG export** helper
+- **Tree-shakeable ESM & CJS subpath exports** (`pangen/meta`, `pangen/presets`, `pangen/serialize`, `pangen/element`, `pangen/schema.json`)
+- **Built-in Web Component**, **CLI**, **collision-free rosters**, and **PNG export**
 
 ## Installation
 
@@ -31,68 +33,98 @@ npm install pangen
 
 ## Trait System
 
-- **20 species** × **6 coat palettes** (`natural`, `golden`, `frost`, `midnight`, `jungle`, `berry`) × **10 eye expressions** × **10 mouths** × **10 headwear items** × **6 glasses** × **6 accessories** × **18 curated backgrounds** (12 light pastels + 6 dark/rich tones, plus any 6-digit hex or `"transparent"`) × **5 background styles** (`"spotlight" | "solid" | "canopy" | "sunburst" | "none"`)
-- Render modifiers: `shape` (`"square" | "rounded" | "circle"`), `flip`, `size`, and accessible `title` (`role="img"`, `aria-label`, and `<title>`).
+- **20 species** × **6 coat palettes** (`natural`, `golden`, `frost`, `midnight`, `jungle`, `berry`) × **10 eye expressions** × **10 mouths** × **14 headwear items** × **8 glasses** × **8 accessories** × **18 curated backgrounds** (12 light pastels + 6 dark/rich tones, plus any 6-digit hex or `"transparent"`) × **8 background styles** (`"spotlight" | "solid" | "canopy" | "sunburst" | "rings" | "dots" | "stripes" | "none"`)
+- Render modifiers: `shape` (`"square" | "rounded" | "circle"`), `border`, `accentColor`, `colors` overrides, `animate`, `flip`, `size`, and accessible `title` (`role="img"`, `aria-label`, and `<title>`).
 
 ## Usage
 
 ```ts
 import {
   createPrimateAvatar,
+  createPrimateRoster,
   parsePrimateConfig,
   renderFromId,
-  svgToPngBlob,
 } from "pangen";
 
 // 1. Deterministic from any username or seed
 const avatar = createPrimateAvatar({ seed: "player-42" });
 const dataUri = avatar.toDataUri();
+const base64Uri = avatar.toBase64DataUri();
 
-// 2. Constrained deterministic generation
+// 2. Constrained deterministic generation (including incremental join-as-you-go exclusion)
 const newWorld = createPrimateAvatar({
   seed: "player-42",
   seedOptions: {
     groups: ["new-world"],
+    excludeSpecies: ["capuchin", "marmoset"],
     bgTone: "dark",
     glassesChance: 0,
     naturalWeight: 1,
   },
   shape: "circle",
+  border: { color: "#f5b82e", width: 10 },
 });
 
-// 3. Explicit customization (custom hex or transparent background)
+// 3. Collision-free room/team roster (appending new players keeps earlier avatars stable)
+const roster = createPrimateRoster(["alice", "bob", "carol", "dave"], {
+  shape: "circle",
+  border: "#60a5fa",
+});
+
+// 4. Explicit customization (brand accent tint, custom coat overrides, subtle blink animation)
 const emperor = createPrimateAvatar({
   species: "emperor-tamarin",
   palette: "natural",
   eyes: "starry",
   mouth: "smile",
-  headwear: "crown",
-  glasses: "monocle",
-  accessory: "bowtie",
+  headwear: "wizard",
+  glasses: "heart",
+  accessory: "gold-chain",
+  accentColor: "#6366f1",
   bgColor: "#1e1b4b",
-  bgStyle: "sunburst",
+  bgStyle: "rings",
   shape: "rounded",
+  animate: true,
   title: "Emperor Tamarin",
 });
 
-// 4. Compact, strictly validated ID round-trip for database storage
-// "pangen:v1:sp=emperor-tamarin:p=natural:e=starry:m=smile:hw=crown:g=monocle:ac=bowtie:bg=1e1b4b:bs=sunburst"
+// 5. Compact, strictly validated ID round-trip for database storage
 const parsed = parsePrimateConfig(emperor.id);
 const restored = createPrimateAvatar({ id: emperor.id, flip: true });
 const svgOrNull = renderFromId(emperor.id, { size: 128, shape: "circle" });
 
-// 5. Browser PNG export (Canvas API)
-const pngBlob = await svgToPngBlob(emperor.svg, 512);
+// 6. Browser PNG export (Canvas API)
+const pngBlob = await emperor.toPngBlob(512);
+```
+
+## Web Component (`pangen/element`)
+
+Works natively in plain HTML, React 19, Vue, Svelte, Astro, HTMX, Rails, or Django with zero framework wrappers:
+
+```html
+<script type="module">
+  import "pangen/element";
+</script>
+
+<pangen-avatar
+  seed="player-42"
+  shape="circle"
+  size="72"
+  border="#f5b82e"
+  accent-color="#6366f1"
+  animate
+></pangen-avatar>
 ```
 
 ## Subpath Exports (ESM & CJS)
 
 | Import Path | Contents | Purpose |
 | --- | --- | --- |
-| `pangen` | Full generator, presets, metadata, serializer, `svgToPngBlob` | Default entry point |
+| `pangen` | Full generator, roster, presets, metadata, serializer, `svgToPngBlob` | Default entry point |
+| `pangen/element` | `<pangen-avatar>` Custom Element (`PangenAvatarElement`, `definePangenElement`) | Framework-agnostic Web Component |
 | `pangen/presets` | `PRIMATE_PRESETS`, `DEFAULT_PRIMATE_CONFIG` | Curated 20-species presets (~5 KB) |
-| `pangen/meta` | `PRIMATE_SPECIES_LIST`, `PRIMATE_SPECIES_MAP`, `PRIMATE_*_OPTIONS` | Picker labels & swatches without SVG renderer (~9 KB) |
-| `pangen/serialize` | `parsePrimateConfig`, `serializePrimateConfig`, `isPrimateAvatarId` | Lightweight backend ID validation (~2.5 KB) |
+| `pangen/meta` | `PRIMATE_SPECIES_LIST`, `PRIMATE_SPECIES_MAP`, `PRIMATE_*_OPTIONS` | Picker labels & swatches without SVG renderer (~10 KB) |
+| `pangen/serialize` | `parsePrimateConfig`, `serializePrimateConfig`, `isPrimateAvatarId` | Lightweight backend ID validation (~3 KB) |
 | `pangen/schema.json` | Canonical JSON allowlists & version | Language-agnostic validation (Rust, Go, Python, etc.) |
 
 ## CLI
@@ -101,15 +133,19 @@ const pngBlob = await svgToPngBlob(emperor.svg, 512);
 # Generate deterministic SVG to stdout or file
 npx pangen "player-42" -o avatar.svg
 
-# Customize traits, shape, and transparency
-npx pangen --species tarsier --headwear crown --bg transparent --shape circle -o tarsier.svg
+# Customize traits, shape, ring border, accent tint, and animation
+npx pangen --species tarsier --headwear wizard --accent-color 6366f1 --bg transparent --shape circle --border f5b82e --animate -o tarsier.svg
 
-# Print compact serialized ID or Data URI
+# Constrained seeded generation
+npx pangen "player-42" --group new-world --bg-tone dark --natural-only --no-glasses
+
+# Print compact serialized ID, UTF-8 Data URI, or Base64 Data URI
 npx pangen "player-42" --print-id
 npx pangen "player-42" --data-uri
+npx pangen "player-42" --base64
 
 # List valid values for any trait
-npx pangen --list species
+npx pangen --list headwear
 ```
 
 ## API Reference
@@ -120,29 +156,34 @@ npx pangen --list species
 | --- | --- | --- | --- |
 | `id` | `string` | — | Serialized `pangen:v1:...` ID used as base config (explicit traits override it) |
 | `seed` | `string` | — | Deterministic seed string (fills omitted traits when `id` is absent/invalid) |
-| `seedOptions` | `SeedOptions` | — | Constraints for `seed`: `species`, `groups`, `palettes`, `naturalWeight`, `headwearChance`, `glassesChance`, `accessoryChance`, `bgColors`, `bgTone`, `bgStyleChance` |
+| `seedOptions` | `SeedOptions` | — | Constraints for `seed`: `species`, `excludeSpecies`, `groups`, `palettes`, `naturalWeight`, `headwearChance`, `glassesChance`, `accessoryChance`, `bgColors`, `bgTone`, `bgStyleChance` |
 | `species` | `PrimateSpeciesId` | `"gorilla"` | One of 20 primate species |
 | `palette` | `PrimatePaletteId` | `"natural"` | Coat color theme |
 | `eyes` | `PrimateEyeId` | `"bright"` | Eye expression |
 | `mouth` | `PrimateMouthId` | `"smirk"` | Mouth expression |
-| `headwear` | `PrimateHeadwearId` | `"none"` | Hat/crown/headphones/etc. |
-| `glasses` | `PrimateGlassesId` | `"none"` | Eyewear |
-| `accessory` | `PrimateAccessoryId` | `"none"` | Neck or cheek accessory |
+| `headwear` | `PrimateHeadwearId` | `"none"` | One of 14 headwear options |
+| `glasses` | `PrimateGlassesId` | `"none"` | One of 8 eyewear options |
+| `accessory` | `PrimateAccessoryId` | `"none"` | One of 8 neck/cheek accessories |
 | `bgColor` | `PrimateBgColor \| "transparent" \| string` | `"dbeafe"` | Preset hex, any 6-digit hex (with or without `#`), or `"transparent"` |
-| `bgStyle` | `"spotlight" \| "solid" \| "canopy" \| "sunburst" \| "none"` | `"spotlight"` | Background pattern (`"none"` = transparent) |
+| `bgStyle` | `PrimateBackgroundStyle` | `"spotlight"` | `"spotlight" \| "solid" \| "canopy" \| "sunburst" \| "rings" \| "dots" \| "stripes" \| "none"` |
 | `shape` | `"square" \| "rounded" \| "circle"` | `"square"` | Outer clipping shape (zero `<defs>` IDs) |
+| `border` | `string \| { color: string; width?: number }` | — | Outer border/ring matching `shape` (width 1–24, default 8) |
+| `accentColor` | `string` | — | 6-digit hex color tinting themeable headwear, glasses, and accessories |
+| `colors` | `Partial<SpeciesColors>` | — | Strictly sanitized per-token hex color overrides on top of the resolved species palette |
+| `animate` | `boolean` | `false` | Opt-in idle SVG CSS blink & halo float, guarded by `prefers-reduced-motion` |
 | `size` | `number` | — | Explicit `width`/`height` attributes (scalable `viewBox`-only by default) |
 | `title` | `string` | — | XML-escaped `<title>` + `role="img"` + `aria-label` (`aria-hidden="true"` when omitted) |
 | `flip` | `boolean` | `false` | Mirrors the portrait horizontally |
 
 ### Other Core Exports
 
+- `createPrimateRoster(seeds, options?)` — Deterministically generates collision-free avatars for a room/team.
 - `renderPrimateSvg(config, opts?)` — Renders a `PrimateConfig` directly to an SVG string.
 - `renderFromId(id, opts?)` — Parses a `pangen:v1:...` ID and renders its SVG, or returns `null` if invalid.
 - `resolvePrimateConfig(options?)` — Sanitizes and resolves partial options into a valid `PrimateConfig`.
 - `configFromSeed(seed, options?)` — Deterministically generates a `PrimateConfig` from a seed string.
 - `serializePrimateConfig(config)` / `parsePrimateConfig(id)` / `isPrimateAvatarId(value)` — Compact, strictly validated ID serialization.
-- `svgToDataUri(svg)` — Minimal UTF-8 SVG Data URI encoder.
+- `svgToDataUri(svg)` / `svgToBase64DataUri(svg)` — Compact UTF-8 and isomorphic Base64 SVG Data URI encoders.
 - `svgToPngBlob(svg, size?)` — Browser Canvas PNG rasterizer.
 
 ## Development
@@ -152,7 +193,7 @@ bun install
 bun run verify
 ```
 
-Open [`demo/index.html`](./demo/index.html) over any local static server (e.g. `bunx serve .`) for the interactive Primate Studio playground (SVG & PNG download, ID import, and URL hash sharing).
+Open [`demo/index.html`](./demo/index.html) over any local static server (e.g. `bunx serve .`) for the interactive Primate Studio playground.
 
 ## License
 

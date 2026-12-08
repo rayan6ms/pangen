@@ -47,22 +47,25 @@ export function renderEyes(
   scale: number,
   darkFace = false,
   eyelidFill = "#8c4a2f",
+  animate = false,
 ): string {
   const lx = 103;
   const rx = 153;
   const stroke = darkFace ? "#f8fafc" : INK;
   const browY = f(eyeY - 19 * Math.min(scale, 1.12));
 
+  let markup: string;
   switch (eyes) {
     case "bright":
-      return `${singleEye(lx, eyeY, scale, "normal")}${singleEye(rx, eyeY, scale, "normal")}`;
+      markup = `${singleEye(lx, eyeY, scale, "normal")}${singleEye(rx, eyeY, scale, "normal")}`;
+      break;
 
     case "happy": {
       const peak = f(eyeY - 12 * scale);
-      return (
+      markup =
         `<path d="M${lx - 11} ${eyeY + 3} Q${lx} ${peak} ${lx + 11} ${eyeY + 3}" stroke="${stroke}" stroke-width="4.8"/>` +
-        `<path d="M${rx - 11} ${eyeY + 3} Q${rx} ${peak} ${rx + 11} ${eyeY + 3}" stroke="${stroke}" stroke-width="4.8"/>`
-      );
+        `<path d="M${rx - 11} ${eyeY + 3} Q${rx} ${peak} ${rx + 11} ${eyeY + 3}" stroke="${stroke}" stroke-width="4.8"/>`;
+      break;
     }
 
     case "chill": {
@@ -70,30 +73,31 @@ export function renderEyes(
       const lidY = f(eyeY - 1.5);
       const lidArc = (cx: number) =>
         `<path d="M${f(cx - rLid)} ${lidY} A${rLid} ${rLid} 0 0 1 ${f(cx + rLid)} ${lidY} Z" fill="${eyelidFill}" stroke="${INK}" stroke-width="3.6"/>`;
-      return `${singleEye(lx, eyeY + 1, scale, "normal")}${singleEye(rx, eyeY + 1, scale, "normal")}${lidArc(lx)}${lidArc(rx)}`;
+      markup = `${singleEye(lx, eyeY + 1, scale, "normal")}${singleEye(rx, eyeY + 1, scale, "normal")}${lidArc(lx)}${lidArc(rx)}`;
+      break;
     }
 
     case "wink":
-      return (
+      markup =
         singleEye(lx, eyeY, scale, "normal") +
-        `<path d="M${rx - 11} ${eyeY + 2} Q${rx} ${f(eyeY - 10 * scale)} ${rx + 11} ${eyeY + 2}" stroke="${stroke}" stroke-width="4.8"/>`
-      );
+        `<path d="M${rx - 11} ${eyeY + 2} Q${rx} ${f(eyeY - 10 * scale)} ${rx + 11} ${eyeY + 2}" stroke="${stroke}" stroke-width="4.8"/>`;
+      break;
 
     case "curious":
-      return (
+      markup =
         singleEye(lx, eyeY, scale, "normal") +
         singleEye(rx, eyeY, scale, "normal") +
         `<path d="M${lx - 10} ${f(browY + 4)} Q${lx} ${f(browY + 2)} ${lx + 10} ${f(browY + 4)}" stroke="${stroke}" stroke-width="3.8"/>` +
-        `<path d="M${rx - 10} ${f(browY + 2)} Q${rx} ${f(browY - 8)} ${rx + 10} ${browY}" stroke="${stroke}" stroke-width="3.8"/>`
-      );
+        `<path d="M${rx - 10} ${f(browY + 2)} Q${rx} ${f(browY - 8)} ${rx + 10} ${browY}" stroke="${stroke}" stroke-width="3.8"/>`;
+      break;
 
     case "fierce":
-      return (
+      markup =
         singleEye(lx, eyeY + 1, scale * 0.94, "normal") +
         singleEye(rx, eyeY + 1, scale * 0.94, "normal") +
         `<path d="M${lx - 12} ${browY} L${lx + 12} ${f(browY + 8)}" stroke="${stroke}" stroke-width="4.4"/>` +
-        `<path d="M${rx + 12} ${browY} L${rx - 12} ${f(browY + 8)}" stroke="${stroke}" stroke-width="4.4"/>`
-      );
+        `<path d="M${rx + 12} ${browY} L${rx - 12} ${f(browY + 8)}" stroke="${stroke}" stroke-width="4.4"/>`;
+      break;
 
     case "starry": {
       const rOuter = f(12 * scale);
@@ -103,23 +107,30 @@ export function renderEyes(
       const star = (cx: number) =>
         `<circle cx="${cx}" cy="${eyeY}" r="${rOuter}" fill="${INK}"${ringAttr}/>` +
         `<path d="M${cx} ${f(eyeY - s8)} L${f(cx + s24)} ${f(eyeY - s24)} L${f(cx + s8)} ${eyeY} L${f(cx + s24)} ${f(eyeY + s24)} L${cx} ${f(eyeY + s8)} L${f(cx - s24)} ${f(eyeY + s24)} L${f(cx - s8)} ${eyeY} L${f(cx - s24)} ${f(eyeY - s24)} Z" fill="#fde047"/>`;
-      return `${star(lx)}${star(rx)}`;
+      markup = `${star(lx)}${star(rx)}`;
+      break;
     }
 
     case "sleepy": {
       const dip = f(eyeY + 10 * scale);
-      return (
+      markup =
         `<path d="M${lx - 11} ${eyeY - 1} Q${lx} ${dip} ${lx + 11} ${eyeY - 1}" stroke="${stroke}" stroke-width="4.6"/>` +
-        `<path d="M${rx - 11} ${eyeY - 1} Q${rx} ${dip} ${rx + 11} ${eyeY - 1}" stroke="${stroke}" stroke-width="4.6"/>`
-      );
+        `<path d="M${rx - 11} ${eyeY - 1} Q${rx} ${dip} ${rx + 11} ${eyeY - 1}" stroke="${stroke}" stroke-width="4.6"/>`;
+      break;
     }
 
     case "wide":
-      return `${singleEye(lx, eyeY, scale, "wide")}${singleEye(rx, eyeY, scale, "wide")}`;
+      markup = `${singleEye(lx, eyeY, scale, "wide")}${singleEye(rx, eyeY, scale, "wide")}`;
+      break;
 
     case "sparkle":
-      return `${singleEye(lx, eyeY, scale, "sparkle")}${singleEye(rx, eyeY, scale, "sparkle")}`;
+      markup = `${singleEye(lx, eyeY, scale, "sparkle")}${singleEye(rx, eyeY, scale, "sparkle")}`;
+      break;
   }
+
+  return animate
+    ? `<g class="pg-eyes" style="transform-origin:128px ${eyeY}px">${markup}</g>`
+    : markup;
 }
 
 export function renderMouth(mouth: PrimateMouthId, y: number, darkFace = false): string {
@@ -179,6 +190,7 @@ export function renderGlasses(
   eyeY: number,
   headRx = 58,
   eyeScale = 1,
+  accentColor?: string,
 ): string {
   if (glasses === "none") return "";
 
@@ -191,13 +203,15 @@ export function renderGlasses(
 
   let inner: string;
   switch (glasses) {
-    case "round":
+    case "round": {
+      const frame = accentColor ?? "#f59e0b";
       inner =
-        `<circle cx="${lx}" cy="${eyeY}" r="18" fill="#fff" fill-opacity="0.16" stroke="#f59e0b" stroke-width="4"/>` +
-        `<circle cx="${rx}" cy="${eyeY}" r="18" fill="#fff" fill-opacity="0.16" stroke="#f59e0b" stroke-width="4"/>` +
-        `<path d="M${lx + 18} ${eyeY} Q128 ${eyeY - 4} ${rx - 18} ${eyeY}" stroke="#f59e0b" stroke-width="4"/>` +
-        `<path d="M${lx - 18} ${eyeY} L${templeLeft} ${eyeY - 3} M${rx + 18} ${eyeY} L${templeRight} ${eyeY - 3}" stroke="#f59e0b" stroke-width="3.6"/>`;
+        `<circle cx="${lx}" cy="${eyeY}" r="18" fill="#fff" fill-opacity="0.16" stroke="${frame}" stroke-width="4"/>` +
+        `<circle cx="${rx}" cy="${eyeY}" r="18" fill="#fff" fill-opacity="0.16" stroke="${frame}" stroke-width="4"/>` +
+        `<path d="M${lx + 18} ${eyeY} Q128 ${eyeY - 4} ${rx - 18} ${eyeY}" stroke="${frame}" stroke-width="4"/>` +
+        `<path d="M${lx - 18} ${eyeY} L${templeLeft} ${eyeY - 3} M${rx + 18} ${eyeY} L${templeRight} ${eyeY - 3}" stroke="${frame}" stroke-width="3.6"/>`;
       break;
+    }
 
     case "shades":
       inner =
@@ -220,11 +234,35 @@ export function renderGlasses(
         `<path d="M${rx + 18} ${eyeY + 6} Q${rx + 28} ${eyeY + 34} ${rx + 16} ${eyeY + 64}" stroke="#f59e0b" stroke-width="2.6" stroke-dasharray="4 3"/>`;
       break;
 
-    case "visor":
+    case "visor": {
+      const tint = accentColor ?? "#0284c7";
       inner =
-        `<path d="M78 ${eyeY - 13} H178 C180 ${eyeY + 8} 166 ${eyeY + 15} 148 ${eyeY + 13} L128 ${eyeY + 7} L108 ${eyeY + 13} C90 ${eyeY + 15} 76 ${eyeY + 8} 78 ${eyeY - 13} Z" fill="#0284c7" fill-opacity="0.82" stroke="${INK}" stroke-width="3.6"/>` +
-        `<path d="M88 ${eyeY - 5} L168 ${eyeY - 5}" stroke="#7dd3fc" stroke-width="3.2" opacity="0.85"/>`;
+        `<path d="M78 ${eyeY - 13} H178 C180 ${eyeY + 8} 166 ${eyeY + 15} 148 ${eyeY + 13} L128 ${eyeY + 7} L108 ${eyeY + 13} C90 ${eyeY + 15} 76 ${eyeY + 8} 78 ${eyeY - 13} Z" fill="${tint}" fill-opacity="0.82" stroke="${INK}" stroke-width="3.6"/>` +
+        `<path d="M88 ${eyeY - 5} L168 ${eyeY - 5}" stroke="#fff" stroke-width="3.2" opacity="0.7"/>`;
       break;
+    }
+
+    case "heart": {
+      const frame = accentColor ?? "#ec4899";
+      const heartPath = (cx: number) =>
+        `<path d="M${cx} ${eyeY + 16} C${cx - 20} ${eyeY + 4} ${cx - 22} ${eyeY - 16} ${cx - 8} ${eyeY - 16} C${cx - 2} ${eyeY - 16} ${cx} ${eyeY - 10} ${cx} ${eyeY - 8} C${cx} ${eyeY - 10} ${cx + 2} ${eyeY - 16} ${cx + 8} ${eyeY - 16} C${cx + 22} ${eyeY - 16} ${cx + 20} ${eyeY + 4} ${cx} ${eyeY + 16} Z" fill="${frame}" fill-opacity="0.34" stroke="${frame}" stroke-width="3.6"/>`;
+      inner =
+        heartPath(lx) +
+        heartPath(rx) +
+        `<path d="M${lx + 16} ${eyeY - 4} Q128 ${eyeY - 8} ${rx - 16} ${eyeY - 4} M${lx - 17} ${eyeY - 6} L${templeLeft} ${eyeY - 8} M${rx + 17} ${eyeY - 6} L${templeRight} ${eyeY - 8}" stroke="${frame}" stroke-width="3.4"/>`;
+      break;
+    }
+
+    case "pixel": {
+      const y0 = eyeY - 11;
+      inner =
+        `<path d="M76 ${y0} H180 V${y0 + 7} H172 V${y0 + 14} H165 V${y0 + 21} H141 V${y0 + 14} H134 V${y0 + 7} H122 V${y0 + 14} H115 V${y0 + 21} H91 V${y0 + 14} H84 V${y0 + 7} H76 Z" fill="#111827" stroke="${INK}" stroke-width="2.4" stroke-linejoin="miter"/>` +
+        `<rect x="92" y="${y0 + 5}" width="7" height="5" fill="#fff" opacity="0.88"/>` +
+        `<rect x="100" y="${y0 + 10}" width="7" height="5" fill="#fff" opacity="0.88"/>` +
+        `<rect x="142" y="${y0 + 5}" width="7" height="5" fill="#fff" opacity="0.88"/>` +
+        `<rect x="150" y="${y0 + 10}" width="7" height="5" fill="#fff" opacity="0.88"/>`;
+      break;
+    }
   }
 
   return frameScale === 1
@@ -232,9 +270,9 @@ export function renderGlasses(
     : `<g transform="translate(128 ${eyeY}) scale(${frameScale}) translate(-128 ${-eyeY})">${inner}</g>`;
 }
 
-function hatTransform(hatY: number, headRx: number): string {
+function hatTransform(hatY: number, headRx: number, minDy = -12): string {
   const sx = f(Math.min(1.08, Math.max(0.86, headRx / 58)));
-  const dy = hatY - 60;
+  const dy = Math.max(minDy, hatY - 60);
   if (sx === 1) {
     return dy === 0 ? "" : ` transform="translate(0 ${dy})"`;
   }
@@ -246,6 +284,8 @@ export function renderHeadwear(
   hatY: number,
   headRx = 58,
   earX = 72,
+  accentColor?: string,
+  animate = false,
 ): string {
   switch (headwear) {
     case "none":
@@ -256,7 +296,7 @@ export function renderHeadwear(
         `<g${hatTransform(hatY, headRx)}>` +
         `<path d="M88 68 L94 34 L112 52 L128 28 L144 52 L162 34 L168 68 Z" fill="#fbbf24" stroke="${INK}" stroke-width="4"/>` +
         `<rect x="88" y="64" width="80" height="12" rx="5" fill="#f59e0b" stroke="${INK}" stroke-width="3.6"/>` +
-        `<circle cx="128" cy="52" r="5" fill="#ef4444" stroke="${INK}" stroke-width="2"/>` +
+        `<circle cx="128" cy="52" r="5" fill="${accentColor ?? "#ef4444"}" stroke="${INK}" stroke-width="2"/>` +
         `<circle cx="105" cy="56" r="3.6" fill="#38bdf8"/>` +
         `<circle cx="151" cy="56" r="3.6" fill="#34d399"/>` +
         `</g>`
@@ -276,21 +316,28 @@ export function renderHeadwear(
         `<g${hatTransform(hatY, headRx)}>` +
         `<ellipse cx="128" cy="70" rx="68" ry="15" fill="#d6b47c" stroke="${INK}" stroke-width="4"/>` +
         `<path d="M84 68 C86 38 104 28 128 28 C152 28 170 38 172 68 Z" fill="#e5c896" stroke="${INK}" stroke-width="4"/>` +
-        `<path d="M84 60 Q128 70 172 60 L172 68 Q128 78 84 68 Z" fill="#92400e" stroke="${INK}" stroke-width="3"/>` +
+        `<path d="M84 60 Q128 70 172 60 L172 68 Q128 78 84 68 Z" fill="${accentColor ?? "#92400e"}" stroke="${INK}" stroke-width="3"/>` +
         `</g>`
       );
 
-    case "beanie":
+    case "beanie": {
+      const main = accentColor ?? "#e11d48";
+      const cuff = accentColor ?? "#fb7185";
+      const pom = accentColor ?? "#f43f5e";
+      // Clamped lift + slightly tighter pom-pom keeps top well inside viewBox & circle(50%)
       return (
-        `<g${hatTransform(hatY, headRx)}>` +
-        `<circle cx="128" cy="24" r="11" fill="#f43f5e" stroke="${INK}" stroke-width="3.8"/>` +
-        `<path d="M76 74 C78 38 100 28 128 28 C156 28 178 38 180 74 Z" fill="#e11d48" stroke="${INK}" stroke-width="4"/>` +
-        `<rect x="72" y="64" width="112" height="18" rx="8" fill="#fb7185" stroke="${INK}" stroke-width="3.8"/>` +
-        `<path d="M92 66 V80 M110 66 V80 M128 66 V80 M146 66 V80 M164 66 V80" stroke="#9f1239" stroke-width="2.4"/>` +
+        `<g${hatTransform(hatY, headRx, -6)}>` +
+        `<circle cx="128" cy="27" r="9.5" fill="${pom}" stroke="${INK}" stroke-width="3.6"/>` +
+        `<path d="M76 74 C78 39 100 30 128 30 C156 30 178 39 180 74 Z" fill="${main}" stroke="${INK}" stroke-width="4"/>` +
+        `<rect x="72" y="64" width="112" height="18" rx="8" fill="${cuff}" stroke="${INK}" stroke-width="3.8"/>` +
+        `<path d="M92 66 V80 M110 66 V80 M128 66 V80 M146 66 V80 M164 66 V80" stroke="${INK}" stroke-width="2.2" opacity="0.32"/>` +
         `</g>`
       );
+    }
 
     case "headphones": {
+      const bandColor = accentColor ?? "#38bdf8";
+      const cupColor = accentColor ?? "#0ea5e9";
       const bandLeft = 128 - earX + 4;
       const bandRight = 128 + earX - 4;
       const cupLeft = 128 - earX - 10;
@@ -298,20 +345,22 @@ export function renderHeadwear(
       const archTop = Math.min(42, hatY - 14);
       const arch = `M${bandLeft} 126 C${bandLeft - 2} ${archTop + 20} 88 ${archTop} 128 ${archTop} C168 ${archTop} ${bandRight + 2} ${archTop + 20} ${bandRight} 126`;
       return (
-        `<path d="${arch}" stroke="#38bdf8" stroke-width="10"/>` +
+        `<path d="${arch}" stroke="${bandColor}" stroke-width="10"/>` +
         `<path d="${arch}" stroke="${INK}" stroke-width="3.5"/>` +
-        `<rect x="${cupLeft}" y="106" width="22" height="44" rx="10" fill="#0ea5e9" stroke="${INK}" stroke-width="4"/>` +
-        `<rect x="${cupRight}" y="106" width="22" height="44" rx="10" fill="#0ea5e9" stroke="${INK}" stroke-width="4"/>`
+        `<rect x="${cupLeft}" y="106" width="22" height="44" rx="10" fill="${cupColor}" stroke="${INK}" stroke-width="4"/>` +
+        `<rect x="${cupRight}" y="106" width="22" height="44" rx="10" fill="${cupColor}" stroke="${INK}" stroke-width="4"/>`
       );
     }
 
     case "bandana": {
+      const band = accentColor ?? "#0d9488";
+      const tail = accentColor ?? "#0f766e";
       const left = 128 - Math.max(44, headRx - 2);
       const right = 128 + Math.max(44, headRx - 2);
       return (
         `<g transform="translate(0 ${hatY - 60})">` +
-        `<path d="M${left} 86 Q128 72 ${right} 86 L${right - 2} 100 Q128 86 ${left + 2} 100 Z" fill="#0d9488" stroke="${INK}" stroke-width="3.8"/>` +
-        `<path d="M${right - 2} 88 L${right + 22} 82 L${right + 16} 98 L${right - 2} 96 Z" fill="#0f766e" stroke="${INK}" stroke-width="3.2"/>` +
+        `<path d="M${left} 86 Q128 72 ${right} 86 L${right - 2} 100 Q128 86 ${left + 2} 100 Z" fill="${band}" stroke="${INK}" stroke-width="3.8"/>` +
+        `<path d="M${right - 2} 88 L${right + 22} 82 L${right + 16} 98 L${right - 2} 96 Z" fill="${tail}" stroke="${INK}" stroke-width="3.2"/>` +
         `<circle cx="128" cy="86" r="6" fill="#fde047" stroke="${INK}" stroke-width="2.4"/>` +
         `</g>`
       );
@@ -322,53 +371,112 @@ export function renderHeadwear(
         `<g${hatTransform(hatY, headRx)}>` +
         `<path d="M90 54 H166 V72 Q128 82 90 72 Z" fill="#1e293b" stroke="${INK}" stroke-width="3.8"/>` +
         `<polygon points="128,24 192,48 128,68 64,48" fill="#334155" stroke="${INK}" stroke-width="4"/>` +
-        `<path d="M128 48 L178 60 L182 86" stroke="#fbbf24" stroke-width="3.6"/>` +
-        `<circle cx="182" cy="88" r="5" fill="#fbbf24" stroke="${INK}" stroke-width="2"/>` +
+        `<path d="M128 48 L178 60 L182 86" stroke="${accentColor ?? "#fbbf24"}" stroke-width="3.6"/>` +
+        `<circle cx="182" cy="88" r="5" fill="${accentColor ?? "#fbbf24"}" stroke="${INK}" stroke-width="2"/>` +
         `</g>`
       );
 
     case "flower": {
+      const petal = accentColor ?? "#f472b6";
       const fx = Math.round(128 + headRx * 0.6);
       return (
         `<g transform="translate(${fx} ${hatY + 14})">` +
-        `<circle cx="0" cy="-12" r="10" fill="#f472b6" stroke="${INK}" stroke-width="3"/>` +
-        `<circle cx="11" cy="-4" r="10" fill="#f472b6" stroke="${INK}" stroke-width="3"/>` +
-        `<circle cx="7" cy="10" r="10" fill="#f472b6" stroke="${INK}" stroke-width="3"/>` +
-        `<circle cx="-7" cy="10" r="10" fill="#f472b6" stroke="${INK}" stroke-width="3"/>` +
-        `<circle cx="-11" cy="-4" r="10" fill="#f472b6" stroke="${INK}" stroke-width="3"/>` +
+        `<circle cx="0" cy="-12" r="10" fill="${petal}" stroke="${INK}" stroke-width="3"/>` +
+        `<circle cx="11" cy="-4" r="10" fill="${petal}" stroke="${INK}" stroke-width="3"/>` +
+        `<circle cx="7" cy="10" r="10" fill="${petal}" stroke="${INK}" stroke-width="3"/>` +
+        `<circle cx="-7" cy="10" r="10" fill="${petal}" stroke="${INK}" stroke-width="3"/>` +
+        `<circle cx="-11" cy="-4" r="10" fill="${petal}" stroke="${INK}" stroke-width="3"/>` +
         `<circle cx="0" cy="0" r="7" fill="#fde047" stroke="${INK}" stroke-width="2.6"/>` +
         `</g>`
       );
     }
 
-    case "halo":
+    case "halo": {
+      const haloInner =
+        `<ellipse cx="128" cy="36" rx="46" ry="11" stroke="#facc15" stroke-width="7.5"/>` +
+        `<ellipse cx="128" cy="36" rx="46" ry="11" stroke="#fef08a" stroke-width="2.5"/>`;
       return (
         `<g${hatTransform(hatY, headRx)}>` +
-        `<ellipse cx="128" cy="36" rx="46" ry="11" stroke="#facc15" stroke-width="7.5"/>` +
-        `<ellipse cx="128" cy="36" rx="46" ry="11" stroke="#fef08a" stroke-width="2.5"/>` +
+        (animate ? `<g class="pg-halo">${haloInner}</g>` : haloInner) +
         `</g>`
       );
+    }
+
+    case "cap": {
+      const crown = accentColor ?? "#2563eb";
+      return (
+        `<g${hatTransform(hatY, headRx, -6)}>` +
+        `<path d="M74 72 C76 38 100 28 128 28 C156 28 180 38 182 72 Z" fill="${crown}" stroke="${INK}" stroke-width="4"/>` +
+        `<circle cx="128" cy="27" r="4.5" fill="${crown}" stroke="${INK}" stroke-width="2.6"/>` +
+        `<path d="M72 70 Q128 60 198 76 Q170 86 118 80 Q86 78 72 70 Z" fill="${crown}" stroke="${INK}" stroke-width="3.8"/>` +
+        `<path d="M128 28 Q112 46 108 66 M128 28 Q144 46 148 66" stroke="#fff" stroke-width="2" opacity="0.28"/>` +
+        `</g>`
+      );
+    }
+
+    case "beret": {
+      const fill = accentColor ?? "#be123c";
+      return (
+        `<g${hatTransform(hatY, headRx, -6)}>` +
+        `<path d="M126 30 Q130 20 138 22" stroke="${INK}" stroke-width="4"/>` +
+        `<path d="M68 68 C64 42 96 28 134 30 C172 32 192 50 184 70 Q128 80 68 68 Z" fill="${fill}" stroke="${INK}" stroke-width="4"/>` +
+        `<path d="M80 68 Q128 78 176 68" stroke="${INK}" stroke-width="4"/>` +
+        `<path d="M90 48 Q128 38 164 48" stroke="#fff" stroke-width="3.5" opacity="0.22"/>` +
+        `</g>`
+      );
+    }
+
+    case "wizard": {
+      const robe = accentColor ?? "#4f46e5";
+      return (
+        `<g${hatTransform(hatY, headRx, -4)}>` +
+        `<ellipse cx="128" cy="70" rx="68" ry="13" fill="${robe}" stroke="${INK}" stroke-width="4"/>` +
+        `<path d="M86 68 L122 18 C126 14 132 15 134 20 L170 68 Z" fill="${robe}" stroke="${INK}" stroke-width="4"/>` +
+        `<path d="M88 60 Q128 70 168 60 L170 68 Q128 78 86 68 Z" fill="#fbbf24" stroke="${INK}" stroke-width="3"/>` +
+        `<circle cx="128" cy="44" r="5" fill="#fde047"/>` +
+        `<circle cx="114" cy="54" r="2.6" fill="#fef08a"/>` +
+        `<circle cx="144" cy="52" r="2.6" fill="#fef08a"/>` +
+        `</g>`
+      );
+    }
+
+    case "party-hat": {
+      const cone = accentColor ?? "#ec4899";
+      return (
+        `<g${hatTransform(hatY, headRx, -4)}>` +
+        `<path d="M90 70 L128 18 L166 70 Q128 78 90 70 Z" fill="${cone}" stroke="${INK}" stroke-width="4"/>` +
+        `<path d="M104 52 Q128 58 152 52" stroke="#fde047" stroke-width="5"/>` +
+        `<path d="M114 38 Q128 42 142 38" stroke="#38bdf8" stroke-width="4.5"/>` +
+        `<circle cx="128" cy="18" r="7" fill="#fde047" stroke="${INK}" stroke-width="3.2"/>` +
+        `</g>`
+      );
+    }
   }
 }
 
-export function renderAccessory(accessory: PrimateAccessoryId): string {
+export function renderAccessory(accessory: PrimateAccessoryId, accentColor?: string): string {
   switch (accessory) {
     case "none":
       return "";
 
-    case "bowtie":
+    case "bowtie": {
+      const bow = accentColor ?? "#ef4444";
       return (
-        `<path d="M128 212 L100 198 V226 Z" fill="#ef4444" stroke="${INK}" stroke-width="3.6"/>` +
-        `<path d="M128 212 L156 198 V226 Z" fill="#ef4444" stroke="${INK}" stroke-width="3.6"/>` +
-        `<circle cx="128" cy="212" r="8" fill="#fca5a5" stroke="${INK}" stroke-width="3.4"/>`
+        `<path d="M128 212 L100 198 V226 Z" fill="${bow}" stroke="${INK}" stroke-width="3.6"/>` +
+        `<path d="M128 212 L156 198 V226 Z" fill="${bow}" stroke="${INK}" stroke-width="3.6"/>` +
+        `<circle cx="128" cy="212" r="8" fill="${accentColor ? "#fff" : "#fca5a5"}" stroke="${INK}" stroke-width="3.4"/>`
       );
+    }
 
-    case "scarf":
+    case "scarf": {
+      const main = accentColor ?? "#0d9488";
+      const tail = accentColor ?? "#14b8a6";
       return (
-        `<path d="M84 198 Q128 216 172 198 L178 218 Q128 236 78 218 Z" fill="#0d9488" stroke="${INK}" stroke-width="3.8"/>` +
-        `<path d="M144 214 L164 210 L170 248 L148 248 Z" fill="#14b8a6" stroke="${INK}" stroke-width="3.6"/>` +
-        `<path d="M98 208 Q128 220 158 208" stroke="#99f6e4" stroke-width="3"/>`
+        `<path d="M84 198 Q128 216 172 198 L178 218 Q128 236 78 218 Z" fill="${main}" stroke="${INK}" stroke-width="3.8"/>` +
+        `<path d="M144 214 L164 210 L170 248 L148 248 Z" fill="${tail}" stroke="${INK}" stroke-width="3.6"/>` +
+        `<path d="M98 208 Q128 220 158 208" stroke="#fff" stroke-width="3" opacity="0.55"/>`
       );
+    }
 
     case "banana-pin":
       return (
@@ -380,7 +488,7 @@ export function renderAccessory(accessory: PrimateAccessoryId): string {
 
     case "collar":
       return (
-        `<path d="M98 200 L128 228 L158 200" stroke="#2563eb" stroke-width="7"/>` +
+        `<path d="M98 200 L128 228 L158 200" stroke="${accentColor ?? "#2563eb"}" stroke-width="7"/>` +
         `<circle cx="128" cy="232" r="13" fill="#fbbf24" stroke="${INK}" stroke-width="3.6"/>` +
         `<path d="M128 224 L130.5 229.5 L136 230.2 L132 234 L133 239.5 L128 236.8 L123 239.5 L124 234 L120 230.2 L125.5 229.5 Z" fill="#fef08a"/>`
       );
@@ -396,5 +504,27 @@ export function renderAccessory(accessory: PrimateAccessoryId): string {
         `<circle cx="8" cy="1.5" r="1" fill="#92400e"/>` +
         `</g>`
       );
+
+    case "gold-chain":
+      return (
+        `<path d="M88 200 Q128 242 168 200" stroke="${INK}" stroke-width="11"/>` +
+        `<path d="M88 200 Q128 242 168 200" stroke="#f59e0b" stroke-width="6.5" stroke-dasharray="7 5"/>` +
+        `<path d="M88 200 Q128 242 168 200" stroke="#fde047" stroke-width="3" stroke-dasharray="3 9"/>` +
+        `<circle cx="128" cy="226" r="9" fill="#fbbf24" stroke="${INK}" stroke-width="3"/>`
+      );
+
+    case "lei": {
+      const c1 = accentColor ?? "#f472b6";
+      const c2 = "#fde047";
+      const c3 = "#34d399";
+      return (
+        `<path d="M84 202 Q128 228 172 202" stroke="#16a34a" stroke-width="8"/>` +
+        `<circle cx="92" cy="206" r="8" fill="${c1}" stroke="${INK}" stroke-width="2.4"/>` +
+        `<circle cx="109" cy="215" r="8" fill="${c2}" stroke="${INK}" stroke-width="2.4"/>` +
+        `<circle cx="128" cy="218" r="8.5" fill="${c1}" stroke="${INK}" stroke-width="2.4"/>` +
+        `<circle cx="147" cy="215" r="8" fill="${c3}" stroke="${INK}" stroke-width="2.4"/>` +
+        `<circle cx="164" cy="206" r="8" fill="${c2}" stroke="${INK}" stroke-width="2.4"/>`
+      );
+    }
   }
 }

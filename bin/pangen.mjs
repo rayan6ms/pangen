@@ -31,12 +31,27 @@ Options:
   --glasses <id>         Eyewear item
   --accessory <id>       Neck or cheek accessory
   --bg <hex|transparent> Background hex color (with or without #) or "transparent"
-  --bg-style <style>     spotlight | solid | canopy | sunburst | none
+  --bg-style <style>     spotlight | solid | canopy | sunburst | rings | dots | stripes | none
   --shape <shape>        square | rounded | circle
+  --border <hex>         Outer border/ring hex color (matching --shape)
+  --border-width <px>    Outer border width in viewBox units (1-24, default 8)
+  --accent-color <hex>   Tint themeable headwear, glasses, and accessories
+  --animate              Enable subtle idle SVG CSS animations
   --size <px>            Explicit width/height attributes on <svg>
   --title <text>         Accessible <title> and aria-label
   --flip                 Mirror the avatar horizontally
-  --data-uri             Print Data URI instead of raw SVG
+
+Seed Constraints:
+  --group <name>         Limit seeded species to group (repeatable: great-ape, old-world, new-world, prosimian)
+  --bg-tone <tone>       Limit seeded backgrounds to light | dark | all
+  --natural-only         Force natural species palette when seeding
+  --no-headwear          Disable headwear when seeding
+  --no-glasses           Disable glasses when seeding
+  --no-accessory         Disable accessories when seeding
+
+Output Modes:
+  --data-uri             Print compact UTF-8 Data URI instead of raw SVG
+  --base64               Print Base64 Data URI instead of raw SVG
   --print-id             Print serialized pangen:v1:... ID instead of SVG
   -o, --out <file>       Write output to a file instead of stdout
   --list [trait]         List valid IDs (species, palettes, eyes, mouths, headwear,
@@ -66,6 +81,10 @@ function readVersion() {
 
 function main(argv) {
   const options = {};
+  const seedOptions = {};
+  let hasSeedOptions = false;
+  let borderColor = null;
+  let borderWidth = undefined;
   let outFile = null;
   let mode = "svg";
 
@@ -136,6 +155,18 @@ function main(argv) {
       case "--shape":
         options.shape = next();
         break;
+      case "--border":
+        borderColor = next();
+        break;
+      case "--border-width":
+        borderWidth = Number(next());
+        break;
+      case "--accent-color":
+        options.accentColor = next();
+        break;
+      case "--animate":
+        options.animate = true;
+        break;
       case "--size":
         options.size = Number(next());
         break;
@@ -145,8 +176,35 @@ function main(argv) {
       case "--flip":
         options.flip = true;
         break;
+      case "--group":
+        seedOptions.groups = [...(seedOptions.groups ?? []), next()];
+        hasSeedOptions = true;
+        break;
+      case "--bg-tone":
+        seedOptions.bgTone = next();
+        hasSeedOptions = true;
+        break;
+      case "--natural-only":
+        seedOptions.naturalWeight = 1;
+        hasSeedOptions = true;
+        break;
+      case "--no-headwear":
+        seedOptions.headwearChance = 0;
+        hasSeedOptions = true;
+        break;
+      case "--no-glasses":
+        seedOptions.glassesChance = 0;
+        hasSeedOptions = true;
+        break;
+      case "--no-accessory":
+        seedOptions.accessoryChance = 0;
+        hasSeedOptions = true;
+        break;
       case "--data-uri":
         mode = "data-uri";
+        break;
+      case "--base64":
+        mode = "base64";
         break;
       case "--print-id":
         mode = "id";
@@ -167,9 +225,25 @@ function main(argv) {
     }
   }
 
+  if (hasSeedOptions) {
+    options.seedOptions = seedOptions;
+  }
+  if (borderColor) {
+    options.border =
+      borderWidth !== undefined && Number.isFinite(borderWidth)
+        ? { color: borderColor, width: borderWidth }
+        : borderColor;
+  }
+
   const avatar = createPrimateAvatar(options);
   const output =
-    mode === "id" ? `${avatar.id}\n` : mode === "data-uri" ? `${avatar.toDataUri()}\n` : avatar.svg;
+    mode === "id"
+      ? `${avatar.id}\n`
+      : mode === "data-uri"
+        ? `${avatar.toDataUri()}\n`
+        : mode === "base64"
+          ? `${avatar.toBase64DataUri()}\n`
+          : avatar.svg;
 
   if (outFile) {
     writeFileSync(outFile, output, "utf8");

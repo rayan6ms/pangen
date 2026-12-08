@@ -21,7 +21,14 @@ const NON_NATURAL_PALETTES = PRIMATE_PALETTE_IDS.slice(1);
 const NON_NONE_HEADWEAR = PRIMATE_HEADWEAR_IDS.slice(1);
 const NON_NONE_GLASSES = PRIMATE_GLASSES_IDS.slice(1);
 const NON_NONE_ACCESSORIES = PRIMATE_ACCESSORY_IDS.slice(1);
-const ALT_BG_STYLES: readonly PrimateBackgroundStyle[] = ["solid", "canopy", "sunburst"];
+const ALT_BG_STYLES: readonly PrimateBackgroundStyle[] = [
+  "solid",
+  "canopy",
+  "sunburst",
+  "rings",
+  "dots",
+  "stripes",
+];
 
 const LIGHT_BG_COLORS = /*#__PURE__*/ PRIMATE_BG_OPTIONS.filter((b) => b.tone === "light").map(
   (b) => b.id,
@@ -68,8 +75,10 @@ function clamp01(value: number | undefined, fallback: number): number {
   return Math.min(1, Math.max(0, value));
 }
 
-function resolveSpeciesPool(options?: SeedOptions): readonly PrimateSpeciesId[] {
-  if (!options?.species && !options?.groups) return PRIMATE_SPECIES_IDS;
+export function resolveSpeciesPool(options?: SeedOptions): readonly PrimateSpeciesId[] {
+  if (!options?.species && !options?.groups && !options?.excludeSpecies) {
+    return PRIMATE_SPECIES_IDS;
+  }
 
   const allowedGroups = options.groups ? new Set(options.groups) : null;
   let pool: PrimateSpeciesId[] = allowedGroups
@@ -81,7 +90,15 @@ function resolveSpeciesPool(options?: SeedOptions): readonly PrimateSpeciesId[] 
     pool = pool.filter((id) => valid.has(id));
   }
 
-  return pool.length > 0 ? pool : PRIMATE_SPECIES_IDS;
+  const basePool = pool.length > 0 ? pool : PRIMATE_SPECIES_IDS;
+
+  if (options.excludeSpecies && options.excludeSpecies.length > 0) {
+    const excluded = new Set<string>(options.excludeSpecies);
+    const remaining = basePool.filter((id) => !excluded.has(id));
+    if (remaining.length > 0) return remaining;
+  }
+
+  return basePool;
 }
 
 function resolvePalettePool(options?: SeedOptions): readonly PrimatePaletteId[] {

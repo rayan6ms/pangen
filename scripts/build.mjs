@@ -5,7 +5,13 @@ const updatePreview = process.argv.includes("--preview");
 
 rmSync("dist", { recursive: true, force: true });
 
-const entrypoints = ["src/index.ts", "src/presets.ts", "src/meta.ts", "src/serialize.ts"];
+const entrypoints = [
+  "src/index.ts",
+  "src/presets.ts",
+  "src/meta.ts",
+  "src/serialize.ts",
+  "src/element.ts",
+];
 
 execFileSync(
   "bun",

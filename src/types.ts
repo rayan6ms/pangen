@@ -75,6 +75,10 @@ export const PRIMATE_HEADWEAR_IDS = [
   "gradcap",
   "flower",
   "halo",
+  "cap",
+  "beret",
+  "wizard",
+  "party-hat",
 ] as const;
 
 export type PrimateHeadwearId = (typeof PRIMATE_HEADWEAR_IDS)[number];
@@ -86,6 +90,8 @@ export const PRIMATE_GLASSES_IDS = [
   "aviator",
   "monocle",
   "visor",
+  "heart",
+  "pixel",
 ] as const;
 
 export type PrimateGlassesId = (typeof PRIMATE_GLASSES_IDS)[number];
@@ -97,6 +103,8 @@ export const PRIMATE_ACCESSORY_IDS = [
   "banana-pin",
   "collar",
   "bandaid",
+  "gold-chain",
+  "lei",
 ] as const;
 
 export type PrimateAccessoryId = (typeof PRIMATE_ACCESSORY_IDS)[number];
@@ -126,7 +134,16 @@ export const PRIMATE_BG_COLORS = [
 
 export type PrimateBgColor = (typeof PRIMATE_BG_COLORS)[number];
 
-export const PRIMATE_BG_STYLES = ["spotlight", "solid", "canopy", "sunburst", "none"] as const;
+export const PRIMATE_BG_STYLES = [
+  "spotlight",
+  "solid",
+  "canopy",
+  "sunburst",
+  "rings",
+  "dots",
+  "stripes",
+  "none",
+] as const;
 
 export type PrimateBackgroundStyle = (typeof PRIMATE_BG_STYLES)[number];
 
@@ -136,9 +153,20 @@ export type PrimateShape = (typeof PRIMATE_SHAPES)[number];
 
 export type PrimateGroup = "great-ape" | "old-world" | "new-world" | "prosimian";
 
+export type PrimateBorderOption =
+  | string
+  | {
+      /** 6-digit hex color (with or without `#`). */
+      color: string;
+      /** Stroke width in viewBox units (clamped to `[1, 24]`, default `8`). */
+      width?: number;
+    };
+
 export type SeedOptions = {
   /** Restrict species selection to a subset of species IDs. */
   species?: readonly PrimateSpeciesId[];
+  /** Exclude species IDs already assigned (useful for incremental room/lobby joins). */
+  excludeSpecies?: readonly PrimateSpeciesId[];
   /** Restrict species selection to one or more taxonomic groups. */
   groups?: readonly PrimateGroup[];
   /** Restrict palettes to a subset of palette IDs. */
@@ -184,6 +212,14 @@ export type PrimateRenderOptions = {
   flip?: boolean;
   /** Outer clipping shape (`"square"` | `"rounded"` | `"circle"`). Defaults to `"square"`. */
   shape?: PrimateShape;
+  /** Optional outer ring/border matching `shape` (hex color or `{ color, width }`). */
+  border?: PrimateBorderOption;
+  /** Optional 6-digit hex color to tint themeable headwear and accessories. */
+  accentColor?: string;
+  /** Optional per-token hex color overrides merged onto the resolved species palette. */
+  colors?: Partial<SpeciesColors>;
+  /** Opt-in subtle idle CSS animations (eye blink & floating halo), respecting `prefers-reduced-motion`. */
+  animate?: boolean;
 };
 
 export type PrimateCreateOptions = Partial<Omit<PrimateConfig, "bgColor">> & {
@@ -203,6 +239,19 @@ export type PrimateCreateOptions = Partial<Omit<PrimateConfig, "bgColor">> & {
   flip?: boolean;
   /** Outer clipping shape (`"square"` | `"rounded"` | `"circle"`). Defaults to `"square"`. */
   shape?: PrimateShape;
+  /** Optional outer ring/border matching `shape` (hex color or `{ color, width }`). */
+  border?: PrimateBorderOption;
+  /** Optional 6-digit hex color to tint themeable headwear and accessories. */
+  accentColor?: string;
+  /** Optional per-token hex color overrides merged onto the resolved species palette. */
+  colors?: Partial<SpeciesColors>;
+  /** Opt-in subtle idle CSS animations (eye blink & floating halo), respecting `prefers-reduced-motion`. */
+  animate?: boolean;
+};
+
+export type PrimateRosterOptions = Omit<PrimateCreateOptions, "seed" | "id" | "species"> & {
+  /** Guarantee distinct species across entries until the allowed pool is exhausted (default `true`). */
+  uniqueSpecies?: boolean;
 };
 
 export type PrimateAvatarResult = {
@@ -211,6 +260,8 @@ export type PrimateAvatarResult = {
   svg: string;
   toSvg: () => string;
   toDataUri: () => string;
+  toBase64DataUri: () => string;
+  toPngBlob: (size?: number) => Promise<Blob>;
 };
 
 export type SpeciesColors = {

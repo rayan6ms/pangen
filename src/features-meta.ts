@@ -49,6 +49,10 @@ export const PRIMATE_HEADWEAR_OPTIONS: readonly FeatureMeta<PrimateHeadwearId>[]
   { id: "gradcap", labelEn: "Scholar", labelPt: "Capelo" },
   { id: "flower", labelEn: "Hibiscus", labelPt: "Flor" },
   { id: "halo", labelEn: "Golden Halo", labelPt: "Auréola" },
+  { id: "cap", labelEn: "Baseball Cap", labelPt: "Boné" },
+  { id: "beret", labelEn: "Beret", labelPt: "Boina" },
+  { id: "wizard", labelEn: "Wizard Hat", labelPt: "Chapéu Mago" },
+  { id: "party-hat", labelEn: "Party Hat", labelPt: "Chapéu Festa" },
 ];
 
 export const PRIMATE_GLASSES_OPTIONS: readonly FeatureMeta<PrimateGlassesId>[] = [
@@ -58,6 +62,8 @@ export const PRIMATE_GLASSES_OPTIONS: readonly FeatureMeta<PrimateGlassesId>[] =
   { id: "aviator", labelEn: "Aviator", labelPt: "Aviador" },
   { id: "monocle", labelEn: "Monocle", labelPt: "Monóculo" },
   { id: "visor", labelEn: "Cyber Visor", labelPt: "Visor" },
+  { id: "heart", labelEn: "Heart Frames", labelPt: "Coração" },
+  { id: "pixel", labelEn: "8-Bit Shades", labelPt: "Pixel" },
 ];
 
 export const PRIMATE_ACCESSORY_OPTIONS: readonly FeatureMeta<PrimateAccessoryId>[] = [
@@ -67,4 +73,6 @@ export const PRIMATE_ACCESSORY_OPTIONS: readonly FeatureMeta<PrimateAccessoryId>
   { id: "banana-pin", labelEn: "Banana Pin", labelPt: "Broche Banana" },
   { id: "collar", labelEn: "Medal", labelPt: "Medalha" },
   { id: "bandaid", labelEn: "Cheek Patch", labelPt: "Curativo" },
+  { id: "gold-chain", labelEn: "Gold Chain", labelPt: "Corrente" },
+  { id: "lei", labelEn: "Tropical Lei", labelPt: "Colar Floral" },
 ];

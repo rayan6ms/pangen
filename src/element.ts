@@ -1,0 +1,144 @@
+import { createPrimateAvatar } from "./render.js";
+import type { PrimateAvatarResult, PrimateCreateOptions } from "./types.js";
+
+const OBSERVED_ATTRIBUTES = [
+  "seed",
+  "avatar-id",
+  "species",
+  "palette",
+  "eyes",
+  "mouth",
+  "headwear",
+  "glasses",
+  "accessory",
+  "bg-color",
+  "bg-style",
+  "shape",
+  "size",
+  "title",
+  "flip",
+  "border",
+  "border-width",
+  "accent-color",
+  "animate",
+] as const;
+
+const BaseElement: typeof HTMLElement =
+  typeof HTMLElement !== "undefined" ? HTMLElement : (class {} as unknown as typeof HTMLElement);
+
+function hasBooleanAttr(el: HTMLElement, name: string): boolean {
+  if (!el.hasAttribute(name)) return false;
+  const val = el.getAttribute(name);
+  return val !== "false" && val !== "0";
+}
+
+/**
+ * Zero-dependency `<pangen-avatar>` Custom Element.
+ * Works natively in plain HTML, React 19, Vue, Svelte, Astro, HTMX, and SSR-safe bundles.
+ */
+export class PangenAvatarElement extends BaseElement {
+  static get observedAttributes(): readonly string[] {
+    return OBSERVED_ATTRIBUTES;
+  }
+
+  #img: HTMLImageElement | null = null;
+  #latest: PrimateAvatarResult | null = null;
+
+  constructor() {
+    super();
+    if (typeof this.attachShadow === "function") {
+      const shadow = this.attachShadow({ mode: "open" });
+      const style = document.createElement("style");
+      style.textContent =
+        ":host{display:inline-block;line-height:0}img{display:block;width:100%;height:100%}";
+      const img = document.createElement("img");
+      img.setAttribute("part", "img");
+      shadow.append(style, img);
+      this.#img = img;
+    }
+  }
+
+  /** Latest generated `PrimateAvatarResult`, or `null` before first render. */
+  get avatar(): PrimateAvatarResult | null {
+    return this.#latest;
+  }
+
+  connectedCallback(): void {
+    this.render();
+  }
+
+  attributeChangedCallback(): void {
+    this.render();
+  }
+
+  render(): void {
+    if (!this.#img) return;
+    const opts: PrimateCreateOptions = {};
+    const attr = (name: string) => this.getAttribute(name) ?? undefined;
+
+    const id = attr("avatar-id");
+    const seed = attr("seed");
+    const species = attr("species");
+    const palette = attr("palette");
+    const eyes = attr("eyes");
+    const mouth = attr("mouth");
+    const headwear = attr("headwear");
+    const glasses = attr("glasses");
+    const accessory = attr("accessory");
+    const bgColor = attr("bg-color");
+    const bgStyle = attr("bg-style");
+    const shape = attr("shape");
+    const sizeRaw = attr("size");
+    const title = attr("title");
+    const borderColor = attr("border");
+    const borderWidthRaw = attr("border-width");
+    const accentColor = attr("accent-color");
+
+    if (id) opts.id = id;
+    if (seed !== undefined) opts.seed = seed;
+    if (species) opts.species = species as PrimateCreateOptions["species"];
+    if (palette) opts.palette = palette as PrimateCreateOptions["palette"];
+    if (eyes) opts.eyes = eyes as PrimateCreateOptions["eyes"];
+    if (mouth) opts.mouth = mouth as PrimateCreateOptions["mouth"];
+    if (headwear) opts.headwear = headwear as PrimateCreateOptions["headwear"];
+    if (glasses) opts.glasses = glasses as PrimateCreateOptions["glasses"];
+    if (accessory) opts.accessory = accessory as PrimateCreateOptions["accessory"];
+    if (bgColor) opts.bgColor = bgColor;
+    if (bgStyle) opts.bgStyle = bgStyle as PrimateCreateOptions["bgStyle"];
+    if (shape) opts.shape = shape as PrimateCreateOptions["shape"];
+    if (title) opts.title = title;
+    if (accentColor) opts.accentColor = accentColor;
+    if (hasBooleanAttr(this, "flip")) opts.flip = true;
+    if (hasBooleanAttr(this, "animate")) opts.animate = true;
+
+    if (borderColor) {
+      const width = borderWidthRaw ? Number(borderWidthRaw) : undefined;
+      opts.border =
+        width !== undefined && Number.isFinite(width) ? { color: borderColor, width } : borderColor;
+    }
+
+    const size = sizeRaw ? Number(sizeRaw) : undefined;
+    if (size !== undefined && Number.isFinite(size) && size > 0) {
+      opts.size = size;
+      this.style.width = `${Math.round(size)}px`;
+      this.style.height = `${Math.round(size)}px`;
+    } else {
+      this.style.width = "";
+      this.style.height = "";
+    }
+
+    const result = createPrimateAvatar(opts);
+    this.#latest = result;
+    this.#img.src = result.toDataUri();
+    this.#img.alt = title ?? `${result.config.species} avatar`;
+  }
+}
+
+/** Registers `<pangen-avatar>` (or a custom tag name) in the browser's `customElements` registry. */
+export function definePangenElement(tagName = "pangen-avatar"): void {
+  if (typeof customElements !== "undefined" && !customElements.get(tagName)) {
+    customElements.define(tagName, PangenAvatarElement);
+  }
+}
+
+definePangenElement();

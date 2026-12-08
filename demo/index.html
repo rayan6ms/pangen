@@ -56,7 +56,7 @@
         width: 220px;
         height: 220px;
         border-radius: 999px;
-        border: 3px solid #f5b82e;
+        border: 2px solid #2f374a;
         overflow: hidden;
         background:
           linear-gradient(45deg, #1e2433 25%, transparent 25%),
@@ -132,7 +132,7 @@
       }
       .controls {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
         gap: 12px;
         align-content: start;
       }
@@ -142,6 +142,36 @@
         gap: 5px;
         font-size: 12px;
         color: #9aa3b5;
+      }
+      .inline-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .inline-row input[type="color"] {
+        width: 40px;
+        height: 36px;
+        padding: 2px;
+        cursor: pointer;
+      }
+      .inline-row input[type="checkbox"] {
+        width: 18px;
+        height: 18px;
+        padding: 0;
+      }
+      .toggles {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 14px;
+        align-items: center;
+        padding-top: 18px;
+      }
+      .toggles label {
+        flex-direction: row;
+        align-items: center;
+        gap: 6px;
+        color: #f4f3ee;
+        font-size: 13px;
       }
       .grid {
         display: grid;
@@ -187,7 +217,7 @@
       <header>
         <h1>pangen</h1>
         <p class="sub">
-          Zero-dependency procedural SVG primate avatar generator — 20 species, 300M+ combinations.
+          Zero-dependency procedural SVG primate avatar generator — 20 species, 1.5B+ combinations.
         </p>
       </header>
 
@@ -257,6 +287,9 @@
               <option value="solid">Solid</option>
               <option value="canopy">Canopy</option>
               <option value="sunburst">Sunburst</option>
+              <option value="rings">Rings</option>
+              <option value="dots">Dots</option>
+              <option value="stripes">Stripes</option>
               <option value="none">Transparent</option>
             </select>
           </label>
@@ -268,10 +301,30 @@
               <option value="square">Square</option>
             </select>
           </label>
-          <label style="flex-direction: row; align-items: center; gap: 8px; padding-top: 20px">
-            <input id="flipCheck" type="checkbox" style="width: 18px; height: 18px; padding: 0" />
-            <span>Flip horizontally</span>
+          <label>
+            Border Ring
+            <div class="inline-row">
+              <input id="borderCheck" type="checkbox" checked />
+              <input id="borderColor" type="color" value="#f5b82e" aria-label="Border color" />
+            </div>
           </label>
+          <label>
+            Accent Tint
+            <div class="inline-row">
+              <input id="accentCheck" type="checkbox" />
+              <input id="accentColor" type="color" value="#6366f1" aria-label="Accent tint color" />
+            </div>
+          </label>
+          <div class="toggles">
+            <label>
+              <input id="flipCheck" type="checkbox" />
+              <span>Flip</span>
+            </label>
+            <label>
+              <input id="animateCheck" type="checkbox" />
+              <span>Animate</span>
+            </label>
+          </div>
         </div>
       </section>
 
@@ -303,6 +356,11 @@
       let bgStyle = "spotlight";
       let shape = "circle";
       let flip = false;
+      let animate = false;
+      let useBorder = true;
+      let borderHex = "#f5b82e";
+      let useAccent = false;
+      let accentHex = "#6366f1";
       let latestSvg = "";
       let latestId = "";
 
@@ -326,7 +384,12 @@
       const bgSel = document.getElementById("bgSel");
       const bgStyleSel = document.getElementById("bgStyleSel");
       const shapeSel = document.getElementById("shapeSel");
+      const borderCheck = document.getElementById("borderCheck");
+      const borderColorInput = document.getElementById("borderColor");
+      const accentCheck = document.getElementById("accentCheck");
+      const accentColorInput = document.getElementById("accentColor");
       const flipCheck = document.getElementById("flipCheck");
+      const animateCheck = document.getElementById("animateCheck");
       const seedInput = document.getElementById("seedInput");
       const avatarIdInput = document.getElementById("avatarId");
       const previewFrame = document.getElementById("previewFrame");
@@ -341,7 +404,6 @@
       fillSelect(glassesSel, PRIMATE_GLASSES_OPTIONS, (x) => x.labelEn);
       fillSelect(accessorySel, PRIMATE_ACCESSORY_OPTIONS, (x) => x.labelEn);
 
-      // Group light and dark backgrounds cleanly
       const lightGroup = document.createElement("optgroup");
       lightGroup.label = "Light Pastels";
       const darkGroup = document.createElement("optgroup");
@@ -366,6 +428,15 @@
           const [k, v] = kv.split("=");
           if (k === "shape" && PRIMATE_SHAPES.includes(v)) shape = v;
           if (k === "flip") flip = v === "1" || v === "true";
+          if (k === "animate") animate = v === "1" || v === "true";
+          if (k === "border" && /^[0-9a-f]{6}$/i.test(v ?? "")) {
+            useBorder = true;
+            borderHex = `#${v}`;
+          }
+          if (k === "accent" && /^[0-9a-f]{6}$/i.test(v ?? "")) {
+            useAccent = true;
+            accentHex = `#${v}`;
+          }
         }
       }
 
@@ -373,6 +444,9 @@
         const params = [latestId];
         if (shape !== "circle") params.push(`shape=${shape}`);
         if (flip) params.push("flip=1");
+        if (animate) params.push("animate=1");
+        if (useBorder) params.push(`border=${borderHex.slice(1)}`);
+        if (useAccent) params.push(`accent=${accentHex.slice(1)}`);
         try {
           history.replaceState(null, "", `#${params.join("&")}`);
         } catch {
@@ -393,12 +467,25 @@
         }
         bgStyleSel.value = bgStyle;
         shapeSel.value = shape;
+        borderCheck.checked = useBorder;
+        borderColorInput.value = borderHex;
+        accentCheck.checked = useAccent;
+        accentColorInput.value = accentHex;
         flipCheck.checked = flip;
+        animateCheck.checked = animate;
         previewFrame.className = `preview-avatar shape-${shape}`;
       }
 
       function render() {
-        const res = createPrimateAvatar({ ...state, bgStyle, flip, shape });
+        const res = createPrimateAvatar({
+          ...state,
+          bgStyle,
+          flip,
+          shape,
+          animate,
+          border: useBorder ? { color: borderHex, width: 10 } : undefined,
+          accentColor: useAccent ? accentHex : undefined,
+        });
         latestSvg = res.svg;
         latestId = res.id;
         document.getElementById("previewImg").src = res.toDataUri();
@@ -436,8 +523,35 @@
         render();
       });
 
+      borderCheck.addEventListener("change", () => {
+        useBorder = borderCheck.checked;
+        render();
+      });
+
+      borderColorInput.addEventListener("input", () => {
+        borderHex = borderColorInput.value;
+        useBorder = true;
+        render();
+      });
+
+      accentCheck.addEventListener("change", () => {
+        useAccent = accentCheck.checked;
+        render();
+      });
+
+      accentColorInput.addEventListener("input", () => {
+        accentHex = accentColorInput.value;
+        useAccent = true;
+        render();
+      });
+
       flipCheck.addEventListener("change", () => {
         flip = flipCheck.checked;
+        render();
+      });
+
+      animateCheck.addEventListener("change", () => {
+        animate = animateCheck.checked;
         render();
       });
 
@@ -524,6 +638,7 @@
           seedInput.value = "";
           state = { ...preset.config };
           bgStyle = preset.config.bgStyle ?? "spotlight";
+          borderHex = preset.ring;
           flip = false;
           render();
         });
