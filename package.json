@@ -25,11 +25,18 @@
     },
     "./presets": {
       "types": "./dist/presets.d.ts",
-      "import": "./dist/presets.js"
+      "import": "./dist/presets.js",
+      "require": "./dist/presets.cjs"
     },
     "./meta": {
       "types": "./dist/meta.d.ts",
-      "import": "./dist/meta.js"
+      "import": "./dist/meta.js",
+      "require": "./dist/meta.cjs"
+    },
+    "./serialize": {
+      "types": "./dist/serialize.d.ts",
+      "import": "./dist/serialize.js",
+      "require": "./dist/serialize.cjs"
     },
     "./schema.json": "./dist/schema.json"
   },
@@ -40,6 +47,7 @@
   ],
   "scripts": {
     "build": "node scripts/build.mjs",
+    "preview": "node scripts/build.mjs --preview",
     "test": "bun test",
     "typecheck": "tsc --noEmit",
     "lint": "oxlint src tests",

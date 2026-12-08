@@ -1,15 +1,17 @@
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 
+const updatePreview = process.argv.includes("--preview");
+
 rmSync("dist", { recursive: true, force: true });
+
+const entrypoints = ["src/index.ts", "src/presets.ts", "src/meta.ts", "src/serialize.ts"];
 
 execFileSync(
   "bun",
   [
     "build",
-    "src/index.ts",
-    "src/presets.ts",
-    "src/meta.ts",
+    ...entrypoints,
     "--outdir",
     "dist",
     "--format",
@@ -22,21 +24,24 @@ execFileSync(
   { stdio: "inherit" },
 );
 
-execFileSync(
-  "bun",
-  [
-    "build",
-    "src/index.ts",
-    "--outfile",
-    "dist/index.cjs",
-    "--format",
-    "cjs",
-    "--target",
-    "node",
-    "--minify",
-  ],
-  { stdio: "inherit" },
-);
+for (const entry of entrypoints) {
+  const name = entry.replace(/^src\//, "").replace(/\.ts$/, "");
+  execFileSync(
+    "bun",
+    [
+      "build",
+      entry,
+      "--outfile",
+      `dist/${name}.cjs`,
+      "--format",
+      "cjs",
+      "--target",
+      "node",
+      "--minify",
+    ],
+    { stdio: "inherit" },
+  );
+}
 
 execFileSync("bunx", ["tsc", "--emitDeclarationOnly"], { stdio: "inherit" });
 
@@ -58,14 +63,16 @@ const schema = {
 };
 writeFileSync("dist/schema.json", `${JSON.stringify(schema, null, 2)}\n`);
 
-// Refresh README preview SVG sheet
-mkdirSync("assets", { recursive: true });
-const cells = pkg.PRIMATE_PRESETS.map((p, i) => {
-  const svg = pkg.createPrimateAvatar(p.config).svg;
-  const x = (i % 5) * 196;
-  const y = Math.floor(i / 5) * 218;
-  const inner = svg.replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "");
-  return `<g transform="translate(${x + 12} ${y + 12})"><defs><clipPath id="pg${i}"><circle cx="86" cy="86" r="82"/></clipPath></defs><g clip-path="url(#pg${i})"><g transform="scale(0.671875)">${inner}</g></g><circle cx="86" cy="86" r="82" fill="none" stroke="#2f374a" stroke-width="3"/><text x="86" y="192" text-anchor="middle" fill="#f4f3ee" font-family="system-ui,-apple-system,sans-serif" font-size="13.5" font-weight="700">${p.labelEn}</text></g>`;
-}).join("");
-const previewSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="988" height="888" viewBox="0 0 988 888"><rect width="988" height="888" rx="20" fill="#0d0f14"/>${cells}</svg>`;
-writeFileSync("assets/preview.svg", previewSvg);
+if (updatePreview) {
+  // Refresh README preview SVG sheet
+  mkdirSync("assets", { recursive: true });
+  const cells = pkg.PRIMATE_PRESETS.map((p, i) => {
+    const svg = pkg.createPrimateAvatar(p.config).svg;
+    const x = (i % 5) * 196;
+    const y = Math.floor(i / 5) * 218;
+    const inner = svg.replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "");
+    return `<g transform="translate(${x + 12} ${y + 12})"><defs><clipPath id="pg${i}"><circle cx="86" cy="86" r="82"/></clipPath></defs><g clip-path="url(#pg${i})"><g transform="scale(0.671875)">${inner}</g></g><circle cx="86" cy="86" r="82" fill="none" stroke="#2f374a" stroke-width="3"/><text x="86" y="192" text-anchor="middle" fill="#f4f3ee" font-family="system-ui,-apple-system,sans-serif" font-size="13.5" font-weight="700">${p.labelEn}</text></g>`;
+  }).join("");
+  const previewSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="988" height="888" viewBox="0 0 988 888"><rect width="988" height="888" rx="20" fill="#0d0f14"/>${cells}</svg>`;
+  writeFileSync("assets/preview.svg", previewSvg);
+}

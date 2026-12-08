@@ -32,18 +32,16 @@ export {
   PRIMATE_HEADWEAR_OPTIONS,
   PRIMATE_MOUTH_OPTIONS,
   type FeatureMeta,
-} from "./features.js";
+} from "./features-meta.js";
 
 export {
-  hexLuminance,
-  isDarkColor,
   PRIMATE_BG_OPTIONS,
   PRIMATE_PALETTE_OPTIONS,
-  resolveSpeciesColors,
   type PaletteOptionMeta,
-} from "./palettes.js";
+} from "./palettes-meta.js";
+export { hexLuminance, isDarkColor, resolveSpeciesColors } from "./palettes.js";
 
-export { PRIMATE_SPECIES_LIST, PRIMATE_SPECIES_MAP } from "./species.js";
+export { PRIMATE_SPECIES_LIST, PRIMATE_SPECIES_MAP } from "./species-meta.js";
 export { DEFAULT_PRIMATE_CONFIG, PRIMATE_PRESETS } from "./presets.js";
 export { configFromSeed, createPrng, hashSeed } from "./seed.js";
 export {

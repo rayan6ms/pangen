@@ -5,6 +5,10 @@ export {
   PRIMATE_HEADWEAR_OPTIONS,
   PRIMATE_MOUTH_OPTIONS,
   type FeatureMeta,
-} from "./features.js";
-export { PRIMATE_BG_OPTIONS, PRIMATE_PALETTE_OPTIONS, type PaletteOptionMeta } from "./palettes.js";
-export { PRIMATE_SPECIES_LIST, PRIMATE_SPECIES_MAP } from "./species.js";
+} from "./features-meta.js";
+export {
+  PRIMATE_BG_OPTIONS,
+  PRIMATE_PALETTE_OPTIONS,
+  type PaletteOptionMeta,
+} from "./palettes-meta.js";
+export { PRIMATE_SPECIES_LIST, PRIMATE_SPECIES_MAP } from "./species-meta.js";

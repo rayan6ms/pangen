@@ -1,39 +1,10 @@
-import type { PrimateBgColor, PrimatePaletteId, SpeciesColors } from "./types.js";
+import type { PrimatePaletteId, SpeciesColors } from "./types.js";
 
-export type PaletteOptionMeta = {
-  id: PrimatePaletteId;
-  labelEn: string;
-  labelPt: string;
-  swatch: string;
-};
-
-export const PRIMATE_PALETTE_OPTIONS: readonly PaletteOptionMeta[] = [
-  { id: "natural", labelEn: "Natural", labelPt: "Natural", swatch: "#8b5a2b" },
-  { id: "golden", labelEn: "Sunlit Gold", labelPt: "Dourado", swatch: "#e59a24" },
-  { id: "frost", labelEn: "Arctic Frost", labelPt: "Ártico", swatch: "#cbd5e1" },
-  { id: "midnight", labelEn: "Midnight", labelPt: "Noturno", swatch: "#312e81" },
-  { id: "jungle", labelEn: "Emerald", labelPt: "Selva", swatch: "#15803d" },
-  { id: "berry", labelEn: "Tropical Berry", labelPt: "Açaí", swatch: "#be185d" },
-] as const;
-
-export const PRIMATE_BG_OPTIONS: ReadonlyArray<{
-  id: PrimateBgColor;
-  labelEn: string;
-  labelPt: string;
-}> = [
-  { id: "fef3c7", labelEn: "Sunbeam", labelPt: "Sol" },
-  { id: "e0f2fe", labelEn: "Sky", labelPt: "Céu" },
-  { id: "dcfce7", labelEn: "Canopy", labelPt: "Mata" },
-  { id: "ffedd5", labelEn: "Papaya", labelPt: "Papaia" },
-  { id: "ede9fe", labelEn: "Orchid", labelPt: "Orquídea" },
-  { id: "fce7f3", labelEn: "Hibiscus", labelPt: "Hibisco" },
-  { id: "ccfbf1", labelEn: "Lagoon", labelPt: "Lagoa" },
-  { id: "fde68a", labelEn: "Banana", labelPt: "Banana" },
-  { id: "dbeafe", labelEn: "River", labelPt: "Rio" },
-  { id: "ffe4e6", labelEn: "Guava", labelPt: "Goiaba" },
-  { id: "ecfccb", labelEn: "Lime", labelPt: "Lima" },
-  { id: "f3e8ff", labelEn: "Lilac", labelPt: "Lilás" },
-];
+export {
+  PRIMATE_BG_OPTIONS,
+  PRIMATE_PALETTE_OPTIONS,
+  type PaletteOptionMeta,
+} from "./palettes-meta.js";
 
 type SemanticTheme = {
   fur: string;
@@ -80,7 +51,7 @@ const SEMANTIC_THEMES: Record<Exclude<PrimatePaletteId, "natural">, SemanticThem
     faceDark: "#334155",
     faceShadowDark: "#1e293b",
     earInner: "#fda4af",
-    accentBright: "#ffffff",
+    accentBright: "#fff",
     accentDark: "#1e293b",
     accentVivid: "#0284c7",
     accentVividAlt: "#e11d48",
@@ -146,9 +117,12 @@ function srgbToLinear(channel: number): number {
   return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
 }
 
-/** WCAG 2.1 relative luminance in [0, 1] for a `#rrggbb` or `rrggbb` hex color. */
+/** WCAG 2.1 relative luminance in [0, 1] for a `#rrggbb`, `#rgb`, `rrggbb`, or `rgb` hex color. */
 export function hexLuminance(hex: string): number {
-  const clean = hex.startsWith("#") ? hex.slice(1) : hex;
+  let clean = hex.startsWith("#") ? hex.slice(1) : hex;
+  if (clean.length === 3) {
+    clean = clean[0]! + clean[0]! + clean[1]! + clean[1]! + clean[2]! + clean[2]!;
+  }
   if (clean.length !== 6) return 0.5;
   const r = Number.parseInt(clean.slice(0, 2), 16);
   const g = Number.parseInt(clean.slice(2, 4), 16);
@@ -161,6 +135,11 @@ export function hexLuminance(hex: string): number {
 export function isDarkColor(hex: string): boolean {
   return hexLuminance(hex) < 0.22;
 }
+
+const RESOLVED_COLOR_CACHE = /*#__PURE__*/ new WeakMap<
+  SpeciesColors,
+  Partial<Record<PrimatePaletteId, SpeciesColors>>
+>();
 
 /**
  * Resolves colors for a species under a palette while preserving each species'
@@ -175,6 +154,10 @@ export function resolveSpeciesColors(
     return natural;
   }
 
+  let perSpecies = RESOLVED_COLOR_CACHE.get(natural);
+  const cached = perSpecies?.[palette];
+  if (cached) return cached;
+
   const theme = SEMANTIC_THEMES[palette];
   const naturalFaceDark = hexLuminance(natural.face) < 0.26;
   const naturalAccentLum = hexLuminance(natural.accent);
@@ -187,7 +170,7 @@ export function resolveSpeciesColors(
         ? theme.accentDark
         : theme.accentVivid;
 
-  return {
+  const resolved: SpeciesColors = {
     fur: theme.fur,
     furDark: theme.furDark,
     furLight: theme.furLight,
@@ -199,4 +182,11 @@ export function resolveSpeciesColors(
     nose: theme.nose,
     mane: naturalManeBright ? theme.maneBright : theme.maneRich,
   };
+
+  if (!perSpecies) {
+    perSpecies = {};
+    RESOLVED_COLOR_CACHE.set(natural, perSpecies);
+  }
+  perSpecies[palette] = resolved;
+  return resolved;
 }

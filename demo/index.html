@@ -213,6 +213,7 @@
               <option value="solid">Solid</option>
               <option value="canopy">Canopy</option>
               <option value="sunburst">Sunburst</option>
+              <option value="none">Transparent</option>
             </select>
           </label>
           <label style="flex-direction: row; align-items: center; gap: 8px; padding-top: 20px">
@@ -290,6 +291,7 @@
         accessorySel.value = state.accessory;
         bgSel.value = state.bgColor;
         bgStyleSel.value = bgStyle;
+        flipCheck.checked = flip;
       }
 
       function render() {
@@ -376,6 +378,8 @@
         card.addEventListener("click", () => {
           seedInput.value = "";
           state = { ...preset.config };
+          bgStyle = preset.config.bgStyle ?? "spotlight";
+          flip = false;
           render();
         });
         grid.appendChild(card);
