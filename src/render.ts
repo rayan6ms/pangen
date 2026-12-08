@@ -287,6 +287,7 @@ function renderResolvedSvg(safe: PrimateConfig, opts: PrimateRenderOptions = {})
     mouthY,
     hatY,
     headRx = 58,
+    faceRx = 45,
     earX = 72,
     earLobe,
     wideShoulders = false,
@@ -328,6 +329,7 @@ function renderResolvedSvg(safe: PrimateConfig, opts: PrimateRenderOptions = {})
   const neckAccessory = isCheekAccessory ? "" : renderAccessory(safe.accessory, accentCss);
   const cheekAccessory = isCheekAccessory ? renderAccessory(safe.accessory, accentCss) : "";
   const outfitMarkup = renderOutfit(safe.outfit, wideShoulders, accentCss);
+  const torsoLayer = outfitMarkup || geom.shoulders;
   const earringMarkup =
     safe.headwear === "headphones" ? "" : renderEarrings(safe.earring, earLobe, accentCss);
   const faceDetailMarkup = renderFaceDetail(
@@ -335,23 +337,31 @@ function renderResolvedSvg(safe: PrimateConfig, opts: PrimateRenderOptions = {})
     eyeY,
     mouthY,
     headRx,
+    faceRx,
     darkEyes,
     accentCss,
   );
+  const cheekDetail =
+    safe.faceDetail === "scar" || safe.faceDetail === "sweat-drop" ? "" : faceDetailMarkup;
+  const eyeDetail = safe.faceDetail === "scar" ? faceDetailMarkup : "";
+  const templeDetail = safe.faceDetail === "sweat-drop" ? faceDetailMarkup : "";
 
   const character =
+    (geom.tail ?? "") +
+    torsoLayer +
     geom.back +
-    outfitMarkup +
     neckAccessory +
     geom.ears +
     geom.head +
     earringMarkup +
-    faceDetailMarkup +
+    cheekDetail +
     (eyeBack ?? "") +
+    eyeDetail +
     renderEyes(safe.eyes, eyeY, eyeScale, darkEyes, eyeSurfaceHex, animate) +
     renderMouth(safe.mouth, mouthY, darkMouth) +
     geom.nose +
     geom.front +
+    templeDetail +
     cheekAccessory +
     renderGlasses(safe.glasses, eyeY, headRx, eyeScale, accentCss) +
     renderHeadwear(safe.headwear, hatY, headRx, earX, accentCss, animate);

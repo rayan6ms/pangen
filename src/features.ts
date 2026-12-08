@@ -264,29 +264,35 @@ export function renderFaceDetail(
   eyeY: number,
   mouthY: number,
   headRx = 58,
+  faceRx = 45,
   darkFace = false,
   accentColor?: string,
 ): string {
   if (!detail || detail === "none") return "";
 
   const cheekY = Math.round((eyeY + mouthY) / 2);
-  const lx = 93;
-  const rx = 163;
+  const cheekDx = Math.round(faceRx * 0.78);
+  const lx = 128 - cheekDx;
+  const rx = 128 + cheekDx;
+  const narrow = faceRx < 40;
 
   switch (detail) {
-    case "blush":
+    case "blush": {
+      const brx = narrow ? 8.5 : 11;
+      const bry = narrow ? 5.2 : 6.5;
       return (
-        `<ellipse cx="${lx}" cy="${cheekY}" rx="11" ry="6.5" fill="#fb7185" opacity="0.52"/>` +
-        `<ellipse cx="${rx}" cy="${cheekY}" rx="11" ry="6.5" fill="#fb7185" opacity="0.52"/>` +
-        `<path d="M${lx - 4} ${cheekY + 2} L${lx - 1} ${cheekY - 2} M${lx + 1} ${cheekY + 2} L${lx + 4} ${cheekY - 2} M${rx - 4} ${cheekY + 2} L${rx - 1} ${cheekY - 2} M${rx + 1} ${cheekY + 2} L${rx + 4} ${cheekY - 2}" stroke="#e11d48" stroke-width="1.8" opacity="0.65"/>`
+        `<ellipse cx="${lx}" cy="${cheekY}" rx="${brx}" ry="${bry}" fill="#fb7185" opacity="0.52"/>` +
+        `<ellipse cx="${rx}" cy="${cheekY}" rx="${brx}" ry="${bry}" fill="#fb7185" opacity="0.52"/>` +
+        `<path d="M${lx - 3} ${cheekY + 2} L${lx - 1} ${cheekY - 2} M${lx + 1} ${cheekY + 2} L${lx + 3} ${cheekY - 2} M${rx - 3} ${cheekY + 2} L${rx - 1} ${cheekY - 2} M${rx + 1} ${cheekY + 2} L${rx + 3} ${cheekY - 2}" stroke="#e11d48" stroke-width="1.8" opacity="0.65"/>`
       );
+    }
 
     case "freckles": {
       const dotFill = darkFace ? "#fde68a" : "#92400e";
       return (
         `<g fill="${dotFill}" opacity="0.58">` +
-        `<circle cx="${lx}" cy="${cheekY - 2}" r="1.7"/><circle cx="${lx + 7}" cy="${cheekY + 2}" r="1.6"/><circle cx="${lx - 5}" cy="${cheekY + 4}" r="1.5"/>` +
-        `<circle cx="${rx}" cy="${cheekY - 2}" r="1.7"/><circle cx="${rx - 7}" cy="${cheekY + 2}" r="1.6"/><circle cx="${rx + 5}" cy="${cheekY + 4}" r="1.5"/>` +
+        `<circle cx="${lx}" cy="${cheekY - 2}" r="1.7"/><circle cx="${lx + 6}" cy="${cheekY + 2}" r="1.6"/><circle cx="${lx - 4}" cy="${cheekY + 4}" r="1.5"/>` +
+        `<circle cx="${rx}" cy="${cheekY - 2}" r="1.7"/><circle cx="${rx - 6}" cy="${cheekY + 2}" r="1.6"/><circle cx="${rx + 4}" cy="${cheekY + 4}" r="1.5"/>` +
         `</g>`
       );
     }
@@ -296,16 +302,16 @@ export function renderFaceDetail(
       const y0 = eyeY - 16;
       const y1 = eyeY + 18;
       return (
-        `<path d="M${lx + 4} ${y0} L${lx + 16} ${y1}" stroke="${scarColor}" stroke-width="3.6" opacity="0.88"/>` +
-        `<path d="M${lx + 5} ${y0 + 7} L${lx + 12} ${y0 + 5} M${lx + 8} ${y0 + 17} L${lx + 15} ${y0 + 15} M${lx + 10} ${y0 + 27} L${lx + 17} ${y0 + 25}" stroke="${scarColor}" stroke-width="2.2" opacity="0.88"/>`
+        `<path d="M97 ${y0} L109 ${y1}" stroke="${scarColor}" stroke-width="3.6" opacity="0.88"/>` +
+        `<path d="M98 ${y0 + 7} L105 ${y0 + 5} M101 ${y0 + 17} L108 ${y0 + 15} M103 ${y0 + 27} L110 ${y0 + 25}" stroke="${scarColor}" stroke-width="2.2" opacity="0.88"/>`
       );
     }
 
     case "star-sticker": {
       const fill = accentColor ?? "#fde047";
-      const cx = rx - 4;
+      const cx = narrow ? rx - 2 : rx - 4;
       const cy = cheekY;
-      return `<path d="M${cx} ${cy - 9} L${cx + 2.7} ${cy - 2.7} L${cx + 9} ${cy - 2.2} L${cx + 4.1} ${cy + 2} L${cx + 5.6} ${cy + 8.5} L${cx} ${cy + 5} L${cx - 5.6} ${cy + 8.5} L${cx - 4.1} ${cy + 2} L${cx - 9} ${cy - 2.2} L${cx - 2.7} ${cy - 2.7} Z" fill="${fill}" stroke="${INK}" stroke-width="2.2"/>`;
+      return `<path d="M${cx} ${cy - 8.5} L${cx + 2.5} ${cy - 2.5} L${cx + 8.5} ${cy - 2} L${cx + 3.8} ${cy + 1.9} L${cx + 5.2} ${cy + 8} L${cx} ${cy + 4.7} L${cx - 5.2} ${cy + 8} L${cx - 3.8} ${cy + 1.9} L${cx - 8.5} ${cy - 2} L${cx - 2.5} ${cy - 2.5} Z" fill="${fill}" stroke="${INK}" stroke-width="2.2"/>`;
     }
 
     case "sweat-drop": {
@@ -319,9 +325,10 @@ export function renderFaceDetail(
 
     case "war-paint": {
       const paint = accentColor ?? (darkFace ? "#38bdf8" : "#ef4444");
+      const half = narrow ? 6 : 8;
       return (
-        `<path d="M${lx - 7} ${cheekY - 2} L${lx + 11} ${cheekY - 1} M${lx - 5} ${cheekY + 5} L${lx + 9} ${cheekY + 6}" stroke="${paint}" stroke-width="4"/>` +
-        `<path d="M${rx + 7} ${cheekY - 2} L${rx - 11} ${cheekY - 1} M${rx + 5} ${cheekY + 5} L${rx - 9} ${cheekY + 6}" stroke="${paint}" stroke-width="4"/>`
+        `<path d="M${lx - half} ${cheekY - 2} L${lx + half} ${cheekY - 1} M${lx - half + 2} ${cheekY + 5} L${lx + half - 1} ${cheekY + 6}" stroke="${paint}" stroke-width="3.8"/>` +
+        `<path d="M${rx + half} ${cheekY - 2} L${rx - half} ${cheekY - 1} M${rx + half - 2} ${cheekY + 5} L${rx - half + 1} ${cheekY + 6}" stroke="${paint}" stroke-width="3.8"/>`
       );
     }
   }

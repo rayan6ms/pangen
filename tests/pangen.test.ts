@@ -634,6 +634,24 @@ describe("pangen", () => {
       });
       expect(withEars.earring).toBeDefined();
     }
+
+    // Layering invariants: outfits render before manes/ruffs, after lemur tail
+    const goldenHoodie = createPrimateAvatar({ species: "golden-tamarin", outfit: "hoodie" }).svg;
+    expect(goldenHoodie.indexOf('fill="#6366f1"')).toBeLessThan(
+      goldenHoodie.indexOf("M128 42 L144 62"),
+    );
+    const lemurSweater = createPrimateAvatar({ species: "lemur", outfit: "sweater" }).svg;
+    expect(lemurSweater.indexOf('stroke-dasharray="12 12"')).toBeLessThan(
+      lemurSweater.indexOf('fill="#d97706"'),
+    );
+
+    // Tarsier scar renders after eyeBack; Bonobo sweat-drop renders after bangs (front)
+    const tarsierScar = createPrimateAvatar({ species: "tarsier", faceDetail: "scar" }).svg;
+    expect(tarsierScar.indexOf('r="22"')).toBeLessThan(tarsierScar.indexOf('stroke="#b91c1c"'));
+    const bonoboSweat = createPrimateAvatar({ species: "bonobo", faceDetail: "sweat-drop" }).svg;
+    expect(bonoboSweat.indexOf("M184 110 C182 72")).toBeLessThan(
+      bonoboSweat.indexOf('fill="#38bdf8"'),
+    );
   });
 
   test("svgToPngBlob and avatar.toPngBlob reject cleanly outside browser DOM environments", async () => {

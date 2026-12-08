@@ -2,6 +2,14 @@
 
 All notable changes to `pangen` are documented in this file.
 
+## [0.5.1] - 2026-12-08
+
+### Fixed
+- **Outfit vs. mane/beard/ruff layering**: split `SpeciesGeometry` into `tail`, `shoulders`, and `back` so outfits cleanly replace fur shoulders behind manes, beards, cheek flanges, and neck ruffs (`golden-tamarin`, `uakari`, `mandrill`, `baboon`, `howler`, `proboscis`, `colobus`, `orangutan`) while keeping `lemur`'s striped tail behind outfits — also eliminating redundant shoulder paths when an outfit is worn.
+- **Earring positioning**: refined `earLobe` anchors for `emperor-tamarin` (above its sweeping mustache curls), `gorilla`, and `gibbon`.
+- **Narrow-face cheek details**: added `faceRx` anchor (`gibbon`, `golden-tamarin`, `emperor-tamarin`, `spider-monkey`) so `blush`, `freckles`, `war-paint`, and `star-sticker` stay cleanly inside each species' inner face mask.
+- **Face detail z-ordering**: layered `scar` after `eyeBack` (visible on Tarsier's golden iris rings) and `sweat-drop` after `front` (never hidden by bangs or tufts).
+
 ## [0.5.0] - 2026-12-08
 
 ### Added
