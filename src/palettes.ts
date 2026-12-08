@@ -3,6 +3,7 @@ import type { PrimatePaletteId, SpeciesColors } from "./types.js";
 export {
   PRIMATE_BG_OPTIONS,
   PRIMATE_PALETTE_OPTIONS,
+  type BgOptionMeta,
   type PaletteOptionMeta,
 } from "./palettes-meta.js";
 

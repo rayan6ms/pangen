@@ -34,7 +34,7 @@
       }
       .studio {
         display: grid;
-        grid-template-columns: minmax(260px, 320px) 1fr;
+        grid-template-columns: minmax(280px, 340px) 1fr;
         gap: 24px;
         background: #151922;
         border: 1px solid #282e3d;
@@ -50,7 +50,7 @@
         display: flex;
         flex-direction: column;
         align-items: center;
-        gap: 14px;
+        gap: 12px;
       }
       .preview-avatar {
         width: 220px;
@@ -58,14 +58,40 @@
         border-radius: 999px;
         border: 3px solid #f5b82e;
         overflow: hidden;
-        background: #0d0f14;
+        background:
+          linear-gradient(45deg, #1e2433 25%, transparent 25%),
+          linear-gradient(-45deg, #1e2433 25%, transparent 25%),
+          linear-gradient(45deg, transparent 75%, #1e2433 75%),
+          linear-gradient(-45deg, transparent 75%, #1e2433 75%);
+        background-size: 16px 16px;
+        background-position:
+          0 0,
+          0 8px,
+          8px -8px,
+          -8px 0;
+        background-color: #12161f;
+        transition: border-radius 140ms ease;
+      }
+      .preview-avatar.shape-square {
+        border-radius: 10px;
+      }
+      .preview-avatar.shape-rounded {
+        border-radius: 42px;
+      }
+      .preview-avatar.shape-circle {
+        border-radius: 999px;
       }
       .preview-avatar img {
         width: 100%;
         height: 100%;
         display: block;
       }
-      .id-box {
+      .id-row {
+        width: 100%;
+        display: grid;
+        gap: 6px;
+      }
+      .id-input {
         width: 100%;
         font-family: ui-monospace, SFMono-Regular, monospace;
         font-size: 11px;
@@ -74,7 +100,9 @@
         border-radius: 10px;
         padding: 8px 10px;
         color: #cbd5e1;
-        word-break: break-all;
+      }
+      .id-input.invalid {
+        border-color: #ef4444;
       }
       .actions {
         display: flex;
@@ -127,7 +155,9 @@
         padding: 12px;
         text-align: center;
         cursor: pointer;
-        transition: border-color 120ms ease, transform 120ms ease;
+        transition:
+          border-color 120ms ease,
+          transform 120ms ease;
       }
       .card:hover {
         border-color: #f5b82e;
@@ -156,17 +186,31 @@
     <main>
       <header>
         <h1>pangen</h1>
-        <p class="sub">Zero-dependency procedural SVG primate avatar generator — 20 species, 50M+ combinations.</p>
+        <p class="sub">
+          Zero-dependency procedural SVG primate avatar generator — 20 species, 300M+ combinations.
+        </p>
       </header>
 
       <section class="studio">
         <div class="preview-col">
-          <div class="preview-avatar"><img id="previewImg" alt="Primate preview" /></div>
-          <div id="avatarId" class="id-box"></div>
+          <div id="previewFrame" class="preview-avatar shape-circle">
+            <img id="previewImg" alt="Primate preview" />
+          </div>
+          <div class="id-row">
+            <input
+              id="avatarId"
+              class="id-input"
+              type="text"
+              aria-label="Serialized pangen avatar ID (paste to load)"
+              title="Paste any pangen:v1:... ID to load it"
+            />
+          </div>
           <div class="actions">
             <button id="randomBtn" class="primary" type="button">Randomize</button>
             <button id="copyBtn" type="button">Copy SVG</button>
-            <button id="downloadBtn" type="button">Download SVG</button>
+            <button id="copyIdBtn" type="button">Copy ID</button>
+            <button id="downloadSvgBtn" type="button">Download SVG</button>
+            <button id="downloadPngBtn" type="button">Download PNG</button>
           </div>
         </div>
         <div class="controls">
@@ -216,6 +260,14 @@
               <option value="none">Transparent</option>
             </select>
           </label>
+          <label>
+            Shape
+            <select id="shapeSel">
+              <option value="circle">Circle</option>
+              <option value="rounded">Rounded</option>
+              <option value="square">Square</option>
+            </select>
+          </label>
           <label style="flex-direction: row; align-items: center; gap: 8px; padding-top: 20px">
             <input id="flipCheck" type="checkbox" style="width: 18px; height: 18px; padding: 0" />
             <span>Flip horizontally</span>
@@ -233,6 +285,7 @@
       import {
         configFromSeed,
         createPrimateAvatar,
+        parsePrimateConfig,
         PRIMATE_ACCESSORY_OPTIONS,
         PRIMATE_BG_OPTIONS,
         PRIMATE_EYE_OPTIONS,
@@ -241,13 +294,17 @@
         PRIMATE_MOUTH_OPTIONS,
         PRIMATE_PALETTE_OPTIONS,
         PRIMATE_PRESETS,
+        PRIMATE_SHAPES,
         PRIMATE_SPECIES_LIST,
+        svgToPngBlob,
       } from "../dist/index.js";
 
       let state = { ...PRIMATE_PRESETS[0].config };
       let bgStyle = "spotlight";
+      let shape = "circle";
       let flip = false;
       let latestSvg = "";
+      let latestId = "";
 
       function fillSelect(el, items, getLabel) {
         el.replaceChildren();
@@ -268,9 +325,13 @@
       const accessorySel = document.getElementById("accessorySel");
       const bgSel = document.getElementById("bgSel");
       const bgStyleSel = document.getElementById("bgStyleSel");
+      const shapeSel = document.getElementById("shapeSel");
       const flipCheck = document.getElementById("flipCheck");
       const seedInput = document.getElementById("seedInput");
+      const avatarIdInput = document.getElementById("avatarId");
+      const previewFrame = document.getElementById("previewFrame");
       const copyBtn = document.getElementById("copyBtn");
+      const copyIdBtn = document.getElementById("copyIdBtn");
 
       fillSelect(speciesSel, PRIMATE_SPECIES_LIST, (x) => `${x.labelEn} (${x.labelPt})`);
       fillSelect(paletteSel, PRIMATE_PALETTE_OPTIONS, (x) => x.labelEn);
@@ -279,7 +340,45 @@
       fillSelect(headwearSel, PRIMATE_HEADWEAR_OPTIONS, (x) => x.labelEn);
       fillSelect(glassesSel, PRIMATE_GLASSES_OPTIONS, (x) => x.labelEn);
       fillSelect(accessorySel, PRIMATE_ACCESSORY_OPTIONS, (x) => x.labelEn);
-      fillSelect(bgSel, PRIMATE_BG_OPTIONS, (x) => x.labelEn);
+
+      // Group light and dark backgrounds cleanly
+      const lightGroup = document.createElement("optgroup");
+      lightGroup.label = "Light Pastels";
+      const darkGroup = document.createElement("optgroup");
+      darkGroup.label = "Dark & Rich";
+      for (const item of PRIMATE_BG_OPTIONS) {
+        const opt = document.createElement("option");
+        opt.value = item.id;
+        opt.textContent = item.labelEn;
+        (item.tone === "dark" ? darkGroup : lightGroup).appendChild(opt);
+      }
+      bgSel.append(lightGroup, darkGroup);
+
+      function loadFromHash() {
+        const raw = decodeURIComponent(window.location.hash.slice(1));
+        if (!raw) return;
+        const [idPart, ...rest] = raw.split("&");
+        const parsed = parsePrimateConfig(idPart);
+        if (!parsed) return;
+        state = { ...parsed };
+        bgStyle = parsed.bgStyle ?? "spotlight";
+        for (const kv of rest) {
+          const [k, v] = kv.split("=");
+          if (k === "shape" && PRIMATE_SHAPES.includes(v)) shape = v;
+          if (k === "flip") flip = v === "1" || v === "true";
+        }
+      }
+
+      function syncHash() {
+        const params = [latestId];
+        if (shape !== "circle") params.push(`shape=${shape}`);
+        if (flip) params.push("flip=1");
+        try {
+          history.replaceState(null, "", `#${params.join("&")}`);
+        } catch {
+          // Ignore when opened over restricted file:// origins
+        }
+      }
 
       function syncInputs() {
         speciesSel.value = state.species;
@@ -289,17 +388,26 @@
         headwearSel.value = state.headwear;
         glassesSel.value = state.glasses;
         accessorySel.value = state.accessory;
-        bgSel.value = state.bgColor;
+        if ([...bgSel.options].some((o) => o.value === state.bgColor)) {
+          bgSel.value = state.bgColor;
+        }
         bgStyleSel.value = bgStyle;
+        shapeSel.value = shape;
         flipCheck.checked = flip;
+        previewFrame.className = `preview-avatar shape-${shape}`;
       }
 
       function render() {
-        const res = createPrimateAvatar({ ...state, bgStyle, flip });
+        const res = createPrimateAvatar({ ...state, bgStyle, flip, shape });
         latestSvg = res.svg;
+        latestId = res.id;
         document.getElementById("previewImg").src = res.toDataUri();
-        document.getElementById("avatarId").textContent = res.id;
+        if (document.activeElement !== avatarIdInput) {
+          avatarIdInput.value = res.id;
+          avatarIdInput.classList.remove("invalid");
+        }
         syncInputs();
+        syncHash();
       }
 
       for (const [el, key] of [
@@ -323,6 +431,11 @@
         render();
       });
 
+      shapeSel.addEventListener("change", () => {
+        shape = shapeSel.value;
+        render();
+      });
+
       flipCheck.addEventListener("change", () => {
         flip = flipCheck.checked;
         render();
@@ -331,6 +444,20 @@
       seedInput.addEventListener("input", () => {
         if (!seedInput.value.trim()) return;
         state = configFromSeed(seedInput.value.trim());
+        bgStyle = state.bgStyle ?? "spotlight";
+        render();
+      });
+
+      avatarIdInput.addEventListener("input", () => {
+        const parsed = parsePrimateConfig(avatarIdInput.value.trim());
+        if (!parsed) {
+          avatarIdInput.classList.add("invalid");
+          return;
+        }
+        avatarIdInput.classList.remove("invalid");
+        seedInput.value = "";
+        state = { ...parsed };
+        bgStyle = parsed.bgStyle ?? "spotlight";
         render();
       });
 
@@ -338,6 +465,7 @@
         const seed = `rand-${Math.random().toString(36).slice(2)}`;
         seedInput.value = seed;
         state = configFromSeed(seed);
+        bgStyle = state.bgStyle ?? "spotlight";
         render();
       });
 
@@ -349,14 +477,31 @@
         }, 1400);
       });
 
-      document.getElementById("downloadBtn").addEventListener("click", () => {
-        const blob = new Blob([latestSvg], { type: "image/svg+xml" });
+      copyIdBtn.addEventListener("click", async () => {
+        await navigator.clipboard.writeText(latestId);
+        copyIdBtn.textContent = "Copied!";
+        setTimeout(() => {
+          copyIdBtn.textContent = "Copy ID";
+        }, 1400);
+      });
+
+      function triggerDownload(blob, filename) {
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = `pangen-${state.species}.svg`;
+        a.download = filename;
         a.click();
         URL.revokeObjectURL(url);
+      }
+
+      document.getElementById("downloadSvgBtn").addEventListener("click", () => {
+        const blob = new Blob([latestSvg], { type: "image/svg+xml" });
+        triggerDownload(blob, `pangen-${state.species}.svg`);
+      });
+
+      document.getElementById("downloadPngBtn").addEventListener("click", async () => {
+        const blob = await svgToPngBlob(latestSvg, 512);
+        triggerDownload(blob, `pangen-${state.species}.png`);
       });
 
       const grid = document.getElementById("grid");
@@ -385,6 +530,7 @@
         grid.appendChild(card);
       }
 
+      loadFromHash();
       render();
     </script>
   </body>

@@ -1,6 +1,6 @@
 {
   "name": "pangen",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Zero-dependency procedural SVG primate avatar generator featuring 20 distinct monkey, ape, and prosimian species.",
   "type": "module",
   "sideEffects": false,
@@ -17,6 +17,9 @@
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
+  "bin": {
+    "pangen": "./bin/pangen.mjs"
+  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -42,6 +45,7 @@
   },
   "files": [
     "dist",
+    "bin",
     "README.md",
     "LICENSE"
   ],
@@ -50,9 +54,9 @@
     "preview": "node scripts/build.mjs --preview",
     "test": "bun test",
     "typecheck": "tsc --noEmit",
-    "lint": "oxlint src tests",
-    "format": "oxfmt --write src tests",
-    "format:check": "oxfmt --check src tests",
+    "lint": "oxlint src tests bin",
+    "format": "oxfmt --write src tests bin",
+    "format:check": "oxfmt --check src tests bin",
     "verify": "bun run typecheck && bun run lint && bun run format:check && bun run build && bun test"
   },
   "keywords": [

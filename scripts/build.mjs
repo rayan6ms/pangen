@@ -60,6 +60,7 @@ const schema = {
   accessories: [...pkg.PRIMATE_ACCESSORY_IDS],
   bgColors: [...pkg.PRIMATE_BG_COLORS],
   bgStyles: [...pkg.PRIMATE_BG_STYLES],
+  shapes: [...pkg.PRIMATE_SHAPES],
 };
 writeFileSync("dist/schema.json", `${JSON.stringify(schema, null, 2)}\n`);
 

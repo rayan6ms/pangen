@@ -7,6 +7,13 @@ export type PaletteOptionMeta = {
   swatch: string;
 };
 
+export type BgOptionMeta = {
+  id: PrimateBgColor;
+  labelEn: string;
+  labelPt: string;
+  tone: "light" | "dark";
+};
+
 export const PRIMATE_PALETTE_OPTIONS: readonly PaletteOptionMeta[] = [
   { id: "natural", labelEn: "Natural", labelPt: "Natural", swatch: "#8b5a2b" },
   { id: "golden", labelEn: "Sunlit Gold", labelPt: "Dourado", swatch: "#e59a24" },
@@ -16,21 +23,23 @@ export const PRIMATE_PALETTE_OPTIONS: readonly PaletteOptionMeta[] = [
   { id: "berry", labelEn: "Tropical Berry", labelPt: "Açaí", swatch: "#be185d" },
 ] as const;
 
-export const PRIMATE_BG_OPTIONS: ReadonlyArray<{
-  id: PrimateBgColor;
-  labelEn: string;
-  labelPt: string;
-}> = [
-  { id: "fef3c7", labelEn: "Sunbeam", labelPt: "Sol" },
-  { id: "e0f2fe", labelEn: "Sky", labelPt: "Céu" },
-  { id: "dcfce7", labelEn: "Canopy", labelPt: "Mata" },
-  { id: "ffedd5", labelEn: "Papaya", labelPt: "Papaia" },
-  { id: "ede9fe", labelEn: "Orchid", labelPt: "Orquídea" },
-  { id: "fce7f3", labelEn: "Hibiscus", labelPt: "Hibisco" },
-  { id: "ccfbf1", labelEn: "Lagoon", labelPt: "Lagoa" },
-  { id: "fde68a", labelEn: "Banana", labelPt: "Banana" },
-  { id: "dbeafe", labelEn: "River", labelPt: "Rio" },
-  { id: "ffe4e6", labelEn: "Guava", labelPt: "Goiaba" },
-  { id: "ecfccb", labelEn: "Lime", labelPt: "Lima" },
-  { id: "f3e8ff", labelEn: "Lilac", labelPt: "Lilás" },
-];
+export const PRIMATE_BG_OPTIONS: readonly BgOptionMeta[] = [
+  { id: "fef3c7", labelEn: "Sunbeam", labelPt: "Sol", tone: "light" },
+  { id: "e0f2fe", labelEn: "Sky", labelPt: "Céu", tone: "light" },
+  { id: "dcfce7", labelEn: "Canopy", labelPt: "Mata", tone: "light" },
+  { id: "ffedd5", labelEn: "Papaya", labelPt: "Papaia", tone: "light" },
+  { id: "ede9fe", labelEn: "Orchid", labelPt: "Orquídea", tone: "light" },
+  { id: "fce7f3", labelEn: "Hibiscus", labelPt: "Hibisco", tone: "light" },
+  { id: "ccfbf1", labelEn: "Lagoon", labelPt: "Lagoa", tone: "light" },
+  { id: "fde68a", labelEn: "Banana", labelPt: "Banana", tone: "light" },
+  { id: "dbeafe", labelEn: "River", labelPt: "Rio", tone: "light" },
+  { id: "ffe4e6", labelEn: "Guava", labelPt: "Goiaba", tone: "light" },
+  { id: "ecfccb", labelEn: "Lime", labelPt: "Lima", tone: "light" },
+  { id: "f3e8ff", labelEn: "Lilac", labelPt: "Lilás", tone: "light" },
+  { id: "1e293b", labelEn: "Slate", labelPt: "Ardósia", tone: "dark" },
+  { id: "1e1b4b", labelEn: "Nightfall", labelPt: "Noite", tone: "dark" },
+  { id: "14532d", labelEn: "Deep Forest", labelPt: "Floresta", tone: "dark" },
+  { id: "3b0764", labelEn: "Plum", labelPt: "Ameixa", tone: "dark" },
+  { id: "292524", labelEn: "Espresso", labelPt: "Café", tone: "dark" },
+  { id: "0c4a6e", labelEn: "Abyss", labelPt: "Abismo", tone: "dark" },
+] as const;

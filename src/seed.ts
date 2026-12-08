@@ -1,3 +1,6 @@
+import { PRIMATE_BG_OPTIONS } from "./palettes-meta.js";
+import { normalizeHex6, PALETTE_SET, SPECIES_SET } from "./serialize.js";
+import { PRIMATE_SPECIES_LIST } from "./species-meta.js";
 import {
   PRIMATE_ACCESSORY_IDS,
   PRIMATE_BG_COLORS,
@@ -7,13 +10,25 @@ import {
   PRIMATE_MOUTH_IDS,
   PRIMATE_PALETTE_IDS,
   PRIMATE_SPECIES_IDS,
+  type PrimateBackgroundStyle,
   type PrimateConfig,
+  type PrimatePaletteId,
+  type PrimateSpeciesId,
+  type SeedOptions,
 } from "./types.js";
 
 const NON_NATURAL_PALETTES = PRIMATE_PALETTE_IDS.slice(1);
 const NON_NONE_HEADWEAR = PRIMATE_HEADWEAR_IDS.slice(1);
 const NON_NONE_GLASSES = PRIMATE_GLASSES_IDS.slice(1);
 const NON_NONE_ACCESSORIES = PRIMATE_ACCESSORY_IDS.slice(1);
+const ALT_BG_STYLES: readonly PrimateBackgroundStyle[] = ["solid", "canopy", "sunburst"];
+
+const LIGHT_BG_COLORS = /*#__PURE__*/ PRIMATE_BG_OPTIONS.filter((b) => b.tone === "light").map(
+  (b) => b.id,
+);
+const DARK_BG_COLORS = /*#__PURE__*/ PRIMATE_BG_OPTIONS.filter((b) => b.tone === "dark").map(
+  (b) => b.id,
+);
 
 /** FNV-1a 32-bit hash followed by a Murmur3 fmix32 avalanche finalizer. */
 export function hashSeed(seed: string): number {
@@ -48,23 +63,84 @@ function pick<T>(list: readonly T[], rng: () => number): T {
   return list[index] ?? list[0]!;
 }
 
+function clamp01(value: number | undefined, fallback: number): number {
+  if (typeof value !== "number" || !Number.isFinite(value)) return fallback;
+  return Math.min(1, Math.max(0, value));
+}
+
+function resolveSpeciesPool(options?: SeedOptions): readonly PrimateSpeciesId[] {
+  if (!options?.species && !options?.groups) return PRIMATE_SPECIES_IDS;
+
+  const allowedGroups = options.groups ? new Set(options.groups) : null;
+  let pool: PrimateSpeciesId[] = allowedGroups
+    ? PRIMATE_SPECIES_LIST.filter((s) => allowedGroups.has(s.group)).map((s) => s.id)
+    : [...PRIMATE_SPECIES_IDS];
+
+  if (options.species) {
+    const valid = new Set(options.species.filter((id) => SPECIES_SET.has(id)));
+    pool = pool.filter((id) => valid.has(id));
+  }
+
+  return pool.length > 0 ? pool : PRIMATE_SPECIES_IDS;
+}
+
+function resolvePalettePool(options?: SeedOptions): readonly PrimatePaletteId[] {
+  if (!options?.palettes) return PRIMATE_PALETTE_IDS;
+  const filtered = options.palettes.filter((p) => PALETTE_SET.has(p));
+  return filtered.length > 0 ? filtered : PRIMATE_PALETTE_IDS;
+}
+
+function resolveBgPool(options?: SeedOptions): readonly string[] {
+  if (options?.bgColors) {
+    const normalized = options.bgColors
+      .map((c) => normalizeHex6(c))
+      .filter((c): c is string => c !== null);
+    if (normalized.length > 0) return normalized;
+  }
+  if (options?.bgTone === "light") return LIGHT_BG_COLORS;
+  if (options?.bgTone === "dark") return DARK_BG_COLORS;
+  return PRIMATE_BG_COLORS;
+}
+
 /**
  * Generates a balanced, visually appealing PrimateConfig from any seed string.
- * Natural species palettes are weighted higher (72%) so primates stay iconic,
+ * Natural species palettes are weighted higher (72% by default) so primates stay iconic,
  * while headwear, glasses, and accessories appear cleanly without overcrowding.
  */
-export function configFromSeed(seed: string): PrimateConfig {
+export function configFromSeed(seed: string, options?: SeedOptions): PrimateConfig {
   const rng = createPrng(seed);
-  const species = pick(PRIMATE_SPECIES_IDS, rng);
-  const palette = rng() < 0.72 ? "natural" : pick(NON_NATURAL_PALETTES, rng);
+  const speciesPool = resolveSpeciesPool(options);
+  const palettePool = resolvePalettePool(options);
+  const bgPool = resolveBgPool(options);
+
+  const naturalWeight = clamp01(options?.naturalWeight, 0.72);
+  const headwearChance = clamp01(options?.headwearChance, 0.45);
+  const glassesChance = clamp01(options?.glassesChance, 0.28);
+  const accessoryChance = clamp01(options?.accessoryChance, 0.35);
+  const bgStyleChance = clamp01(options?.bgStyleChance, 0);
+
+  const species = pick(speciesPool, rng);
+
+  let palette: PrimatePaletteId;
+  const hasNatural = palettePool.includes("natural");
+  const nonNaturalPool =
+    palettePool === PRIMATE_PALETTE_IDS
+      ? NON_NATURAL_PALETTES
+      : palettePool.filter((p) => p !== "natural");
+  if (hasNatural && nonNaturalPool.length > 0) {
+    palette = rng() < naturalWeight ? "natural" : pick(nonNaturalPool, rng);
+  } else {
+    palette = pick(palettePool, rng);
+  }
+
   const eyes = pick(PRIMATE_EYE_IDS, rng);
   const mouth = pick(PRIMATE_MOUTH_IDS, rng);
-  const headwear = rng() < 0.45 ? pick(NON_NONE_HEADWEAR, rng) : "none";
-  const glasses = rng() < 0.28 ? pick(NON_NONE_GLASSES, rng) : "none";
-  const accessory = rng() < 0.35 ? pick(NON_NONE_ACCESSORIES, rng) : "none";
-  const bgColor = pick(PRIMATE_BG_COLORS, rng);
+  const headwear = rng() < headwearChance ? pick(NON_NONE_HEADWEAR, rng) : "none";
+  const glasses = rng() < glassesChance ? pick(NON_NONE_GLASSES, rng) : "none";
+  const accessory = rng() < accessoryChance ? pick(NON_NONE_ACCESSORIES, rng) : "none";
+  const bgColor = pick(bgPool, rng);
 
-  return {
+  const config: PrimateConfig = {
     species,
     palette,
     eyes,
@@ -74,4 +150,10 @@ export function configFromSeed(seed: string): PrimateConfig {
     accessory,
     bgColor,
   };
+
+  if (bgStyleChance > 0 && rng() < bgStyleChance) {
+    config.bgStyle = pick(ALT_BG_STYLES, rng);
+  }
+
+  return config;
 }

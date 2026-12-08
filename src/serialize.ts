@@ -7,6 +7,7 @@ import {
   PRIMATE_HEADWEAR_IDS,
   PRIMATE_MOUTH_IDS,
   PRIMATE_PALETTE_IDS,
+  PRIMATE_SHAPES,
   PRIMATE_SPECIES_IDS,
   type PrimateAccessoryId,
   type PrimateBackgroundStyle,
@@ -30,6 +31,7 @@ export const GLASSES_SET = /*#__PURE__*/ new Set<string>(PRIMATE_GLASSES_IDS);
 export const ACCESSORY_SET = /*#__PURE__*/ new Set<string>(PRIMATE_ACCESSORY_IDS);
 export const BG_SET = /*#__PURE__*/ new Set<string>(PRIMATE_BG_COLORS);
 export const BG_STYLE_SET = /*#__PURE__*/ new Set<string>(PRIMATE_BG_STYLES);
+export const SHAPE_SET = /*#__PURE__*/ new Set<string>(PRIMATE_SHAPES);
 
 export const PANGEN_PREFIX = "pangen:v1:";
 

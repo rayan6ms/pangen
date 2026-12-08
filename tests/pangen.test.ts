@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { execFileSync } from "node:child_process";
 import { readFileSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
 import {
@@ -10,6 +11,7 @@ import {
   parsePrimateConfig,
   PRIMATE_ACCESSORY_IDS,
   PRIMATE_BG_COLORS,
+  PRIMATE_BG_OPTIONS,
   PRIMATE_BG_STYLES,
   PRIMATE_EYE_IDS,
   PRIMATE_GLASSES_IDS,
@@ -17,13 +19,16 @@ import {
   PRIMATE_MOUTH_IDS,
   PRIMATE_PALETTE_IDS,
   PRIMATE_PRESETS,
+  PRIMATE_SHAPES,
   PRIMATE_SPECIES_IDS,
   PRIMATE_SPECIES_MAP,
+  renderFromId,
   renderPrimateSvg,
   resolvePrimateConfig,
   resolveSpeciesColors,
   serializePrimateConfig,
   svgToDataUri,
+  svgToPngBlob,
 } from "../src/index.js";
 import { buildSpeciesGeometry } from "../src/species.js";
 
@@ -309,7 +314,148 @@ describe("pangen", () => {
     expect(schema.accessories).toEqual([...PRIMATE_ACCESSORY_IDS]);
     expect(schema.bgColors).toEqual([...PRIMATE_BG_COLORS]);
     expect(schema.bgStyles).toEqual([...PRIMATE_BG_STYLES]);
+    expect(schema.shapes).toEqual([...PRIMATE_SHAPES]);
     expect(schema.presets).toEqual(PRIMATE_PRESETS.map((p) => p.id));
+  });
+
+  test("supports shape clipping, dark background adaptation, and direct ID rendering", () => {
+    // Shape clipping (zero <defs> IDs)
+    const square = createPrimateAvatar({ species: "gorilla", shape: "square" });
+    const rounded = createPrimateAvatar({ species: "gorilla", shape: "rounded" });
+    const circle = createPrimateAvatar({ species: "gorilla", shape: "circle" });
+    const invalidShape = createPrimateAvatar({ species: "gorilla", shape: "triangle" as never });
+
+    expect(square.svg).not.toContain("clip-path=");
+    expect(invalidShape.svg).not.toContain("clip-path=");
+    expect(rounded.svg).toContain('clip-path="inset(0 round 18.75%)"');
+    expect(circle.svg).toContain('clip-path="circle(50%)"');
+    expect(circle.svg).not.toContain("<defs");
+    assertBalancedSvgXml(rounded.svg);
+    assertBalancedSvgXml(circle.svg);
+
+    // Dark & light background presets and adaptive canopy shading
+    const lightBgs = PRIMATE_BG_OPTIONS.filter((b) => b.tone === "light");
+    const darkBgs = PRIMATE_BG_OPTIONS.filter((b) => b.tone === "dark");
+    expect(lightBgs.length).toBe(12);
+    expect(darkBgs.length).toBe(6);
+    expect(PRIMATE_BG_COLORS.length).toBe(18);
+
+    const darkCanopy = createPrimateAvatar({
+      species: "bonobo",
+      bgColor: "1e1b4b",
+      bgStyle: "canopy",
+    });
+    const lightCanopy = createPrimateAvatar({
+      species: "bonobo",
+      bgColor: "fef3c7",
+      bgStyle: "canopy",
+    });
+    expect(darkCanopy.svg).toContain('fill="#fff" opacity="0.08"');
+    expect(lightCanopy.svg).toContain('fill="#000" opacity="0.06"');
+
+    // Direct ID rendering & overrides
+    const source = createPrimateAvatar({
+      species: "emperor-tamarin",
+      palette: "midnight",
+      headwear: "crown",
+      bgColor: "1e293b",
+      bgStyle: "sunburst",
+    });
+    const restored = createPrimateAvatar({ id: source.id, glasses: "monocle" });
+    expect(restored.config.species).toBe("emperor-tamarin");
+    expect(restored.config.palette).toBe("midnight");
+    expect(restored.config.bgColor).toBe("1e293b");
+    expect(restored.config.bgStyle).toBe("sunburst");
+    expect(restored.config.glasses).toBe("monocle");
+
+    // Invalid ID gracefully falls back to seed
+    const fallbackToSeed = createPrimateAvatar({ id: "bad-id", seed: "player-7" });
+    expect(fallbackToSeed.config).toEqual(configFromSeed("player-7"));
+
+    // renderFromId returns SVG or null
+    const renderedSvg = renderFromId(source.id, { shape: "circle", size: 96 });
+    expect(renderedSvg).not.toBeNull();
+    expect(renderedSvg!).toContain('width="96" height="96"');
+    expect(renderedSvg!).toContain('clip-path="circle(50%)"');
+    assertBalancedSvgXml(renderedSvg!);
+    expect(renderFromId("not-a-valid-id")).toBeNull();
+  });
+
+  test("supports SeedOptions constraints in configFromSeed and createPrimateAvatar", () => {
+    const darkHexes = new Set<string>(
+      PRIMATE_BG_OPTIONS.filter((b) => b.tone === "dark").map((b) => b.id),
+    );
+    const lightHexes = new Set<string>(
+      PRIMATE_BG_OPTIONS.filter((b) => b.tone === "light").map((b) => b.id),
+    );
+
+    for (let i = 0; i < 30; i += 1) {
+      const cfg = configFromSeed(`constrained-${i}`, {
+        groups: ["prosimian"],
+        naturalWeight: 1,
+        headwearChance: 0,
+        glassesChance: 0,
+        accessoryChance: 0,
+        bgTone: "dark",
+        bgStyleChance: 1,
+      });
+      expect(["lemur", "tarsier"]).toContain(cfg.species);
+      expect(cfg.palette).toBe("natural");
+      expect(cfg.headwear).toBe("none");
+      expect(cfg.glasses).toBe("none");
+      expect(cfg.accessory).toBe("none");
+      expect(darkHexes.has(cfg.bgColor)).toBe(true);
+      expect(["solid", "canopy", "sunburst"]).toContain(cfg.bgStyle!);
+    }
+
+    const customPool = createPrimateAvatar({
+      seed: "custom-pool",
+      seedOptions: {
+        species: ["gorilla", "bonobo"],
+        palettes: ["frost", "berry"],
+        bgColors: ["#abcdef"],
+      },
+    });
+    expect(["gorilla", "bonobo"]).toContain(customPool.config.species);
+    expect(["frost", "berry"]).toContain(customPool.config.palette);
+    expect(customPool.config.bgColor).toBe("abcdef");
+
+    const lightOnly = configFromSeed("light-seed", { bgTone: "light" });
+    expect(lightHexes.has(lightOnly.bgColor)).toBe(true);
+  });
+
+  test("svgToPngBlob throws a descriptive error outside browser DOM environments", async () => {
+    await expect(svgToPngBlob("<svg></svg>")).rejects.toThrow("browser DOM environment");
+  });
+
+  test("CLI binary generates SVGs, IDs, Data URIs, trait lists, and version", () => {
+    const cliPath = new URL("../bin/pangen.mjs", import.meta.url).pathname;
+
+    const svgOut = execFileSync("node", [cliPath, "player-42"], { encoding: "utf8" });
+    assertBalancedSvgXml(svgOut);
+
+    const idOut = execFileSync(
+      "node",
+      [cliPath, "--species", "tarsier", "--bg", "transparent", "--shape", "circle", "--print-id"],
+      { encoding: "utf8" },
+    ).trim();
+    expect(isPrimateAvatarId(idOut)).toBe(true);
+    expect(idOut).toContain("sp=tarsier");
+    expect(idOut).toContain(":bs=none");
+
+    const uriOut = execFileSync("node", [cliPath, "player-42", "--data-uri"], {
+      encoding: "utf8",
+    }).trim();
+    expect(uriOut.startsWith("data:image/svg+xml;charset=utf-8,")).toBe(true);
+
+    const listOut = execFileSync("node", [cliPath, "--list", "species"], { encoding: "utf8" })
+      .trim()
+      .split("\n");
+    expect(listOut).toEqual([...PRIMATE_SPECIES_IDS]);
+
+    const versionOut = execFileSync("node", [cliPath, "--version"], { encoding: "utf8" }).trim();
+    const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
+    expect(versionOut).toBe(pkg.version);
   });
 
   test("ESM & CJS subpath bundles load cleanly and keep meta/serialize lightweight", async () => {

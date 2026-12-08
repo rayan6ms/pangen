@@ -7,6 +7,7 @@ export {
   PRIMATE_HEADWEAR_IDS,
   PRIMATE_MOUTH_IDS,
   PRIMATE_PALETTE_IDS,
+  PRIMATE_SHAPES,
   PRIMATE_SPECIES_IDS,
   type PrimateAccessoryId,
   type PrimateAvatarResult,
@@ -16,12 +17,16 @@ export {
   type PrimateCreateOptions,
   type PrimateEyeId,
   type PrimateGlassesId,
+  type PrimateGroup,
   type PrimateHeadwearId,
   type PrimateMouthId,
   type PrimatePaletteId,
   type PrimatePreset,
+  type PrimateRenderOptions,
+  type PrimateShape,
   type PrimateSpeciesId,
   type PrimateSpeciesMeta,
+  type SeedOptions,
   type SpeciesColors,
 } from "./types.js";
 
@@ -37,6 +42,7 @@ export {
 export {
   PRIMATE_BG_OPTIONS,
   PRIMATE_PALETTE_OPTIONS,
+  type BgOptionMeta,
   type PaletteOptionMeta,
 } from "./palettes-meta.js";
 export { hexLuminance, isDarkColor, resolveSpeciesColors } from "./palettes.js";
@@ -52,7 +58,9 @@ export {
 } from "./serialize.js";
 export {
   createPrimateAvatar,
+  renderFromId,
   renderPrimateSvg,
   resolvePrimateConfig,
   svgToDataUri,
 } from "./render.js";
+export { svgToPngBlob } from "./png.js";

@@ -17,7 +17,9 @@ import {
   MOUTH_SET,
   normalizeHex6,
   PALETTE_SET,
+  parsePrimateConfig,
   serializePrimateConfig,
+  SHAPE_SET,
   SPECIES_SET,
 } from "./serialize.js";
 import { buildSpeciesGeometry } from "./species.js";
@@ -33,6 +35,8 @@ import type {
   PrimateHeadwearId,
   PrimateMouthId,
   PrimatePaletteId,
+  PrimateRenderOptions,
+  PrimateShape,
   PrimateSpeciesId,
 } from "./types.js";
 
@@ -70,11 +74,16 @@ export function svgToDataUri(svg: string): string {
 
 /**
  * Resolves and strictly sanitizes partial options into a valid PrimateConfig.
+ * Precedence: explicit traits > parsed `id` > `seed` > `DEFAULT_PRIMATE_CONFIG`.
  * Never throws or injects unescaped markup even if called with untrusted JS input.
  */
 export function resolvePrimateConfig(options: PrimateCreateOptions = {}): PrimateConfig {
+  const fromId = typeof options.id === "string" ? parsePrimateConfig(options.id) : null;
   const base =
-    typeof options.seed === "string" ? configFromSeed(options.seed) : DEFAULT_PRIMATE_CONFIG;
+    fromId ??
+    (typeof options.seed === "string"
+      ? configFromSeed(options.seed, options.seedOptions)
+      : DEFAULT_PRIMATE_CONFIG);
 
   const species = validOrFallback<PrimateSpeciesId>(options.species, SPECIES_SET, base.species);
   const palette = validOrFallback<PrimatePaletteId>(options.palette, PALETTE_SET, base.palette);
@@ -123,28 +132,35 @@ export function resolvePrimateConfig(options: PrimateCreateOptions = {}): Primat
 function renderBackground(bgColorHex: string, style: PrimateBackgroundStyle): string {
   if (style === "none") return "";
   const base = `<rect width="256" height="256" fill="#${bgColorHex}"/>`;
+  const darkBg = isDarkColor(bgColorHex);
   switch (style) {
     case "solid":
       return base;
-    case "canopy":
-      return `${base}<circle cx="128" cy="112" r="96" fill="#fff" opacity="0.22"/><path d="M-8 56 Q34 26 76 62 Q40 88 -8 56 Z M264 46 Q216 20 180 60 Q218 84 264 46 Z M-12 204 Q32 174 68 206 Q26 232 -12 204 Z M266 196 Q220 168 186 204 Q224 232 266 196 Z" fill="#000" opacity="0.06"/>`;
-    case "sunburst":
-      return `${base}<g fill="#fff" opacity="0.24"><polygon points="128,128 112,0 144,0"/><polygon points="128,128 214,0 256,36"/><polygon points="128,128 256,112 256,144"/><polygon points="128,128 256,220 214,256"/><polygon points="128,128 144,256 112,256"/><polygon points="128,128 42,256 0,220"/><polygon points="128,128 0,144 0,112"/><polygon points="128,128 0,36 42,0"/></g><circle cx="128" cy="120" r="88" fill="#fff" opacity="0.16"/>`;
+    case "canopy": {
+      const spotOpacity = darkBg ? "0.1" : "0.22";
+      const leafFill = darkBg ? "#fff" : "#000";
+      const leafOpacity = darkBg ? "0.08" : "0.06";
+      return `${base}<circle cx="128" cy="112" r="96" fill="#fff" opacity="${spotOpacity}"/><path d="M-8 56 Q34 26 76 62 Q40 88 -8 56 Z M264 46 Q216 20 180 60 Q218 84 264 46 Z M-12 204 Q32 174 68 206 Q26 232 -12 204 Z M266 196 Q220 168 186 204 Q224 232 266 196 Z" fill="${leafFill}" opacity="${leafOpacity}"/>`;
+    }
+    case "sunburst": {
+      const rayOpacity = darkBg ? "0.1" : "0.24";
+      const glowOpacity = darkBg ? "0.08" : "0.16";
+      return `${base}<g fill="#fff" opacity="${rayOpacity}"><polygon points="128,128 112,0 144,0"/><polygon points="128,128 214,0 256,36"/><polygon points="128,128 256,112 256,144"/><polygon points="128,128 256,220 214,256"/><polygon points="128,128 144,256 112,256"/><polygon points="128,128 42,256 0,220"/><polygon points="128,128 0,144 0,112"/><polygon points="128,128 0,36 42,0"/></g><circle cx="128" cy="120" r="88" fill="#fff" opacity="${glowOpacity}"/>`;
+    }
     case "spotlight":
     default:
-      return `${base}<circle cx="128" cy="112" r="96" fill="#fff" opacity="0.28"/>`;
+      return `${base}<circle cx="128" cy="112" r="96" fill="#fff" opacity="${darkBg ? "0.12" : "0.28"}"/>`;
   }
 }
 
-type RenderSvgOptions = {
-  size?: number;
-  title?: string;
-  bgStyle?: PrimateBackgroundStyle;
-  bgHex?: string;
-  flip?: boolean;
-};
+function shapeClipAttr(shape: PrimateShape | undefined): string {
+  const safeShape = validOrFallback<PrimateShape>(shape, SHAPE_SET, "square");
+  if (safeShape === "circle") return ' clip-path="circle(50%)"';
+  if (safeShape === "rounded") return ' clip-path="inset(0 round 18.75%)"';
+  return "";
+}
 
-function renderResolvedSvg(safe: PrimateConfig, opts: RenderSvgOptions = {}): string {
+function renderResolvedSvg(safe: PrimateConfig, opts: PrimateRenderOptions = {}): string {
   const meta = PRIMATE_SPECIES_MAP[safe.species];
   const colors = resolveSpeciesColors(meta.natural, safe.palette);
   const geom = buildSpeciesGeometry(safe.species, colors);
@@ -181,6 +197,8 @@ function renderResolvedSvg(safe: PrimateConfig, opts: RenderSvgOptions = {}): st
     titleTag = "";
   }
 
+  const clipAttr = shapeClipAttr(opts.shape);
+
   const isCheekAccessory = safe.accessory === "bandaid";
   const neckAccessory = isCheekAccessory ? "" : renderAccessory(safe.accessory);
   const cheekAccessory = isCheekAccessory ? renderAccessory(safe.accessory) : "";
@@ -209,11 +227,20 @@ function renderResolvedSvg(safe: PrimateConfig, opts: RenderSvgOptions = {}): st
   const transformAttr = opts.flip ? ' transform="translate(256 0) scale(-1 1)"' : "";
   const wrapped = `<g stroke-linecap="round" stroke-linejoin="round"${transformAttr}>${character}</g>`;
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none"${sizeAttr}${a11yAttr}>${titleTag}${bg}${wrapped}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none"${sizeAttr}${clipAttr}${a11yAttr}>${titleTag}${bg}${wrapped}</svg>`;
 }
 
-export function renderPrimateSvg(config: PrimateConfig, opts: RenderSvgOptions = {}): string {
+export function renderPrimateSvg(config: PrimateConfig, opts: PrimateRenderOptions = {}): string {
   return renderResolvedSvg(resolvePrimateConfig(config), opts);
+}
+
+/**
+ * Parses a serialized `pangen:v1:...` ID and renders its SVG, or returns `null` if invalid.
+ */
+export function renderFromId(id: string, opts: PrimateRenderOptions = {}): string | null {
+  const parsed = parsePrimateConfig(id);
+  if (!parsed) return null;
+  return renderResolvedSvg(parsed, opts);
 }
 
 export function createPrimateAvatar(options: PrimateCreateOptions = {}): PrimateAvatarResult {
@@ -224,6 +251,7 @@ export function createPrimateAvatar(options: PrimateCreateOptions = {}): Primate
     bgStyle: config.bgStyle,
     bgHex: config.bgColor,
     flip: options.flip,
+    shape: options.shape,
   });
   const id = serializePrimateConfig(config);
   return {

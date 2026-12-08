@@ -9,6 +9,7 @@ export {
 export {
   PRIMATE_BG_OPTIONS,
   PRIMATE_PALETTE_OPTIONS,
+  type BgOptionMeta,
   type PaletteOptionMeta,
 } from "./palettes-meta.js";
 export { PRIMATE_SPECIES_LIST, PRIMATE_SPECIES_MAP } from "./species-meta.js";

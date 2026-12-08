@@ -102,6 +102,7 @@ export const PRIMATE_ACCESSORY_IDS = [
 export type PrimateAccessoryId = (typeof PRIMATE_ACCESSORY_IDS)[number];
 
 export const PRIMATE_BG_COLORS = [
+  // Light pastel tones
   "fef3c7",
   "e0f2fe",
   "dcfce7",
@@ -114,6 +115,13 @@ export const PRIMATE_BG_COLORS = [
   "ffe4e6",
   "ecfccb",
   "f3e8ff",
+  // Dark / rich tones
+  "1e293b",
+  "1e1b4b",
+  "14532d",
+  "3b0764",
+  "292524",
+  "0c4a6e",
 ] as const;
 
 export type PrimateBgColor = (typeof PRIMATE_BG_COLORS)[number];
@@ -121,6 +129,35 @@ export type PrimateBgColor = (typeof PRIMATE_BG_COLORS)[number];
 export const PRIMATE_BG_STYLES = ["spotlight", "solid", "canopy", "sunburst", "none"] as const;
 
 export type PrimateBackgroundStyle = (typeof PRIMATE_BG_STYLES)[number];
+
+export const PRIMATE_SHAPES = ["square", "rounded", "circle"] as const;
+
+export type PrimateShape = (typeof PRIMATE_SHAPES)[number];
+
+export type PrimateGroup = "great-ape" | "old-world" | "new-world" | "prosimian";
+
+export type SeedOptions = {
+  /** Restrict species selection to a subset of species IDs. */
+  species?: readonly PrimateSpeciesId[];
+  /** Restrict species selection to one or more taxonomic groups. */
+  groups?: readonly PrimateGroup[];
+  /** Restrict palettes to a subset of palette IDs. */
+  palettes?: readonly PrimatePaletteId[];
+  /** Probability in [0, 1] of choosing `"natural"` palette when available (default `0.72`). */
+  naturalWeight?: number;
+  /** Probability in [0, 1] of adding headwear (default `0.45`). Set `0` to disable. */
+  headwearChance?: number;
+  /** Probability in [0, 1] of adding glasses (default `0.28`). Set `0` to disable. */
+  glassesChance?: number;
+  /** Probability in [0, 1] of adding an accessory (default `0.35`). Set `0` to disable. */
+  accessoryChance?: number;
+  /** Explicit pool of 6-digit hex background colors. */
+  bgColors?: readonly string[];
+  /** Filter built-in backgrounds by tone when `bgColors` is omitted (default `"all"`). */
+  bgTone?: "all" | "light" | "dark";
+  /** Probability in [0, 1] of selecting a non-spotlight `bgStyle` (default `0`). */
+  bgStyleChance?: number;
+};
 
 export type PrimateConfig = {
   species: PrimateSpeciesId;
@@ -134,17 +171,38 @@ export type PrimateConfig = {
   bgStyle?: PrimateBackgroundStyle;
 };
 
+export type PrimateRenderOptions = {
+  /** Optional explicit width/height attributes on the root <svg>. Defaults to scalable viewBox-only SVG. */
+  size?: number;
+  /** Accessible <title> and aria-label inside the SVG. */
+  title?: string;
+  /** Override background style at render time. */
+  bgStyle?: PrimateBackgroundStyle;
+  /** Override background hex color at render time. */
+  bgHex?: string;
+  /** Horizontally mirrors the primate portrait. */
+  flip?: boolean;
+  /** Outer clipping shape (`"square"` | `"rounded"` | `"circle"`). Defaults to `"square"`. */
+  shape?: PrimateShape;
+};
+
 export type PrimateCreateOptions = Partial<Omit<PrimateConfig, "bgColor">> & {
   /** Background hex color (preset token, any valid 6-digit hex with or without `#`, or `"transparent"`). */
   bgColor?: PrimateBgColor | "transparent" | (string & {});
+  /** Optional serialized `pangen:v1:...` ID used as base config (explicit traits override it). */
+  id?: string;
   /** Optional deterministic seed string; fills any omitted trait deterministically. */
   seed?: string;
+  /** Optional constraints applied when generating from `seed`. */
+  seedOptions?: SeedOptions;
   /** Optional explicit width/height attributes on the root <svg>. Defaults to scalable viewBox-only SVG. */
   size?: number;
-  /** Accessible <title> inside the SVG. */
+  /** Accessible <title> and aria-label inside the SVG. */
   title?: string;
   /** Horizontally mirrors the primate portrait. */
   flip?: boolean;
+  /** Outer clipping shape (`"square"` | `"rounded"` | `"circle"`). Defaults to `"square"`. */
+  shape?: PrimateShape;
 };
 
 export type PrimateAvatarResult = {
@@ -172,7 +230,7 @@ export type PrimateSpeciesMeta = {
   id: PrimateSpeciesId;
   labelEn: string;
   labelPt: string;
-  group: "great-ape" | "old-world" | "new-world" | "prosimian";
+  group: PrimateGroup;
   natural: SpeciesColors;
 };
 
