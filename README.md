@@ -1,6 +1,6 @@
 # pangen
 
-Zero-dependency procedural SVG primate avatar generator featuring **20 distinct primate species** and **1.5B+ combinations** — crisp at 36px mobile badges and 4K displays alike.
+Zero-dependency procedural SVG primate avatar generator featuring **20 distinct primate species** and **100B+ combinations** — crisp at 36px mobile badges and 4K displays alike.
 
 **Interactive Playground:** [rayan6ms.github.io/pangen](https://rayan6ms.github.io/pangen/)
 
@@ -33,7 +33,7 @@ npm install pangen
 
 ## Trait System
 
-- **20 species** × **6 coat palettes** (`natural`, `golden`, `frost`, `midnight`, `jungle`, `berry`) × **10 eye expressions** × **10 mouths** × **14 headwear items** × **8 glasses** × **8 accessories** × **18 curated backgrounds** (12 light pastels + 6 dark/rich tones, plus any 6-digit hex or `"transparent"`) × **8 background styles** (`"spotlight" | "solid" | "canopy" | "sunburst" | "rings" | "dots" | "stripes" | "none"`)
+- **20 species** × **6 coat palettes** (`natural`, `golden`, `frost`, `midnight`, `jungle`, `berry`) × **14 eye expressions** × **14 mouths** × **14 headwear items** × **8 glasses** × **8 accessories** × **7 torso outfits** × **6 earring styles** *(species-aware)* × **7 face details** × **18 curated backgrounds** × **8 background styles**
 - Render modifiers: `shape` (`"square" | "rounded" | "circle"`), `border`, `accentColor`, `colors` overrides, `animate`, `flip`, `size`, and accessible `title` (`role="img"`, `aria-label`, and `<title>`).
 
 ## Usage
@@ -159,11 +159,14 @@ npx pangen --list headwear
 | `seedOptions` | `SeedOptions` | — | Constraints for `seed`: `species`, `excludeSpecies`, `groups`, `palettes`, `naturalWeight`, `headwearChance`, `glassesChance`, `accessoryChance`, `bgColors`, `bgTone`, `bgStyleChance` |
 | `species` | `PrimateSpeciesId` | `"gorilla"` | One of 20 primate species |
 | `palette` | `PrimatePaletteId` | `"natural"` | Coat color theme |
-| `eyes` | `PrimateEyeId` | `"bright"` | Eye expression |
-| `mouth` | `PrimateMouthId` | `"smirk"` | Mouth expression |
+| `eyes` | `PrimateEyeId` | `"bright"` | One of 14 eye expressions (including `heart`, `dizzy`, `side-eye`, `tears`) |
+| `mouth` | `PrimateMouthId` | `"smirk"` | One of 14 mouth expressions (including `bubblegum`, `cat-smile`, `banana-bite`, `yawn`) |
 | `headwear` | `PrimateHeadwearId` | `"none"` | One of 14 headwear options |
 | `glasses` | `PrimateGlassesId` | `"none"` | One of 8 eyewear options |
 | `accessory` | `PrimateAccessoryId` | `"none"` | One of 8 neck/cheek accessories |
+| `outfit` | `PrimateOutfitId` | `"none"` | Torso outfit (`hoodie`, `tuxedo`, `hawaiian`, `sweater`, `space-suit`, `jersey`) |
+| `earring` | `PrimateEarringId` | `"none"` | Earrings (`gold-hoop`, `double-hoop`, `star-drop`, `pearl`, `lightning`); auto-omitted on maned/tufted species & under headphones |
+| `faceDetail` | `PrimateFaceDetailId` | `"none"` | Cheek/face markings (`blush`, `freckles`, `scar`, `star-sticker`, `sweat-drop`, `war-paint`) |
 | `bgColor` | `PrimateBgColor \| "transparent" \| string` | `"dbeafe"` | Preset hex, any 6-digit hex (with or without `#`), or `"transparent"` |
 | `bgStyle` | `PrimateBackgroundStyle` | `"spotlight"` | `"spotlight" \| "solid" \| "canopy" \| "sunburst" \| "rings" \| "dots" \| "stripes" \| "none"` |
 | `shape` | `"square" \| "rounded" \| "circle"` | `"square"` | Outer clipping shape (zero `<defs>` IDs) |

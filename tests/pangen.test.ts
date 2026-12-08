@@ -14,10 +14,13 @@ import {
   PRIMATE_BG_COLORS,
   PRIMATE_BG_OPTIONS,
   PRIMATE_BG_STYLES,
+  PRIMATE_EARRING_IDS,
   PRIMATE_EYE_IDS,
+  PRIMATE_FACE_DETAIL_IDS,
   PRIMATE_GLASSES_IDS,
   PRIMATE_HEADWEAR_IDS,
   PRIMATE_MOUTH_IDS,
+  PRIMATE_OUTFIT_IDS,
   PRIMATE_PALETTE_IDS,
   PRIMATE_PRESETS,
   PRIMATE_SHAPES,
@@ -28,6 +31,7 @@ import {
   resolvePrimateConfig,
   resolveSpeciesColors,
   serializePrimateConfig,
+  speciesSupportsEarrings,
   svgToBase64DataUri,
   svgToDataUri,
   svgToPngBlob,
@@ -97,6 +101,21 @@ describe("pangen", () => {
     }
     for (const bgStyle of PRIMATE_BG_STYLES) {
       assertBalancedSvgXml(createPrimateAvatar({ species: "gibbon", bgStyle }).svg);
+    }
+    for (const outfit of PRIMATE_OUTFIT_IDS) {
+      assertBalancedSvgXml(createPrimateAvatar({ species: "gorilla", outfit }).svg);
+      assertBalancedSvgXml(createPrimateAvatar({ species: "chimpanzee", outfit }).svg);
+    }
+    for (const earring of PRIMATE_EARRING_IDS) {
+      assertBalancedSvgXml(createPrimateAvatar({ species: "chimpanzee", earring }).svg);
+      assertBalancedSvgXml(createPrimateAvatar({ species: "lemur", earring }).svg);
+      assertBalancedSvgXml(createPrimateAvatar({ species: "tarsier", earring }).svg);
+    }
+    for (const faceDetail of PRIMATE_FACE_DETAIL_IDS) {
+      assertBalancedSvgXml(createPrimateAvatar({ species: "capuchin", faceDetail }).svg);
+      assertBalancedSvgXml(
+        createPrimateAvatar({ species: "gorilla", palette: "midnight", faceDetail }).svg,
+      );
     }
   });
 
@@ -314,6 +333,10 @@ describe("pangen", () => {
     expect(schema.headwear).toEqual([...PRIMATE_HEADWEAR_IDS]);
     expect(schema.glasses).toEqual([...PRIMATE_GLASSES_IDS]);
     expect(schema.accessories).toEqual([...PRIMATE_ACCESSORY_IDS]);
+    expect(schema.outfits).toEqual([...PRIMATE_OUTFIT_IDS]);
+    expect(schema.earrings).toEqual([...PRIMATE_EARRING_IDS]);
+    expect(schema.faceDetails).toEqual([...PRIMATE_FACE_DETAIL_IDS]);
+    expect(schema.earringCompatibleSpecies.length).toBe(17);
     expect(schema.bgColors).toEqual([...PRIMATE_BG_COLORS]);
     expect(schema.bgStyles).toEqual([...PRIMATE_BG_STYLES]);
     expect(schema.shapes).toEqual([...PRIMATE_SHAPES]);
@@ -552,6 +575,64 @@ describe("pangen", () => {
       for (const headwear of ["beanie", "wizard", "party-hat", "cap", "beret"] as const) {
         assertBalancedSvgXml(createPrimateAvatar({ species, headwear, shape: "circle" }).svg);
       }
+    }
+  });
+
+  test("supports outfits, species-aware earrings, face details, and optional v1 ID round-trip", () => {
+    // 17 ear-visible species support earrings; 3 maned/tufted species do not
+    expect(speciesSupportsEarrings("chimpanzee")).toBe(true);
+    expect(speciesSupportsEarrings("lemur")).toBe(true);
+    expect(speciesSupportsEarrings("tarsier")).toBe(true);
+    expect(speciesSupportsEarrings("orangutan")).toBe(false);
+    expect(speciesSupportsEarrings("golden-tamarin")).toBe(false);
+    expect(speciesSupportsEarrings("marmoset")).toBe(false);
+
+    // Unsupported species automatically drop earring from config, ID, and SVG
+    const orangutan = createPrimateAvatar({ species: "orangutan", earring: "gold-hoop" });
+    expect(orangutan.config.earring).toBeUndefined();
+    expect(orangutan.id).not.toContain(":er=");
+
+    // Headphones suppress earring rendering cleanly without mutating config
+    const chimpPlain = createPrimateAvatar({ species: "chimpanzee", headwear: "headphones" });
+    const chimpHeadphonesEarring = createPrimateAvatar({
+      species: "chimpanzee",
+      headwear: "headphones",
+      earring: "gold-hoop",
+    });
+    expect(chimpHeadphonesEarring.svg).toBe(chimpPlain.svg);
+
+    // Full optional-field round-trip in pangen:v1:
+    const full = createPrimateAvatar({
+      species: "bonobo",
+      eyes: "heart",
+      mouth: "bubblegum",
+      outfit: "hoodie",
+      earring: "star-drop",
+      faceDetail: "war-paint",
+      bgStyle: "rings",
+    });
+    expect(full.id).toContain(":bs=rings:of=hoodie:er=star-drop:fd=war-paint");
+    expect(parsePrimateConfig(full.id)).toEqual(full.config);
+    assertBalancedSvgXml(full.svg);
+
+    // SeedOptions respects speciesSupportsEarrings & headphones
+    for (let i = 0; i < 25; i += 1) {
+      const noEars = configFromSeed(`maned-${i}`, {
+        species: ["orangutan", "golden-tamarin", "marmoset"],
+        earringChance: 1,
+        outfitChance: 1,
+        faceDetailChance: 1,
+      });
+      expect(noEars.earring).toBeUndefined();
+      expect(noEars.outfit).toBeDefined();
+      expect(noEars.faceDetail).toBeDefined();
+
+      const withEars = configFromSeed(`eared-${i}`, {
+        species: ["chimpanzee"],
+        headwearChance: 0,
+        earringChance: 1,
+      });
+      expect(withEars.earring).toBeDefined();
     }
   });
 

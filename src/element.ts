@@ -11,6 +11,9 @@ const OBSERVED_ATTRIBUTES = [
   "headwear",
   "glasses",
   "accessory",
+  "outfit",
+  "earring",
+  "face-detail",
   "bg-color",
   "bg-style",
   "shape",
@@ -85,6 +88,9 @@ export class PangenAvatarElement extends BaseElement {
     const headwear = attr("headwear");
     const glasses = attr("glasses");
     const accessory = attr("accessory");
+    const outfit = attr("outfit");
+    const earring = attr("earring");
+    const faceDetail = attr("face-detail");
     const bgColor = attr("bg-color");
     const bgStyle = attr("bg-style");
     const shape = attr("shape");
@@ -103,6 +109,9 @@ export class PangenAvatarElement extends BaseElement {
     if (headwear) opts.headwear = headwear as PrimateCreateOptions["headwear"];
     if (glasses) opts.glasses = glasses as PrimateCreateOptions["glasses"];
     if (accessory) opts.accessory = accessory as PrimateCreateOptions["accessory"];
+    if (outfit) opts.outfit = outfit as PrimateCreateOptions["outfit"];
+    if (earring) opts.earring = earring as PrimateCreateOptions["earring"];
+    if (faceDetail) opts.faceDetail = faceDetail as PrimateCreateOptions["faceDetail"];
     if (bgColor) opts.bgColor = bgColor;
     if (bgStyle) opts.bgStyle = bgStyle as PrimateCreateOptions["bgStyle"];
     if (shape) opts.shape = shape as PrimateCreateOptions["shape"];

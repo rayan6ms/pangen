@@ -64,6 +64,12 @@ const schema = {
   headwear: [...pkg.PRIMATE_HEADWEAR_IDS],
   glasses: [...pkg.PRIMATE_GLASSES_IDS],
   accessories: [...pkg.PRIMATE_ACCESSORY_IDS],
+  outfits: [...pkg.PRIMATE_OUTFIT_IDS],
+  earrings: [...pkg.PRIMATE_EARRING_IDS],
+  faceDetails: [...pkg.PRIMATE_FACE_DETAIL_IDS],
+  earringCompatibleSpecies: pkg.PRIMATE_SPECIES_LIST.filter((s) => s.supportsEarrings).map(
+    (s) => s.id,
+  ),
   bgColors: [...pkg.PRIMATE_BG_COLORS],
   bgStyles: [...pkg.PRIMATE_BG_STYLES],
   shapes: [...pkg.PRIMATE_SHAPES],

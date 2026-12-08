@@ -45,6 +45,10 @@ export const PRIMATE_EYE_IDS = [
   "sleepy",
   "wide",
   "sparkle",
+  "heart",
+  "dizzy",
+  "side-eye",
+  "tears",
 ] as const;
 
 export type PrimateEyeId = (typeof PRIMATE_EYE_IDS)[number];
@@ -60,6 +64,10 @@ export const PRIMATE_MOUTH_IDS = [
   "calm",
   "fang",
   "kiss",
+  "bubblegum",
+  "cat-smile",
+  "banana-bite",
+  "yawn",
 ] as const;
 
 export type PrimateMouthId = (typeof PRIMATE_MOUTH_IDS)[number];
@@ -108,6 +116,41 @@ export const PRIMATE_ACCESSORY_IDS = [
 ] as const;
 
 export type PrimateAccessoryId = (typeof PRIMATE_ACCESSORY_IDS)[number];
+
+export const PRIMATE_OUTFIT_IDS = [
+  "none",
+  "hoodie",
+  "tuxedo",
+  "hawaiian",
+  "sweater",
+  "space-suit",
+  "jersey",
+] as const;
+
+export type PrimateOutfitId = (typeof PRIMATE_OUTFIT_IDS)[number];
+
+export const PRIMATE_EARRING_IDS = [
+  "none",
+  "gold-hoop",
+  "double-hoop",
+  "star-drop",
+  "pearl",
+  "lightning",
+] as const;
+
+export type PrimateEarringId = (typeof PRIMATE_EARRING_IDS)[number];
+
+export const PRIMATE_FACE_DETAIL_IDS = [
+  "none",
+  "blush",
+  "freckles",
+  "scar",
+  "star-sticker",
+  "sweat-drop",
+  "war-paint",
+] as const;
+
+export type PrimateFaceDetailId = (typeof PRIMATE_FACE_DETAIL_IDS)[number];
 
 export const PRIMATE_BG_COLORS = [
   // Light pastel tones
@@ -179,6 +222,12 @@ export type SeedOptions = {
   glassesChance?: number;
   /** Probability in [0, 1] of adding an accessory (default `0.35`). Set `0` to disable. */
   accessoryChance?: number;
+  /** Probability in [0, 1] of adding a torso outfit (default `0`). */
+  outfitChance?: number;
+  /** Probability in [0, 1] of adding earrings on ear-compatible species without headphones (default `0`). */
+  earringChance?: number;
+  /** Probability in [0, 1] of adding a cheek/face detail (default `0`). */
+  faceDetailChance?: number;
   /** Explicit pool of 6-digit hex background colors. */
   bgColors?: readonly string[];
   /** Filter built-in backgrounds by tone when `bgColors` is omitted (default `"all"`). */
@@ -197,6 +246,9 @@ export type PrimateConfig = {
   accessory: PrimateAccessoryId;
   bgColor: PrimateBgColor | (string & {});
   bgStyle?: PrimateBackgroundStyle;
+  outfit?: PrimateOutfitId;
+  earring?: PrimateEarringId;
+  faceDetail?: PrimateFaceDetailId;
 };
 
 export type PrimateRenderOptions = {
@@ -214,7 +266,7 @@ export type PrimateRenderOptions = {
   shape?: PrimateShape;
   /** Optional outer ring/border matching `shape` (hex color or `{ color, width }`). */
   border?: PrimateBorderOption;
-  /** Optional 6-digit hex color to tint themeable headwear and accessories. */
+  /** Optional 6-digit hex color to tint themeable headwear, glasses, outfits, face details, and accessories. */
   accentColor?: string;
   /** Optional per-token hex color overrides merged onto the resolved species palette. */
   colors?: Partial<SpeciesColors>;
@@ -241,7 +293,7 @@ export type PrimateCreateOptions = Partial<Omit<PrimateConfig, "bgColor">> & {
   shape?: PrimateShape;
   /** Optional outer ring/border matching `shape` (hex color or `{ color, width }`). */
   border?: PrimateBorderOption;
-  /** Optional 6-digit hex color to tint themeable headwear and accessories. */
+  /** Optional 6-digit hex color to tint themeable headwear, glasses, outfits, face details, and accessories. */
   accentColor?: string;
   /** Optional per-token hex color overrides merged onto the resolved species palette. */
   colors?: Partial<SpeciesColors>;
@@ -282,6 +334,8 @@ export type PrimateSpeciesMeta = {
   labelEn: string;
   labelPt: string;
   group: PrimateGroup;
+  /** Whether this species has visible ears compatible with earrings (`false` for maned/flanged/tufted species). */
+  supportsEarrings: boolean;
   natural: SpeciesColors;
 };
 

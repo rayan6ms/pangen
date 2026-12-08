@@ -6,6 +6,7 @@ export const PRIMATE_SPECIES_LIST: readonly PrimateSpeciesMeta[] = [
     labelEn: "Gorilla",
     labelPt: "Gorila",
     group: "great-ape",
+    supportsEarrings: true,
     natural: {
       fur: "#2f333b",
       furDark: "#1c1f25",
@@ -24,6 +25,7 @@ export const PRIMATE_SPECIES_LIST: readonly PrimateSpeciesMeta[] = [
     labelEn: "Orangutan",
     labelPt: "Orangotango",
     group: "great-ape",
+    supportsEarrings: false,
     natural: {
       fur: "#c24d1f",
       furDark: "#8f3312",
@@ -42,6 +44,7 @@ export const PRIMATE_SPECIES_LIST: readonly PrimateSpeciesMeta[] = [
     labelEn: "Chimpanzee",
     labelPt: "Chimpanzé",
     group: "great-ape",
+    supportsEarrings: true,
     natural: {
       fur: "#332a27",
       furDark: "#1f1917",
@@ -60,6 +63,7 @@ export const PRIMATE_SPECIES_LIST: readonly PrimateSpeciesMeta[] = [
     labelEn: "Bonobo",
     labelPt: "Bonobo",
     group: "great-ape",
+    supportsEarrings: true,
     natural: {
       fur: "#252229",
       furDark: "#16131a",
@@ -78,6 +82,7 @@ export const PRIMATE_SPECIES_LIST: readonly PrimateSpeciesMeta[] = [
     labelEn: "Mandrill",
     labelPt: "Mandril",
     group: "old-world",
+    supportsEarrings: true,
     natural: {
       fur: "#4a4b38",
       furDark: "#2d2e22",
@@ -96,6 +101,7 @@ export const PRIMATE_SPECIES_LIST: readonly PrimateSpeciesMeta[] = [
     labelEn: "Proboscis",
     labelPt: "Macaco-Narigudo",
     group: "old-world",
+    supportsEarrings: true,
     natural: {
       fur: "#b85c2e",
       furDark: "#823c1b",
@@ -114,6 +120,7 @@ export const PRIMATE_SPECIES_LIST: readonly PrimateSpeciesMeta[] = [
     labelEn: "Snow Macaque",
     labelPt: "Macaco-Japonês",
     group: "old-world",
+    supportsEarrings: true,
     natural: {
       fur: "#d6cec2",
       furDark: "#a69c8e",
@@ -132,6 +139,7 @@ export const PRIMATE_SPECIES_LIST: readonly PrimateSpeciesMeta[] = [
     labelEn: "Baboon",
     labelPt: "Babuíno",
     group: "old-world",
+    supportsEarrings: true,
     natural: {
       fur: "#9c8b70",
       furDark: "#6e5f49",
@@ -150,6 +158,7 @@ export const PRIMATE_SPECIES_LIST: readonly PrimateSpeciesMeta[] = [
     labelEn: "Gibbon",
     labelPt: "Gibão",
     group: "great-ape",
+    supportsEarrings: true,
     natural: {
       fur: "#2e2b29",
       furDark: "#1a1817",
@@ -168,6 +177,7 @@ export const PRIMATE_SPECIES_LIST: readonly PrimateSpeciesMeta[] = [
     labelEn: "Colobus",
     labelPt: "Colobo",
     group: "old-world",
+    supportsEarrings: true,
     natural: {
       fur: "#23252a",
       furDark: "#131418",
@@ -186,6 +196,7 @@ export const PRIMATE_SPECIES_LIST: readonly PrimateSpeciesMeta[] = [
     labelEn: "Golden Tamarin",
     labelPt: "Mico-Leão-Dourado",
     group: "new-world",
+    supportsEarrings: false,
     natural: {
       fur: "#f59e0b",
       furDark: "#b45309",
@@ -204,6 +215,7 @@ export const PRIMATE_SPECIES_LIST: readonly PrimateSpeciesMeta[] = [
     labelEn: "Emperor Tamarin",
     labelPt: "Sagui-Imperador",
     group: "new-world",
+    supportsEarrings: true,
     natural: {
       fur: "#574b45",
       furDark: "#362e2a",
@@ -222,6 +234,7 @@ export const PRIMATE_SPECIES_LIST: readonly PrimateSpeciesMeta[] = [
     labelEn: "Capuchin",
     labelPt: "Macaco-Prego",
     group: "new-world",
+    supportsEarrings: true,
     natural: {
       fur: "#5c3b28",
       furDark: "#3b2316",
@@ -240,6 +253,7 @@ export const PRIMATE_SPECIES_LIST: readonly PrimateSpeciesMeta[] = [
     labelEn: "Marmoset",
     labelPt: "Sagui",
     group: "new-world",
+    supportsEarrings: false,
     natural: {
       fur: "#7a6d62",
       furDark: "#4f463e",
@@ -258,6 +272,7 @@ export const PRIMATE_SPECIES_LIST: readonly PrimateSpeciesMeta[] = [
     labelEn: "Howler",
     labelPt: "Bugio",
     group: "new-world",
+    supportsEarrings: true,
     natural: {
       fur: "#9a3412",
       furDark: "#69200a",
@@ -276,6 +291,7 @@ export const PRIMATE_SPECIES_LIST: readonly PrimateSpeciesMeta[] = [
     labelEn: "Bald Uakari",
     labelPt: "Uacari-Branco",
     group: "new-world",
+    supportsEarrings: true,
     natural: {
       fur: "#e14141",
       furDark: "#b32424",
@@ -294,6 +310,7 @@ export const PRIMATE_SPECIES_LIST: readonly PrimateSpeciesMeta[] = [
     labelEn: "Squirrel Monkey",
     labelPt: "Macaco-de-Cheiro",
     group: "new-world",
+    supportsEarrings: true,
     natural: {
       fur: "#8b7d3b",
       furDark: "#5e5425",
@@ -312,6 +329,7 @@ export const PRIMATE_SPECIES_LIST: readonly PrimateSpeciesMeta[] = [
     labelEn: "Spider Monkey",
     labelPt: "Macaco-Aranha",
     group: "new-world",
+    supportsEarrings: true,
     natural: {
       fur: "#2e2724",
       furDark: "#1a1513",
@@ -330,6 +348,7 @@ export const PRIMATE_SPECIES_LIST: readonly PrimateSpeciesMeta[] = [
     labelEn: "Ring-Tailed Lemur",
     labelPt: "Lêmure",
     group: "prosimian",
+    supportsEarrings: true,
     natural: {
       fur: "#8c939e",
       furDark: "#5c626d",
@@ -348,6 +367,7 @@ export const PRIMATE_SPECIES_LIST: readonly PrimateSpeciesMeta[] = [
     labelEn: "Tarsier",
     labelPt: "Társio",
     group: "prosimian",
+    supportsEarrings: true,
     natural: {
       fur: "#967b63",
       furDark: "#695340",
@@ -368,3 +388,8 @@ export const PRIMATE_SPECIES_MAP: Record<PrimateSpeciesId, PrimateSpeciesMeta> =
     PrimateSpeciesId,
     PrimateSpeciesMeta
   >;
+
+/** Returns `true` when the species has visible ears compatible with earrings. */
+export function speciesSupportsEarrings(species: PrimateSpeciesId): boolean {
+  return PRIMATE_SPECIES_MAP[species]?.supportsEarrings ?? false;
+}

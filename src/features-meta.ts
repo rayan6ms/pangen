@@ -1,9 +1,12 @@
 import type {
   PrimateAccessoryId,
+  PrimateEarringId,
   PrimateEyeId,
+  PrimateFaceDetailId,
   PrimateGlassesId,
   PrimateHeadwearId,
   PrimateMouthId,
+  PrimateOutfitId,
 } from "./types.js";
 
 export type FeatureMeta<T extends string> = {
@@ -23,6 +26,10 @@ export const PRIMATE_EYE_OPTIONS: readonly FeatureMeta<PrimateEyeId>[] = [
   { id: "sleepy", labelEn: "Sleepy", labelPt: "Sonolento" },
   { id: "wide", labelEn: "Wide-Eyed", labelPt: "Arregalado" },
   { id: "sparkle", labelEn: "Sparkle", labelPt: "Brilhante" },
+  { id: "heart", labelEn: "Heart Eyes", labelPt: "Apaixonado" },
+  { id: "dizzy", labelEn: "Dizzy", labelPt: "Tonto" },
+  { id: "side-eye", labelEn: "Side-Eye", labelPt: "De Olho" },
+  { id: "tears", labelEn: "Joy Tears", labelPt: "Rindo Muito" },
 ];
 
 export const PRIMATE_MOUTH_OPTIONS: readonly FeatureMeta<PrimateMouthId>[] = [
@@ -36,6 +43,10 @@ export const PRIMATE_MOUTH_OPTIONS: readonly FeatureMeta<PrimateMouthId>[] = [
   { id: "calm", labelEn: "Calm", labelPt: "Zen" },
   { id: "fang", labelEn: "Fangs", labelPt: "Presinhas" },
   { id: "kiss", labelEn: "Playful", labelPt: "Beijinho" },
+  { id: "bubblegum", labelEn: "Bubblegum", labelPt: "Chiclete" },
+  { id: "cat-smile", labelEn: "Playful :3", labelPt: "Gatinho" },
+  { id: "banana-bite", labelEn: "Banana Bite", labelPt: "Mordendo Banana" },
+  { id: "yawn", labelEn: "Big Yawn", labelPt: "Bocejo" },
 ];
 
 export const PRIMATE_HEADWEAR_OPTIONS: readonly FeatureMeta<PrimateHeadwearId>[] = [
@@ -75,4 +86,33 @@ export const PRIMATE_ACCESSORY_OPTIONS: readonly FeatureMeta<PrimateAccessoryId>
   { id: "bandaid", labelEn: "Cheek Patch", labelPt: "Curativo" },
   { id: "gold-chain", labelEn: "Gold Chain", labelPt: "Corrente" },
   { id: "lei", labelEn: "Tropical Lei", labelPt: "Colar Floral" },
+];
+
+export const PRIMATE_OUTFIT_OPTIONS: readonly FeatureMeta<PrimateOutfitId>[] = [
+  { id: "none", labelEn: "None", labelPt: "Nenhum" },
+  { id: "hoodie", labelEn: "Hoodie", labelPt: "Moletom" },
+  { id: "tuxedo", labelEn: "Tuxedo", labelPt: "Smoking" },
+  { id: "hawaiian", labelEn: "Tropical Shirt", labelPt: "Camisa Tropical" },
+  { id: "sweater", labelEn: "Knit Sweater", labelPt: "Suéter" },
+  { id: "space-suit", labelEn: "Space Suit", labelPt: "Traje Espacial" },
+  { id: "jersey", labelEn: "Team Jersey", labelPt: "Camisa Esportiva" },
+];
+
+export const PRIMATE_EARRING_OPTIONS: readonly FeatureMeta<PrimateEarringId>[] = [
+  { id: "none", labelEn: "None", labelPt: "Nenhum" },
+  { id: "gold-hoop", labelEn: "Gold Hoop", labelPt: "Argola Dourada" },
+  { id: "double-hoop", labelEn: "Double Hoops", labelPt: "Argolas Duplas" },
+  { id: "star-drop", labelEn: "Star Drop", labelPt: "Estrela" },
+  { id: "pearl", labelEn: "Pearl Stud", labelPt: "Pérola" },
+  { id: "lightning", labelEn: "Lightning Bolt", labelPt: "Raio" },
+];
+
+export const PRIMATE_FACE_DETAIL_OPTIONS: readonly FeatureMeta<PrimateFaceDetailId>[] = [
+  { id: "none", labelEn: "None", labelPt: "Nenhum" },
+  { id: "blush", labelEn: "Rosy Blush", labelPt: "Bochechas" },
+  { id: "freckles", labelEn: "Freckles", labelPt: "Sardas" },
+  { id: "scar", labelEn: "Hero Scar", labelPt: "Cicatriz" },
+  { id: "star-sticker", labelEn: "Star Sticker", labelPt: "Adesivo Estrela" },
+  { id: "sweat-drop", labelEn: "Sweat Drop", labelPt: "Gotinha" },
+  { id: "war-paint", labelEn: "Tribal Stripes", labelPt: "Pintura Facial" },
 ];

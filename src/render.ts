@@ -1,9 +1,12 @@
 import {
   renderAccessory,
+  renderEarrings,
   renderEyes,
+  renderFaceDetail,
   renderGlasses,
   renderHeadwear,
   renderMouth,
+  renderOutfit,
 } from "./features.js";
 import { isDarkColor, resolveSpeciesColors } from "./palettes.js";
 import { svgToPngBlob } from "./png.js";
@@ -12,11 +15,14 @@ import { configFromSeed } from "./seed.js";
 import {
   ACCESSORY_SET,
   BG_STYLE_SET,
+  EARRING_SET,
   EYE_SET,
+  FACE_DETAIL_SET,
   GLASSES_SET,
   HEADWEAR_SET,
   MOUTH_SET,
   normalizeHex6,
+  OUTFIT_SET,
   PALETTE_SET,
   parsePrimateConfig,
   serializePrimateConfig,
@@ -24,7 +30,7 @@ import {
   SPECIES_SET,
 } from "./serialize.js";
 import { buildSpeciesGeometry } from "./species.js";
-import { PRIMATE_SPECIES_MAP } from "./species-meta.js";
+import { PRIMATE_SPECIES_MAP, speciesSupportsEarrings } from "./species-meta.js";
 import type {
   PrimateAccessoryId,
   PrimateAvatarResult,
@@ -32,10 +38,13 @@ import type {
   PrimateBorderOption,
   PrimateConfig,
   PrimateCreateOptions,
+  PrimateEarringId,
   PrimateEyeId,
+  PrimateFaceDetailId,
   PrimateGlassesId,
   PrimateHeadwearId,
   PrimateMouthId,
+  PrimateOutfitId,
   PrimatePaletteId,
   PrimateRenderOptions,
   PrimateShape,
@@ -128,6 +137,22 @@ export function resolvePrimateConfig(options: PrimateCreateOptions = {}): Primat
         BG_STYLE_SET,
         base.bgStyle ?? "spotlight",
       );
+  const outfit = validOrFallback<PrimateOutfitId>(
+    options.outfit,
+    OUTFIT_SET,
+    base.outfit ?? "none",
+  );
+  const rawEarring = validOrFallback<PrimateEarringId>(
+    options.earring,
+    EARRING_SET,
+    base.earring ?? "none",
+  );
+  const earring = speciesSupportsEarrings(species) ? rawEarring : "none";
+  const faceDetail = validOrFallback<PrimateFaceDetailId>(
+    options.faceDetail,
+    FACE_DETAIL_SET,
+    base.faceDetail ?? "none",
+  );
 
   const resolved: PrimateConfig = {
     species,
@@ -141,6 +166,15 @@ export function resolvePrimateConfig(options: PrimateCreateOptions = {}): Primat
   };
   if (bgStyle !== "spotlight") {
     resolved.bgStyle = bgStyle;
+  }
+  if (outfit !== "none") {
+    resolved.outfit = outfit;
+  }
+  if (earring !== "none") {
+    resolved.earring = earring;
+  }
+  if (faceDetail !== "none") {
+    resolved.faceDetail = faceDetail;
   }
   return resolved;
 }
@@ -254,6 +288,8 @@ function renderResolvedSvg(safe: PrimateConfig, opts: PrimateRenderOptions = {})
     hatY,
     headRx = 58,
     earX = 72,
+    earLobe,
+    wideShoulders = false,
     eyeBack,
     eyeSurface = "face",
     mouthSurface = "face",
@@ -291,12 +327,26 @@ function renderResolvedSvg(safe: PrimateConfig, opts: PrimateRenderOptions = {})
   const isCheekAccessory = safe.accessory === "bandaid";
   const neckAccessory = isCheekAccessory ? "" : renderAccessory(safe.accessory, accentCss);
   const cheekAccessory = isCheekAccessory ? renderAccessory(safe.accessory, accentCss) : "";
+  const outfitMarkup = renderOutfit(safe.outfit, wideShoulders, accentCss);
+  const earringMarkup =
+    safe.headwear === "headphones" ? "" : renderEarrings(safe.earring, earLobe, accentCss);
+  const faceDetailMarkup = renderFaceDetail(
+    safe.faceDetail,
+    eyeY,
+    mouthY,
+    headRx,
+    darkEyes,
+    accentCss,
+  );
 
   const character =
     geom.back +
+    outfitMarkup +
     neckAccessory +
     geom.ears +
     geom.head +
+    earringMarkup +
+    faceDetailMarkup +
     (eyeBack ?? "") +
     renderEyes(safe.eyes, eyeY, eyeScale, darkEyes, eyeSurfaceHex, animate) +
     renderMouth(safe.mouth, mouthY, darkMouth) +

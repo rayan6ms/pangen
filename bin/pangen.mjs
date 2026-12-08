@@ -5,10 +5,13 @@ import {
   PRIMATE_ACCESSORY_IDS,
   PRIMATE_BG_COLORS,
   PRIMATE_BG_STYLES,
+  PRIMATE_EARRING_IDS,
   PRIMATE_EYE_IDS,
+  PRIMATE_FACE_DETAIL_IDS,
   PRIMATE_GLASSES_IDS,
   PRIMATE_HEADWEAR_IDS,
   PRIMATE_MOUTH_IDS,
+  PRIMATE_OUTFIT_IDS,
   PRIMATE_PALETTE_IDS,
   PRIMATE_PRESETS,
   PRIMATE_SHAPES,
@@ -30,6 +33,9 @@ Options:
   --headwear <id>        Headwear item
   --glasses <id>         Eyewear item
   --accessory <id>       Neck or cheek accessory
+  --outfit <id>          Torso outfit (hoodie, tuxedo, hawaiian, sweater, space-suit, jersey)
+  --earring <id>         Earrings (gold-hoop, double-hoop, star-drop, pearl, lightning)
+  --face-detail <id>     Face detail (blush, freckles, scar, star-sticker, sweat-drop, war-paint)
   --bg <hex|transparent> Background hex color (with or without #) or "transparent"
   --bg-style <style>     spotlight | solid | canopy | sunburst | rings | dots | stripes | none
   --shape <shape>        square | rounded | circle
@@ -68,6 +74,9 @@ const LISTS = {
   headwear: PRIMATE_HEADWEAR_IDS,
   glasses: PRIMATE_GLASSES_IDS,
   accessories: PRIMATE_ACCESSORY_IDS,
+  outfits: PRIMATE_OUTFIT_IDS,
+  earrings: PRIMATE_EARRING_IDS,
+  "face-details": PRIMATE_FACE_DETAIL_IDS,
   bg: PRIMATE_BG_COLORS,
   "bg-styles": PRIMATE_BG_STYLES,
   shapes: PRIMATE_SHAPES,
@@ -144,6 +153,15 @@ function main(argv) {
         break;
       case "--accessory":
         options.accessory = next();
+        break;
+      case "--outfit":
+        options.outfit = next();
+        break;
+      case "--earring":
+        options.earring = next();
+        break;
+      case "--face-detail":
+        options.faceDetail = next();
         break;
       case "--bg":
       case "--bg-color":

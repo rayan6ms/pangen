@@ -1,13 +1,16 @@
 import { PRIMATE_BG_OPTIONS } from "./palettes-meta.js";
 import { normalizeHex6, PALETTE_SET, SPECIES_SET } from "./serialize.js";
-import { PRIMATE_SPECIES_LIST } from "./species-meta.js";
+import { PRIMATE_SPECIES_LIST, speciesSupportsEarrings } from "./species-meta.js";
 import {
   PRIMATE_ACCESSORY_IDS,
   PRIMATE_BG_COLORS,
+  PRIMATE_EARRING_IDS,
   PRIMATE_EYE_IDS,
+  PRIMATE_FACE_DETAIL_IDS,
   PRIMATE_GLASSES_IDS,
   PRIMATE_HEADWEAR_IDS,
   PRIMATE_MOUTH_IDS,
+  PRIMATE_OUTFIT_IDS,
   PRIMATE_PALETTE_IDS,
   PRIMATE_SPECIES_IDS,
   type PrimateBackgroundStyle,
@@ -21,6 +24,9 @@ const NON_NATURAL_PALETTES = PRIMATE_PALETTE_IDS.slice(1);
 const NON_NONE_HEADWEAR = PRIMATE_HEADWEAR_IDS.slice(1);
 const NON_NONE_GLASSES = PRIMATE_GLASSES_IDS.slice(1);
 const NON_NONE_ACCESSORIES = PRIMATE_ACCESSORY_IDS.slice(1);
+const NON_NONE_OUTFITS = PRIMATE_OUTFIT_IDS.slice(1);
+const NON_NONE_EARRINGS = PRIMATE_EARRING_IDS.slice(1);
+const NON_NONE_FACE_DETAILS = PRIMATE_FACE_DETAIL_IDS.slice(1);
 const ALT_BG_STYLES: readonly PrimateBackgroundStyle[] = [
   "solid",
   "canopy",
@@ -134,6 +140,9 @@ export function configFromSeed(seed: string, options?: SeedOptions): PrimateConf
   const headwearChance = clamp01(options?.headwearChance, 0.45);
   const glassesChance = clamp01(options?.glassesChance, 0.28);
   const accessoryChance = clamp01(options?.accessoryChance, 0.35);
+  const outfitChance = clamp01(options?.outfitChance, 0);
+  const earringChance = clamp01(options?.earringChance, 0);
+  const faceDetailChance = clamp01(options?.faceDetailChance, 0);
   const bgStyleChance = clamp01(options?.bgStyleChance, 0);
 
   const species = pick(speciesPool, rng);
@@ -170,6 +179,20 @@ export function configFromSeed(seed: string, options?: SeedOptions): PrimateConf
 
   if (bgStyleChance > 0 && rng() < bgStyleChance) {
     config.bgStyle = pick(ALT_BG_STYLES, rng);
+  }
+  if (outfitChance > 0 && rng() < outfitChance) {
+    config.outfit = pick(NON_NONE_OUTFITS, rng);
+  }
+  if (
+    earringChance > 0 &&
+    speciesSupportsEarrings(species) &&
+    headwear !== "headphones" &&
+    rng() < earringChance
+  ) {
+    config.earring = pick(NON_NONE_EARRINGS, rng);
+  }
+  if (faceDetailChance > 0 && rng() < faceDetailChance) {
+    config.faceDetail = pick(NON_NONE_FACE_DETAILS, rng);
   }
 
   return config;

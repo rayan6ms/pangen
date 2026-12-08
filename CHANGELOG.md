@@ -2,6 +2,16 @@
 
 All notable changes to `pangen` are documented in this file.
 
+## [0.5.0] - 2026-12-08
+
+### Added
+- **Torso Outfits (`outfit`, serialized as optional `:of=`)**: `hoodie`, `tuxedo`, `hawaiian`, `sweater`, `space-suit`, and `jersey` — automatically adapting to Gorilla's broad shoulders and themeable via `accentColor`.
+- **Species-Aware Earrings (`earring`, serialized as optional `:er=`)**: `gold-hoop`, `double-hoop`, `star-drop`, `pearl`, and `lightning` — positioned via per-species `earLobe` anchors across 17 ear-visible species, automatically omitted on earless maned/tufted species (`orangutan`, `golden-tamarin`, `marmoset`) and when wearing `headphones`. Exposes `speciesSupportsEarrings(species)` and `supportsEarrings` on `PrimateSpeciesMeta` + `schema.json`.
+- **Face & Cheek Details (`faceDetail`, serialized as optional `:fd=`)**: `blush`, `freckles`, `scar`, `star-sticker`, `sweat-drop`, and `war-paint` — dark-face aware and `accentColor`-themeable.
+- **8 new expressive Eyes & Mouths**: eyes (`heart`, `dizzy`, `side-eye`, `tears`) and mouths (`bubblegum`, `cat-smile`, `banana-bite`, `yawn`).
+- **Optional `SeedOptions` probabilities**: `outfitChance`, `earringChance` (auto-respects `speciesSupportsEarrings` and `headphones`), and `faceDetailChance`.
+- **Full CLI, Web Component (`<pangen-avatar>`), and Playground support** for `outfit`, `earring` (auto-disabled when incompatible), and `faceDetail`.
+
 ## [0.4.0] - 2026-12-08
 
 ### Added

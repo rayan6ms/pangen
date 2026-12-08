@@ -277,6 +277,18 @@
             <select id="accessorySel"></select>
           </label>
           <label>
+            Outfit
+            <select id="outfitSel"></select>
+          </label>
+          <label>
+            <span id="earringLabel">Earrings</span>
+            <select id="earringSel"></select>
+          </label>
+          <label>
+            Face Detail
+            <select id="faceDetailSel"></select>
+          </label>
+          <label>
             Background
             <select id="bgSel"></select>
           </label>
@@ -341,14 +353,18 @@
         parsePrimateConfig,
         PRIMATE_ACCESSORY_OPTIONS,
         PRIMATE_BG_OPTIONS,
+        PRIMATE_EARRING_OPTIONS,
         PRIMATE_EYE_OPTIONS,
+        PRIMATE_FACE_DETAIL_OPTIONS,
         PRIMATE_GLASSES_OPTIONS,
         PRIMATE_HEADWEAR_OPTIONS,
         PRIMATE_MOUTH_OPTIONS,
+        PRIMATE_OUTFIT_OPTIONS,
         PRIMATE_PALETTE_OPTIONS,
         PRIMATE_PRESETS,
         PRIMATE_SHAPES,
         PRIMATE_SPECIES_LIST,
+        speciesSupportsEarrings,
         svgToPngBlob,
       } from "../dist/index.js";
 
@@ -381,6 +397,10 @@
       const headwearSel = document.getElementById("headwearSel");
       const glassesSel = document.getElementById("glassesSel");
       const accessorySel = document.getElementById("accessorySel");
+      const outfitSel = document.getElementById("outfitSel");
+      const earringSel = document.getElementById("earringSel");
+      const earringLabel = document.getElementById("earringLabel");
+      const faceDetailSel = document.getElementById("faceDetailSel");
       const bgSel = document.getElementById("bgSel");
       const bgStyleSel = document.getElementById("bgStyleSel");
       const shapeSel = document.getElementById("shapeSel");
@@ -403,6 +423,9 @@
       fillSelect(headwearSel, PRIMATE_HEADWEAR_OPTIONS, (x) => x.labelEn);
       fillSelect(glassesSel, PRIMATE_GLASSES_OPTIONS, (x) => x.labelEn);
       fillSelect(accessorySel, PRIMATE_ACCESSORY_OPTIONS, (x) => x.labelEn);
+      fillSelect(outfitSel, PRIMATE_OUTFIT_OPTIONS, (x) => x.labelEn);
+      fillSelect(earringSel, PRIMATE_EARRING_OPTIONS, (x) => x.labelEn);
+      fillSelect(faceDetailSel, PRIMATE_FACE_DETAIL_OPTIONS, (x) => x.labelEn);
 
       const lightGroup = document.createElement("optgroup");
       lightGroup.label = "Light Pastels";
@@ -462,6 +485,17 @@
         headwearSel.value = state.headwear;
         glassesSel.value = state.glasses;
         accessorySel.value = state.accessory;
+        outfitSel.value = state.outfit ?? "none";
+        faceDetailSel.value = state.faceDetail ?? "none";
+        const canWearEarrings =
+          speciesSupportsEarrings(state.species) && state.headwear !== "headphones";
+        earringSel.disabled = !canWearEarrings;
+        earringSel.value = canWearEarrings ? (state.earring ?? "none") : "none";
+        earringLabel.textContent = !speciesSupportsEarrings(state.species)
+          ? "Earrings (hidden by mane/tufts)"
+          : state.headwear === "headphones"
+            ? "Earrings (hidden by headphones)"
+            : "Earrings";
         if ([...bgSel.options].some((o) => o.value === state.bgColor)) {
           bgSel.value = state.bgColor;
         }
@@ -505,6 +539,9 @@
         [headwearSel, "headwear"],
         [glassesSel, "glasses"],
         [accessorySel, "accessory"],
+        [outfitSel, "outfit"],
+        [earringSel, "earring"],
+        [faceDetailSel, "faceDetail"],
         [bgSel, "bgColor"],
       ]) {
         el.addEventListener("change", () => {
