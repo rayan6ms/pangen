@@ -72,6 +72,15 @@ describe("pangen", () => {
     expect(presetSpecies.size).toBe(20);
   });
 
+  test("README gallery preserves the unfilled SVG canvas and current preset artwork", () => {
+    const preview = readFileSync(new URL("../assets/preview.svg", import.meta.url), "utf8");
+    expect(preview).toMatch(/^<svg[^>]* fill="none"/);
+    for (const preset of PRIMATE_PRESETS) {
+      const { svg } = createPrimateAvatar(preset.config);
+      expect(preview).toContain(svg.slice(svg.indexOf(">") + 1, svg.lastIndexOf("</svg>")));
+    }
+  });
+
   test("renders well-formed, comment-free, compact SVG for every species and trait", () => {
     for (const species of PRIMATE_SPECIES_IDS) {
       const avatar = createPrimateAvatar({ species });
@@ -562,6 +571,66 @@ describe("pangen", () => {
       "utf8",
     );
     expect(decoded).toBe(unicode.svg);
+  });
+
+  test("fits the portrait inside the ring without transforming the background or changing the ID", () => {
+    const base = createPrimateAvatar({
+      species: "golden-tamarin",
+      headwear: "party-hat",
+      bgStyle: "solid",
+    });
+    for (const shape of PRIMATE_SHAPES) {
+      for (const width of [1, 8.5, 24, 99]) {
+        const inset = Math.min(width, 24);
+        const framed = createPrimateAvatar({
+          id: base.id,
+          shape,
+          flip: true,
+          border: { color: "#ffffff", width },
+        });
+        expect(framed.id).toBe(base.id);
+        const transform = `translate(${inset} ${inset}) scale(${1 - inset / 128}) translate(256 0) scale(-1 1)`;
+        expect(framed.svg).toContain(`transform="${transform}"`);
+        expect(framed.svg.slice(0, framed.svg.indexOf(transform))).toContain('<rect width="256"');
+        expect(framed.svg.lastIndexOf('stroke="#ffffff"')).toBeGreaterThan(
+          framed.svg.lastIndexOf("</g>"),
+        );
+      }
+    }
+    expect(createPrimateAvatar({ id: base.id, border: "bad-color" }).svg).toBe(base.svg);
+  });
+
+  test("opaque sunglasses conceal eye edges without removing visible expressions", () => {
+    for (const glasses of ["pixel", "shades"] as const) {
+      const base = { species: "tarsier", glasses, animate: true } as const;
+      const wide = createPrimateAvatar({ ...base, eyes: "wide" });
+      const heart = createPrimateAvatar({ ...base, eyes: "heart" });
+      expect(wide.id).not.toBe(heart.id);
+      expect(wide.svg).toBe(heart.svg);
+      expect(wide.svg).not.toContain('class="pg-eyes"');
+      for (const eyes of ["tears", "fierce", "curious"] as const) {
+        expect(createPrimateAvatar({ ...base, eyes }).svg).not.toBe(wide.svg);
+      }
+    }
+  });
+
+  test("places cheek stickers above markings and opposite competing accessories", () => {
+    const options = {
+      species: "mandrill",
+      faceDetail: "star-sticker",
+      accentColor: "#ab12cd",
+    } as const;
+    const plain = createPrimateAvatar(options).svg;
+    const stickerX = (svg: string) =>
+      Number(svg.match(/<path d="M([\d.]+) [^"]+" fill="#ab12cd"/)?.[1]);
+    expect(plain.indexOf('fill="#ab12cd"')).toBeGreaterThan(plain.indexOf('cy="149"'));
+    expect(stickerX(plain)).toBeGreaterThan(128);
+    expect(stickerX(createPrimateAvatar({ ...options, accessory: "bandaid" }).svg)).toBeLessThan(
+      128,
+    );
+    expect(stickerX(createPrimateAvatar({ ...options, mouth: "banana-bite" }).svg)).toBeLessThan(
+      128,
+    );
   });
 
   test("keeps tall headwear (beanie, wizard, party-hat) safely inside viewBox and circle bounds", () => {

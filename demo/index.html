@@ -7,13 +7,20 @@
     <style>
       :root {
         color-scheme: dark;
+        --gold: #f5b82e;
+        accent-color: var(--gold);
+        caret-color: var(--gold);
+      }
+      ::selection {
+        background: var(--gold);
+        color: #101216;
       }
       * {
         box-sizing: border-box;
       }
       body {
         margin: 0;
-        padding: 28px;
+        padding: clamp(12px, 3vw, 32px);
         background: #0d0f14;
         color: #f4f3ee;
         font-family: system-ui, -apple-system, sans-serif;
@@ -26,57 +33,44 @@
       }
       h1 {
         margin: 0 0 6px;
-        font-size: 30px;
+        font-size: 36px;
+        line-height: 1.1;
+        letter-spacing: -0.035em;
+        font-weight: 800;
       }
       p.sub {
         margin: 0;
-        color: #9aa3b5;
+        color: #abb6ca;
+        line-height: 1.5;
+        text-wrap: pretty;
       }
       .studio {
         display: grid;
-        grid-template-columns: minmax(280px, 340px) 1fr;
-        gap: 24px;
+        grid-template-columns: clamp(274px, 29vw, 340px) minmax(0, 1fr);
+        gap: clamp(20px, 3vw, 40px);
         background: #151922;
         border: 1px solid #282e3d;
         border-radius: 20px;
-        padding: 22px;
-      }
-      @media (max-width: 780px) {
-        .studio {
-          grid-template-columns: 1fr;
-        }
+        padding: clamp(14px, 2.2vw, 26px);
       }
       .preview-col {
         display: flex;
         flex-direction: column;
         align-items: center;
+        align-self: center;
+        min-width: 0;
         gap: 12px;
       }
       .preview-avatar {
-        width: 220px;
-        height: 220px;
-        border-radius: 999px;
-        border: 2px solid #2f374a;
+        width: min(100%, 280px);
+        aspect-ratio: 1;
+        outline: 1px solid #384155;
         overflow: hidden;
         background:
-          linear-gradient(45deg, #1e2433 25%, transparent 25%),
-          linear-gradient(-45deg, #1e2433 25%, transparent 25%),
-          linear-gradient(45deg, transparent 75%, #1e2433 75%),
-          linear-gradient(-45deg, transparent 75%, #1e2433 75%);
-        background-size: 16px 16px;
-        background-position:
-          0 0,
-          0 8px,
-          8px -8px,
-          -8px 0;
-        background-color: #12161f;
-        transition: border-radius 140ms ease;
-      }
-      .preview-avatar.shape-square {
-        border-radius: 10px;
+          conic-gradient(#596174 25%, #495163 0 50%, #596174 0 75%, #495163 0) 0 0 / 16px 16px;
       }
       .preview-avatar.shape-rounded {
-        border-radius: 42px;
+        border-radius: 18.75%;
       }
       .preview-avatar.shape-circle {
         border-radius: 999px;
@@ -88,27 +82,32 @@
       }
       .id-row {
         width: 100%;
-        display: grid;
-        gap: 6px;
+        margin-top: 6px;
       }
       .id-input {
         width: 100%;
         font-family: ui-monospace, SFMono-Regular, monospace;
-        font-size: 11px;
-        background: #0d0f14;
-        border: 1px solid #282e3d;
-        border-radius: 10px;
+        font-size: 12px;
         padding: 8px 10px;
         color: #cbd5e1;
       }
       .id-input.invalid {
-        border-color: #ef4444;
+        border-color: #ff8080;
+        outline-color: #ff8080;
+        color: #ffbaba;
       }
       .actions {
-        display: flex;
-        flex-wrap: wrap;
+        display: grid;
+        width: 100%;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
         gap: 8px;
-        justify-content: center;
+      }
+      .actions button {
+        grid-column: span 2;
+        padding-inline: 4px;
+      }
+      .actions button:nth-last-child(-n + 2) {
+        grid-column: span 3;
       }
       button,
       select,
@@ -116,9 +115,35 @@
         font: inherit;
         color: #f4f3ee;
         background: #0d0f14;
-        border: 1px solid #2f374a;
+        min-width: 0;
+        min-height: 42px;
+        border: 1px solid #3d475d;
         border-radius: 10px;
-        padding: 8px 12px;
+        padding: 8px 10px;
+      }
+      input::placeholder {
+        color: #909bb1;
+      }
+      :focus-visible {
+        outline: 2px solid var(--gold);
+        outline-offset: 3px;
+      }
+      select:disabled {
+        background: #1b202c;
+        color: #a5afc3;
+        border-style: dashed;
+        opacity: 1;
+      }
+      @media (hover: hover) {
+        :is(button, input, select):enabled:hover {
+          border-color: var(--gold);
+        }
+        .actions button:hover {
+          background: #252c3b;
+        }
+        .actions button.primary:hover {
+          background: #ffca50;
+        }
       }
       button {
         cursor: pointer;
@@ -126,22 +151,30 @@
         font-size: 13px;
       }
       button.primary {
-        background: #f5b82e;
-        border-color: #f5b82e;
+        background: var(--gold);
+        border-color: var(--gold);
         color: #101216;
       }
       .controls {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
-        gap: 12px;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 14px;
         align-content: start;
+        align-items: end;
+      }
+      .species-field {
+        grid-column: span 2;
       }
       label {
         display: flex;
         flex-direction: column;
+        min-width: 0;
         gap: 5px;
-        font-size: 12px;
-        color: #9aa3b5;
+        font-size: 13px;
+        color: #b4bfd3;
+      }
+      .controls :is(select, input) {
+        font-size: 14px;
       }
       .inline-row {
         display: flex;
@@ -149,22 +182,35 @@
         gap: 8px;
       }
       .inline-row input[type="color"] {
-        width: 40px;
-        height: 36px;
-        padding: 2px;
+        width: 70px;
+        padding: 3px;
         cursor: pointer;
       }
-      .inline-row input[type="checkbox"] {
-        width: 18px;
-        height: 18px;
+      input[type="color"]::-webkit-color-swatch-wrapper {
         padding: 0;
+      }
+      input[type="color"]::-webkit-color-swatch {
+        border: 0;
+        border-radius: 6px;
+      }
+      input[type="color"]::-moz-color-swatch {
+        border: 0;
+        border-radius: 6px;
+      }
+      input[type="checkbox"] {
+        width: 18px;
+        min-height: 0;
+        height: 18px;
+        margin: 0;
+        padding: 0;
+        cursor: pointer;
       }
       .toggles {
         display: flex;
         flex-wrap: wrap;
         gap: 14px;
         align-items: center;
-        padding-top: 18px;
+        min-height: 42px;
       }
       .toggles label {
         flex-direction: row;
@@ -172,43 +218,105 @@
         gap: 6px;
         color: #f4f3ee;
         font-size: 13px;
+        cursor: pointer;
       }
       .grid {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(144px, 1fr));
+        grid-template-columns: repeat(5, minmax(0, 1fr));
         gap: 14px;
       }
       .card {
         background: #151922;
         border: 1px solid #282e3d;
         border-radius: 16px;
-        padding: 12px;
+        padding: 16px 8px;
+        align-content: start;
+        overflow-wrap: anywhere;
         text-align: center;
-        cursor: pointer;
-        transition:
-          border-color 120ms ease,
-          transform 120ms ease;
       }
-      .card:hover {
-        border-color: #f5b82e;
-        transform: translateY(-2px);
+      .card[aria-current="true"] {
+        background: #24242a;
+        border-color: var(--gold);
+        box-shadow: inset 0 0 0 1px var(--gold);
+      }
+      @media (prefers-reduced-motion: no-preference) and (hover: hover) {
+        .card {
+          transition: border-color 120ms ease, transform 120ms ease;
+        }
+        .card:hover {
+          transform: translateY(-2px);
+        }
       }
       .card img {
-        width: 96px;
-        height: 96px;
+        width: min(86%, 144px);
+        aspect-ratio: 1;
         border-radius: 999px;
         display: block;
-        margin: 0 auto 8px;
-        border: 2px solid #2f374a;
+        margin: 0 auto 12px;
       }
       .name {
         font-weight: 700;
-        font-size: 13px;
+        font-size: 14px;
       }
       .pt {
-        color: #94a3b8;
-        font-size: 11px;
+        color: #a3b0c5;
+        font-size: 12px;
+        font-weight: 400;
         margin-top: 2px;
+      }
+      @media (max-width: 960px) {
+        .controls {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .seed-field, .toggles {
+          grid-column: 1 / -1;
+        }
+        .grid {
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+      }
+      @media (min-width: 721px) and (max-width: 960px) and (min-height: 520px) {
+        .preview-col {
+          position: sticky;
+          top: 24px;
+          align-self: start;
+        }
+      }
+      @media (max-width: 720px) {
+        .studio {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .preview-col {
+          width: min(100%, 380px);
+          justify-self: center;
+        }
+        .preview-avatar {
+          width: min(60vw, 248px);
+        }
+        .grid {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+      }
+      @media (max-width: 500px) {
+        main {
+          gap: 20px;
+        }
+        p.sub {
+          font-size: 14px;
+        }
+        .controls, .grid {
+          gap: 10px;
+        }
+        .grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .actions button, label {
+          font-size: 12px;
+        }
+        .controls select {
+          padding-inline: 6px;
+          font-size: 13px;
+        }
       }
     </style>
   </head>
@@ -223,9 +331,7 @@
 
       <section class="studio">
         <div class="preview-col">
-          <div id="previewFrame" class="preview-avatar shape-circle">
-            <img id="previewImg" alt="Primate preview" />
-          </div>
+          <div id="previewFrame" class="preview-avatar shape-circle"></div>
           <div class="id-row">
             <input
               id="avatarId"
@@ -244,11 +350,11 @@
           </div>
         </div>
         <div class="controls">
-          <label>
+          <label class="seed-field">
             Seed (deterministic)
             <input id="seedInput" type="text" placeholder="Type any username..." />
           </label>
-          <label>
+          <label class="species-field">
             Species
             <select id="speciesSel"></select>
           </label>
@@ -413,6 +519,9 @@
       const seedInput = document.getElementById("seedInput");
       const avatarIdInput = document.getElementById("avatarId");
       const previewFrame = document.getElementById("previewFrame");
+      const previewImg = new Image();
+      previewImg.id = "previewImg";
+      previewImg.alt = "Primate preview";
       const copyBtn = document.getElementById("copyBtn");
       const copyIdBtn = document.getElementById("copyIdBtn");
 
@@ -425,6 +534,7 @@
       fillSelect(accessorySel, PRIMATE_ACCESSORY_OPTIONS, (x) => x.labelEn);
       fillSelect(outfitSel, PRIMATE_OUTFIT_OPTIONS, (x) => x.labelEn);
       fillSelect(earringSel, PRIMATE_EARRING_OPTIONS, (x) => x.labelEn);
+      const noEarrings = earringSel.querySelector('option[value="none"]');
       fillSelect(faceDetailSel, PRIMATE_FACE_DETAIL_OPTIONS, (x) => x.labelEn);
 
       const lightGroup = document.createElement("optgroup");
@@ -491,11 +601,10 @@
           speciesSupportsEarrings(state.species) && state.headwear !== "headphones";
         earringSel.disabled = !canWearEarrings;
         earringSel.value = canWearEarrings ? (state.earring ?? "none") : "none";
-        earringLabel.textContent = !speciesSupportsEarrings(state.species)
-          ? "Earrings (hidden by mane/tufts)"
-          : state.headwear === "headphones"
-            ? "Earrings (hidden by headphones)"
-            : "Earrings";
+        earringLabel.textContent = canWearEarrings ? "Earrings" : "Earrings (hidden)";
+        noEarrings.textContent = canWearEarrings
+          ? "None"
+          : speciesSupportsEarrings(state.species) ? "Headphones" : "Mane/tufts";
         if ([...bgSel.options].some((o) => o.value === state.bgColor)) {
           bgSel.value = state.bgColor;
         }
@@ -522,7 +631,10 @@
         });
         latestSvg = res.svg;
         latestId = res.id;
-        document.getElementById("previewImg").src = res.toDataUri();
+        for (const card of grid.children) {
+          card.setAttribute("aria-current", String(card.dataset.id === latestId));
+        }
+        previewImg.src = res.toDataUri();
         if (document.activeElement !== avatarIdInput) {
           avatarIdInput.value = res.id;
           avatarIdInput.classList.remove("invalid");
@@ -661,6 +773,7 @@
         const card = document.createElement("button");
         card.type = "button";
         card.className = "card";
+        card.dataset.id = avatar.id;
         const img = document.createElement("img");
         img.src = avatar.toDataUri();
         img.alt = preset.labelEn;
@@ -684,6 +797,7 @@
 
       loadFromHash();
       render();
+      previewFrame.append(previewImg);
     </script>
   </body>
 </html>

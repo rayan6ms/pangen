@@ -2,6 +2,13 @@
 
 All notable changes to `pangen` are documented in this file.
 
+## [0.5.2] - 2026-12-11
+
+### Fixed
+- Fit artwork inside avatar borders so thick rings no longer cut into hats and accessories. Connected heads to shoulders across outfits and adjusted headwear placement.
+- Improved mouth and nose spacing, dark-face contrast, cheek detail visibility, and eye coverage behind opaque sunglasses. Seeded traits and serialized IDs stay unchanged.
+- Matched the README gallery to the generated SVGs, including unfilled strokes. Updated the playground with true-to-shape previews, responsive controls, and visible preset, focus, and disabled states.
+
 ## [0.5.1] - 2026-12-08
 
 ### Fixed

@@ -29,7 +29,7 @@ import {
   SHAPE_SET,
   SPECIES_SET,
 } from "./serialize.js";
-import { buildSpeciesGeometry } from "./species.js";
+import { buildSpeciesGeometry, INK } from "./species.js";
 import { PRIMATE_SPECIES_MAP, speciesSupportsEarrings } from "./species-meta.js";
 import type {
   PrimateAccessoryId,
@@ -223,27 +223,31 @@ function shapeClipAttr(shape: PrimateShape): string {
   return "";
 }
 
-function renderBorder(border: PrimateBorderOption | undefined, shape: PrimateShape): string {
-  if (!border) return "";
+function resolveBorder(border: PrimateBorderOption | undefined) {
+  if (!border) return;
   const rawColor = typeof border === "string" ? border : border.color;
   const hex = normalizeHex6(rawColor);
-  if (!hex) return "";
+  if (!hex) return;
 
   const rawWidth = typeof border === "string" ? 8 : (border.width ?? 8);
-  const w =
+  const width =
     typeof rawWidth === "number" && Number.isFinite(rawWidth)
       ? Math.round(Math.min(24, Math.max(1, rawWidth)) * 10) / 10
       : 8;
-  const half = w / 2;
+  return { hex, width };
+}
+
+function renderBorder(hex: string, width: number, shape: PrimateShape): string {
+  const half = width / 2;
 
   if (shape === "circle") {
-    return `<circle cx="128" cy="128" r="${128 - half}" stroke="#${hex}" stroke-width="${w}"/>`;
+    return `<circle cx="128" cy="128" r="${128 - half}" stroke="#${hex}" stroke-width="${width}"/>`;
   }
   if (shape === "rounded") {
     const rx = Math.max(0, 48 - half);
-    return `<rect x="${half}" y="${half}" width="${256 - w}" height="${256 - w}" rx="${rx}" stroke="#${hex}" stroke-width="${w}"/>`;
+    return `<rect x="${half}" y="${half}" width="${256 - width}" height="${256 - width}" rx="${rx}" stroke="#${hex}" stroke-width="${width}"/>`;
   }
-  return `<rect x="${half}" y="${half}" width="${256 - w}" height="${256 - w}" stroke="#${hex}" stroke-width="${w}"/>`;
+  return `<rect x="${half}" y="${half}" width="${256 - width}" height="${256 - width}" stroke="#${hex}" stroke-width="${width}"/>`;
 }
 
 function applyColorOverrides(
@@ -285,6 +289,7 @@ function renderResolvedSvg(safe: PrimateConfig, opts: PrimateRenderOptions = {})
     eyeY,
     eyeScale,
     mouthY,
+    cheekY = Math.round((eyeY + mouthY) / 2),
     hatY,
     headRx = 58,
     faceRx = 45,
@@ -329,39 +334,40 @@ function renderResolvedSvg(safe: PrimateConfig, opts: PrimateRenderOptions = {})
   const neckAccessory = isCheekAccessory ? "" : renderAccessory(safe.accessory, accentCss);
   const cheekAccessory = isCheekAccessory ? renderAccessory(safe.accessory, accentCss) : "";
   const outfitMarkup = renderOutfit(safe.outfit, wideShoulders, accentCss);
+  const neck = `<path d="M104 164 Q110 190 98 204 H158 Q146 190 152 164" fill="${colors.furDark}" stroke="${INK}" stroke-width="4"/>`;
   const torsoLayer = outfitMarkup || geom.shoulders;
   const earringMarkup =
     safe.headwear === "headphones" ? "" : renderEarrings(safe.earring, earLobe, accentCss);
   const faceDetailMarkup = renderFaceDetail(
     safe.faceDetail,
     eyeY,
-    mouthY,
+    cheekY,
     headRx,
     faceRx,
     darkEyes,
     accentCss,
+    isCheekAccessory || safe.mouth === "banana-bite",
   );
-  const cheekDetail =
-    safe.faceDetail === "scar" || safe.faceDetail === "sweat-drop" ? "" : faceDetailMarkup;
+  const cheekDetail = safe.faceDetail === "scar" ? "" : faceDetailMarkup;
   const eyeDetail = safe.faceDetail === "scar" ? faceDetailMarkup : "";
-  const templeDetail = safe.faceDetail === "sweat-drop" ? faceDetailMarkup : "";
+  const opaqueLenses = safe.glasses === "pixel" || safe.glasses === "shades";
 
   const character =
     (geom.tail ?? "") +
+    neck +
     torsoLayer +
     geom.back +
     neckAccessory +
     geom.ears +
     geom.head +
     earringMarkup +
-    cheekDetail +
     (eyeBack ?? "") +
     eyeDetail +
-    renderEyes(safe.eyes, eyeY, eyeScale, darkEyes, eyeSurfaceHex, animate) +
+    renderEyes(safe.eyes, eyeY, eyeScale, darkEyes, eyeSurfaceHex, animate, opaqueLenses) +
     renderMouth(safe.mouth, mouthY, darkMouth) +
     geom.nose +
     geom.front +
-    templeDetail +
+    cheekDetail +
     cheekAccessory +
     renderGlasses(safe.glasses, eyeY, headRx, eyeScale, accentCss) +
     renderHeadwear(safe.headwear, hatY, headRx, earX, accentCss, animate);
@@ -373,9 +379,14 @@ function renderResolvedSvg(safe: PrimateConfig, opts: PrimateRenderOptions = {})
     "spotlight",
   );
   const bg = renderBackground(bgHex, bgStyle);
-  const transformAttr = opts.flip ? ' transform="translate(256 0) scale(-1 1)"' : "";
+  const border = resolveBorder(opts.border);
+  const inset = border?.width ?? 0;
+  const fit = inset ? `translate(${inset} ${inset}) scale(${(256 - 2 * inset) / 256})` : "";
+  const flip = opts.flip ? "translate(256 0) scale(-1 1)" : "";
+  const transform = [fit, flip].filter(Boolean).join(" ");
+  const transformAttr = transform ? ` transform="${transform}"` : "";
   const wrapped = `<g stroke-linecap="round" stroke-linejoin="round"${transformAttr}>${character}</g>`;
-  const borderMarkup = renderBorder(opts.border, safeShape);
+  const borderMarkup = border ? renderBorder(border.hex, border.width, safeShape) : "";
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none"${sizeAttr}${clipAttr}${a11yAttr}>${titleTag}${styleTag}${bg}${wrapped}${borderMarkup}</svg>`;
 }

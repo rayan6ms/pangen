@@ -54,7 +54,9 @@ export function renderEyes(
   darkFace = false,
   eyelidFill = "#8c4a2f",
   animate = false,
+  opaqueLenses = false,
 ): string {
+  if (opaqueLenses && eyes !== "curious" && eyes !== "fierce" && eyes !== "tears") return "";
   const lx = 103;
   const rx = 153;
   const stroke = darkFace ? "#f8fafc" : INK;
@@ -91,16 +93,19 @@ export function renderEyes(
 
     case "curious":
       markup =
-        singleEye(lx, eyeY, scale, "normal") +
-        singleEye(rx, eyeY, scale, "normal") +
+        (opaqueLenses
+          ? ""
+          : singleEye(lx, eyeY, scale, "normal") + singleEye(rx, eyeY, scale, "normal")) +
         `<path d="M${lx - 10} ${f(browY + 4)} Q${lx} ${f(browY + 2)} ${lx + 10} ${f(browY + 4)}" stroke="${stroke}" stroke-width="3.8"/>` +
         `<path d="M${rx - 10} ${f(browY + 2)} Q${rx} ${f(browY - 8)} ${rx + 10} ${browY}" stroke="${stroke}" stroke-width="3.8"/>`;
       break;
 
     case "fierce":
       markup =
-        singleEye(lx, eyeY + 1, scale * 0.94, "normal") +
-        singleEye(rx, eyeY + 1, scale * 0.94, "normal") +
+        (opaqueLenses
+          ? ""
+          : singleEye(lx, eyeY + 1, scale * 0.94, "normal") +
+            singleEye(rx, eyeY + 1, scale * 0.94, "normal")) +
         `<path d="M${lx - 12} ${browY} L${lx + 12} ${f(browY + 8)}" stroke="${stroke}" stroke-width="4.4"/>` +
         `<path d="M${rx + 12} ${browY} L${rx - 12} ${f(browY + 8)}" stroke="${stroke}" stroke-width="4.4"/>`;
       break;
@@ -178,7 +183,7 @@ export function renderEyes(
     }
   }
 
-  return animate
+  return animate && !opaqueLenses
     ? `<g class="pg-eyes" style="transform-origin:128px ${eyeY}px">${markup}</g>`
     : markup;
 }
@@ -198,15 +203,15 @@ export function renderMouth(mouth: PrimateMouthId, y: number, darkFace = false):
 
     case "open":
       return (
-        `<path d="M111 ${y - 4} Q128 ${y + 18} 145 ${y - 4} Z" fill="#7f1d1d" stroke="${stroke}" stroke-width="3.6"/>` +
-        `<ellipse cx="128" cy="${y + 7}" rx="9" ry="4.5" fill="#fb7185"/>`
+        `<path d="M112 ${y - 5} C114 ${y + 15} 142 ${y + 15} 144 ${y - 5} Z" fill="#7f1d1d" stroke="${stroke}" stroke-width="3.6"/>` +
+        `<path d="M120 ${y + 5} Q128 ${y - 1} 136 ${y + 5} Q128 ${y + 11} 120 ${y + 5}Z" fill="#fb7185"/>`
       );
 
     case "smirk":
       return `<path d="M114 ${y + 3} Q132 ${y + 6} 146 ${y - 6}" stroke="${stroke}" stroke-width="4.2"/>`;
 
     case "surprised":
-      return `<ellipse cx="128" cy="${y + 3}" rx="8.5" ry="10.5" fill="#7f1d1d" stroke="${stroke}" stroke-width="3.6"/>`;
+      return `<ellipse cx="128" cy="${y + 2}" rx="7.5" ry="8.5" fill="#7f1d1d" stroke="${stroke}" stroke-width="3.6"/>`;
 
     case "whistle":
       return (
@@ -236,7 +241,7 @@ export function renderMouth(mouth: PrimateMouthId, y: number, darkFace = false):
     case "bubblegum":
       return (
         `<path d="M114 ${y + 1} Q124 ${y + 6} 134 ${y + 1}" stroke="${stroke}" stroke-width="3.8"/>` +
-        `<circle cx="141" cy="${y + 4}" r="12.5" fill="#f472b6" fill-opacity="0.92" stroke="${INK}" stroke-width="3.2"/>` +
+        `<circle cx="141" cy="${y + 2}" r="11" fill="#f472b6" fill-opacity="0.92" stroke="${INK}" stroke-width="3.2"/>` +
         `<path d="M135 ${y - 2} Q139 ${y - 6} 145 ${y - 2}" stroke="#fff" stroke-width="2.6" opacity="0.85"/>`
       );
 
@@ -252,9 +257,9 @@ export function renderMouth(mouth: PrimateMouthId, y: number, darkFace = false):
 
     case "yawn":
       return (
-        `<ellipse cx="128" cy="${y + 5}" rx="10.5" ry="11" fill="#7f1d1d" stroke="${stroke}" stroke-width="3.4"/>` +
-        `<path d="M121 ${y - 2} Q128 ${y + 1} 135 ${y - 2}" stroke="#fff" stroke-width="3"/>` +
-        `<ellipse cx="128" cy="${y + 10.5}" rx="6.5" ry="3.8" fill="#fb7185"/>`
+        `<ellipse cx="128" cy="${y + 2}" rx="10.5" ry="9" fill="#7f1d1d" stroke="${stroke}" stroke-width="3.4"/>` +
+        `<path d="M122 ${y - 3} Q128 ${y} 134 ${y - 3}" stroke="#fff" stroke-width="3"/>` +
+        `<ellipse cx="128" cy="${y + 6}" rx="6" ry="2.8" fill="#fb7185"/>`
       );
   }
 }
@@ -262,15 +267,15 @@ export function renderMouth(mouth: PrimateMouthId, y: number, darkFace = false):
 export function renderFaceDetail(
   detail: PrimateFaceDetailId | undefined,
   eyeY: number,
-  mouthY: number,
+  cheekY: number,
   headRx = 58,
   faceRx = 45,
   darkFace = false,
   accentColor?: string,
+  stickerOnLeft = false,
 ): string {
   if (!detail || detail === "none") return "";
 
-  const cheekY = Math.round((eyeY + mouthY) / 2);
   const cheekDx = Math.round(faceRx * 0.78);
   const lx = 128 - cheekDx;
   const rx = 128 + cheekDx;
@@ -309,7 +314,8 @@ export function renderFaceDetail(
 
     case "star-sticker": {
       const fill = accentColor ?? "#fde047";
-      const cx = narrow ? rx - 2 : rx - 4;
+      const inset = narrow ? 2 : 4;
+      const cx = stickerOnLeft ? lx + inset : rx - inset;
       const cy = cheekY;
       return `<path d="M${cx} ${cy - 8.5} L${cx + 2.5} ${cy - 2.5} L${cx + 8.5} ${cy - 2} L${cx + 3.8} ${cy + 1.9} L${cx + 5.2} ${cy + 8} L${cx} ${cy + 4.7} L${cx - 5.2} ${cy + 8} L${cx - 3.8} ${cy + 1.9} L${cx - 8.5} ${cy - 2} L${cx - 2.5} ${cy - 2.5} Z" fill="${fill}" stroke="${INK}" stroke-width="2.2"/>`;
     }
@@ -591,7 +597,7 @@ export function renderHeadwear(
 
     case "leaf":
       return (
-        `<g transform="translate(0 ${hatY - 60})">` +
+        `<g transform="translate(0 ${hatY - 55})">` +
         `<path d="M128 66 C128 46 138 30 162 28 C160 52 146 66 128 66 Z" fill="#22c55e" stroke="${INK}" stroke-width="3.8"/>` +
         `<path d="M128 66 C122 50 110 38 94 40 C98 56 112 66 128 66 Z" fill="#4ade80" stroke="${INK}" stroke-width="3.8"/>` +
         `<path d="M128 66 L150 40" stroke="#15803d" stroke-width="2.6"/>` +
@@ -644,7 +650,7 @@ export function renderHeadwear(
       const left = 128 - Math.max(44, headRx - 2);
       const right = 128 + Math.max(44, headRx - 2);
       return (
-        `<g transform="translate(0 ${hatY - 60})">` +
+        `<g transform="translate(0 ${Math.min(0, hatY - 60)})">` +
         `<path d="M${left} 86 Q128 72 ${right} 86 L${right - 2} 100 Q128 86 ${left + 2} 100 Z" fill="${band}" stroke="${INK}" stroke-width="3.8"/>` +
         `<path d="M${right - 2} 88 L${right + 22} 82 L${right + 16} 98 L${right - 2} 96 Z" fill="${tail}" stroke="${INK}" stroke-width="3.2"/>` +
         `<circle cx="128" cy="86" r="6" fill="#fde047" stroke="${INK}" stroke-width="2.4"/>` +
@@ -766,9 +772,9 @@ export function renderAccessory(accessory: PrimateAccessoryId, accentColor?: str
 
     case "banana-pin":
       return (
-        `<g transform="translate(158 218) rotate(-18)">` +
-        `<path d="M-14 6 C-4 14 14 8 18 -10 C8 0 -4 2 -14 6 Z" fill="#fde047" stroke="${INK}" stroke-width="3.4"/>` +
-        `<path d="M16 -9 L20 -13" stroke="#78350f" stroke-width="3.2"/>` +
+        `<g transform="translate(164 220) rotate(-16)">` +
+        `<path d="M-15 3 C-7 16 15 11 16 -9 L11 -10 Q4 2 -15 3 Z" fill="#fde047" stroke="${INK}" stroke-width="3.4"/>` +
+        `<path d="M13 -9 L15 -14" stroke="#78350f" stroke-width="3.2"/>` +
         `</g>`
       );
 
