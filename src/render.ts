@@ -1,5 +1,6 @@
 import {
   renderAccessory,
+  renderBrows,
   renderEarrings,
   renderEyes,
   renderFaceDetail,
@@ -300,6 +301,7 @@ function renderResolvedSvg(safe: PrimateConfig, opts: PrimateRenderOptions = {})
   const eyeSurfaceHex = eyeSurface === "accent" ? colors.accent : colors.face;
   const mouthSurfaceHex = mouthSurface === "accent" ? colors.accent : colors.face;
   const darkEyes = isDarkColor(eyeSurfaceHex);
+  const darkFace = isDarkColor(colors.face);
   const darkMouth = isDarkColor(mouthSurfaceHex);
 
   const safeShape = validOrFallback<PrimateShape>(opts.shape, SHAPE_SET, "square");
@@ -307,10 +309,11 @@ function renderResolvedSvg(safe: PrimateConfig, opts: PrimateRenderOptions = {})
   const accentCss = accentHex ? `#${accentHex}` : undefined;
   const animate = opts.animate === true;
 
-  const sizeAttr =
+  const size =
     typeof opts.size === "number" && Number.isFinite(opts.size) && opts.size > 0
-      ? ` width="${Math.round(opts.size)}" height="${Math.round(opts.size)}"`
-      : "";
+      ? Math.max(1, Math.round(opts.size))
+      : undefined;
+  const sizeAttr = size ? ` width="${size}" height="${size}"` : "";
 
   let a11yAttr: string;
   let titleTag: string;
@@ -347,12 +350,11 @@ function renderResolvedSvg(safe: PrimateConfig, opts: PrimateRenderOptions = {})
     cheekY,
     headRx,
     faceRx,
-    darkEyes,
+    darkFace,
     accentCss,
-    isCheekAccessory !== mouthProp,
+    isCheekAccessory,
+    mouthProp,
   );
-  const cheekDetail = safe.faceDetail === "scar" ? "" : faceDetailMarkup;
-  const eyeDetail = safe.faceDetail === "scar" ? faceDetailMarkup : "";
   const opaqueLenses = safe.glasses === "pixel" || safe.glasses === "shades";
 
   const character =
@@ -364,15 +366,16 @@ function renderResolvedSvg(safe: PrimateConfig, opts: PrimateRenderOptions = {})
     geom.ears +
     geom.head +
     earringMarkup +
-    (eyeBack ?? "") +
-    eyeDetail +
+    (opaqueLenses ? "" : (eyeBack ?? "")) +
     renderEyes(safe.eyes, eyeY, eyeScale, darkEyes, eyeSurfaceHex, animate, opaqueLenses) +
     renderMouth(safe.mouth, mouthY, darkMouth) +
     geom.nose +
     geom.front +
-    cheekDetail +
+    renderBrows(safe.eyes, eyeY, eyeScale, safe.glasses, darkFace) +
+    (safe.faceDetail === "sweat-drop" ? "" : faceDetailMarkup) +
     cheekAccessory +
     renderGlasses(safe.glasses, eyeY, headRx, eyeScale, accentCss) +
+    (safe.faceDetail === "sweat-drop" ? faceDetailMarkup : "") +
     renderHeadwear(safe.headwear, hatY, headRx, earX, accentCss, animate);
 
   const bgHex = normalizeHex6(opts.bgHex) ?? safe.bgColor;

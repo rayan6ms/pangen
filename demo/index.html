@@ -91,10 +91,17 @@
         padding: 8px 10px;
         color: #cbd5e1;
       }
-      .id-input.invalid {
+      .id-input[aria-invalid="true"] {
         border-color: #ff8080;
         outline-color: #ff8080;
         color: #ffbaba;
+      }
+      #idError {
+        color: #ffbaba;
+        font-size: 12px;
+      }
+      .id-input:not([aria-invalid="true"]) + #idError {
+        display: none;
       }
       .seed-mode {
         width: 100%;
@@ -348,8 +355,10 @@
               class="id-input"
               type="text"
               aria-label="Serialized pangen avatar ID (paste to load)"
+              aria-describedby="idError"
               title="Paste any pangen:v1:... ID to load it"
             />
+            <span id="idError" role="alert">Invalid ID. Paste a complete pangen:v1: ID.</span>
           </div>
           <label class="seed-mode">
             Seed mode
@@ -440,7 +449,7 @@
             Border Ring
             <div class="inline-row">
               <input id="borderCheck" type="checkbox" checked />
-              <input id="borderColor" type="color" value="#f5b82e" aria-label="Border color" />
+              <input id="borderColor" type="color" aria-label="Border color" />
             </div>
           </label>
           <label>
@@ -497,7 +506,7 @@
       let flip = false;
       let animate = false;
       let useBorder = true;
-      let borderHex = "#f5b82e";
+      let borderHex = PRIMATE_PRESETS[0].ring;
       let useAccent = false;
       let accentHex = "#6366f1";
       let latestSvg = "";
@@ -566,9 +575,15 @@
         (item.tone === "dark" ? darkGroup : lightGroup).appendChild(opt);
       }
       bgSel.append(lightGroup, darkGroup);
+      const customBackground = new Option();
 
       function loadFromHash() {
-        const raw = decodeURIComponent(window.location.hash.slice(1));
+        let raw;
+        try {
+          raw = decodeURIComponent(window.location.hash.slice(1));
+        } catch {
+          return;
+        }
         if (!raw) return;
         const [idPart, ...rest] = raw.split("&");
         const parsed = parsePrimateConfig(idPart);
@@ -581,6 +596,7 @@
           if (k === "mode" && v === "unrestricted") seedMode.value = v;
           if (k === "flip") flip = v === "1" || v === "true";
           if (k === "animate") animate = v === "1" || v === "true";
+          if (k === "border" && v === "none") useBorder = false;
           if (k === "border" && /^[0-9a-f]{6}$/i.test(v ?? "")) {
             useBorder = true;
             borderHex = `#${v}`;
@@ -598,7 +614,7 @@
         if (shape !== "circle") params.push(`shape=${shape}`);
         if (flip) params.push("flip=1");
         if (animate) params.push("animate=1");
-        if (useBorder) params.push(`border=${borderHex.slice(1)}`);
+        params.push(`border=${useBorder ? borderHex.slice(1) : "none"}`);
         if (useAccent) params.push(`accent=${accentHex.slice(1)}`);
         try {
           history.replaceState(null, "", `#${params.join("&")}`);
@@ -625,9 +641,14 @@
         noEarrings.textContent = canWearEarrings
           ? "None"
           : speciesSupportsEarrings(state.species) ? "Headphones" : "Mane/tufts";
-        if ([...bgSel.options].some((o) => o.value === state.bgColor)) {
-          bgSel.value = state.bgColor;
+        customBackground.remove();
+        if (!PRIMATE_BG_OPTIONS.some((item) => item.id === state.bgColor)) {
+          customBackground.value = state.bgColor;
+          customBackground.text = `Custom #${state.bgColor}`;
+          bgSel.append(customBackground);
         }
+        bgSel.value = state.bgColor;
+        bgSel.disabled = bgStyle === "none";
         bgStyleSel.value = bgStyle;
         shapeSel.value = shape;
         borderCheck.checked = useBorder;
@@ -657,7 +678,7 @@
         previewImg.src = res.toDataUri();
         if (document.activeElement !== avatarIdInput) {
           avatarIdInput.value = res.id;
-          avatarIdInput.classList.remove("invalid");
+          avatarIdInput.removeAttribute("aria-invalid");
         }
         syncInputs();
         syncHash();
@@ -740,10 +761,10 @@
       avatarIdInput.addEventListener("input", () => {
         const parsed = parsePrimateConfig(avatarIdInput.value.trim());
         if (!parsed) {
-          avatarIdInput.classList.add("invalid");
+          avatarIdInput.setAttribute("aria-invalid", "true");
           return;
         }
-        avatarIdInput.classList.remove("invalid");
+        avatarIdInput.removeAttribute("aria-invalid");
         seedInput.value = "";
         state = { ...parsed };
         bgStyle = parsed.bgStyle ?? "spotlight";

@@ -12,11 +12,8 @@ export function createPrimateRoster(
   options: PrimateRosterOptions = {},
 ): PrimateAvatarResult[] {
   const { uniqueSpecies = true, seedOptions, ...rest } = options;
-  const fullAllowedPool = resolveSpeciesPool(
-    seedOptions ? { ...seedOptions, excludeSpecies: undefined } : undefined,
-  );
-  const initialExcluded = seedOptions?.excludeSpecies ?? [];
-  const used = new Set<PrimateSpeciesId>(initialExcluded);
+  const allowed = resolveSpeciesPool(seedOptions);
+  const used = new Set<PrimateSpeciesId>();
   const results: PrimateAvatarResult[] = [];
 
   for (const seed of seeds) {
@@ -25,13 +22,12 @@ export function createPrimateRoster(
       continue;
     }
 
-    const availableCount = fullAllowedPool.filter((id) => !used.has(id)).length;
-    if (availableCount === 0) {
-      used.clear();
-    }
+    if (used.size === allowed.length) used.clear();
 
     const mergedSeedOptions = {
       ...seedOptions,
+      species: allowed,
+      groups: undefined,
       excludeSpecies: [...used],
     };
     const avatar = createPrimateAvatar({ ...rest, seed, seedOptions: mergedSeedOptions });

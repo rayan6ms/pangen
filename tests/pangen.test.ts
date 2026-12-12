@@ -170,6 +170,8 @@ describe("pangen", () => {
     const tarsierGlasses = createPrimateAvatar({ species: "tarsier", glasses: "round" });
     expect(tarsierGlasses.svg).toContain('cx="101" cy="120" r="23"');
     expect(tarsierGlasses.svg).toContain('cx="155" cy="120" r="23"');
+    expect(tarsierGlasses.svg).toContain('cx="101" cy="120" r="14.5"');
+    expect(tarsierGlasses.svg).toContain('cx="155" cy="120" r="14.5"');
   });
 
   test("generates deterministic avatars with strong avalanche and supports partial overrides", () => {
@@ -325,6 +327,35 @@ describe("pangen", () => {
     expect(tinted.svg).toContain('fill="#ab12cd"');
   });
 
+  test("curated extras respect pinned expressions and leave room for mouth props", () => {
+    const seedOptions = { glassesChance: 1, outfitChance: 1, headwearChance: 1 };
+    for (let index = 0; index < 100; index++) {
+      const options = { seed: String(index), seedOptions };
+      const yawn = resolvePrimateConfig({ ...options, mouth: "yawn" });
+      expect(yawn.eyes).toBe("sleepy");
+      expect(["pixel", "shades"]).not.toContain(yawn.glasses);
+      expect(resolvePrimateConfig({ ...options, mouth: "fang" }).eyes).toBe("fierce");
+      const kiss = resolvePrimateConfig({ ...options, mouth: "kiss" });
+      expect(["wink", "heart"]).toContain(kiss.eyes);
+      const sparkle = resolvePrimateConfig({ ...options, eyes: "sparkle" });
+      expect(["pixel", "shades"]).not.toContain(sparkle.glasses);
+      for (const mouth of ["bubblegum", "banana-bite"] as const) {
+        const config = resolvePrimateConfig({ ...options, mouth });
+        const { headwear, glasses, accessory, outfit, earring, faceDetail } = config;
+        const extras = [headwear, glasses, accessory, outfit, earring, faceDetail];
+        expect(extras.filter((item) => item && item !== "none")).toHaveLength(1);
+        expect(config.mouth).toBe(mouth);
+      }
+    }
+    const manual = resolvePrimateConfig({
+      seed: "test",
+      eyes: "wink",
+      mouth: "yawn",
+      glasses: "pixel",
+    });
+    expect(manual).toMatchObject({ eyes: "wink", mouth: "yawn", glasses: "pixel" });
+  });
+
   test("round-trips serialized pangen:v1 configs (presets, bgStyle, and custom hex)", () => {
     for (const preset of PRIMATE_PRESETS) {
       const id = serializePrimateConfig(preset.config);
@@ -420,6 +451,7 @@ describe("pangen", () => {
 
     // Size sanitization (check root <svg> tag)
     expect(createPrimateAvatar({ size: 64.6 }).svg).toMatch(/^<svg[^>]* width="65" height="65"/);
+    expect(createPrimateAvatar({ size: 0.1 }).svg).toMatch(/^<svg[^>]* width="1" height="1"/);
     expect(createPrimateAvatar({ size: 0 }).svg).not.toMatch(/^<svg[^>]* width=/);
     expect(createPrimateAvatar({ size: -32 }).svg).not.toMatch(/^<svg[^>]* width=/);
     expect(createPrimateAvatar({ size: Number.NaN }).svg).not.toMatch(/^<svg[^>]* width=/);
@@ -628,6 +660,14 @@ describe("pangen", () => {
       seedOptions: { groups: ["prosimian"] },
     });
     expect(new Set(prosimians.map((a) => a.config.species))).toEqual(new Set(["lemur", "tarsier"]));
+
+    const restricted = createPrimateRoster(seeds20, {
+      seedOptions: { species: ["gorilla", "lemur", "tarsier"], excludeSpecies: ["lemur"] },
+    });
+    for (let start = 0; start < restricted.length; start += 2) {
+      const pair = restricted.slice(start, start + 2).map((avatar) => avatar.config.species);
+      expect(pair.sort()).toEqual(["gorilla", "tarsier"]);
+    }
   });
 
   test("supports border rings, accentColor tinting, custom colors, animate, and base64 Data URIs", () => {
@@ -747,10 +787,28 @@ describe("pangen", () => {
       expect(wide.id).not.toBe(heart.id);
       expect(wide.svg).toBe(heart.svg);
       expect(wide.svg).not.toContain('class="pg-eyes"');
+      expect(wide.svg).not.toContain('cx="101" cy="120" r="22"');
       for (const eyes of ["tears", "fierce", "curious"] as const) {
         expect(createPrimateAvatar({ ...base, eyes }).svg).not.toBe(wide.svg);
       }
     }
+  });
+
+  test("keeps brows outside the blink group and cheek details clear of the eyes", () => {
+    const fierce = createPrimateAvatar({ species: "gorilla", eyes: "fierce", animate: true }).svg;
+    expect(fierce).toMatch(/class="pg-eyes"[^]*?<\/g>[^]*?stroke-width="4.4"/);
+    const scar = createPrimateAvatar({ species: "tarsier", faceDetail: "scar" }).svg;
+    expect(scar).toContain('d="M102 144 l-12 15');
+    const sweat = createPrimateAvatar({
+      species: "tarsier",
+      glasses: "shades",
+      faceDetail: "sweat-drop",
+    }).svg;
+    expect(sweat.indexOf('fill="#38bdf8"')).toBeGreaterThan(sweat.lastIndexOf('fill="#111827"'));
+    const lemur = createPrimateAvatar({ species: "lemur", faceDetail: "freckles" });
+    const spider = createPrimateAvatar({ species: "spider-monkey", faceDetail: "freckles" });
+    expect(lemur.svg).toContain('<g fill="#92400e"');
+    expect(spider.svg).toContain('<g fill="#fde68a"');
   });
 
   test("places cheek stickers above markings and opposite competing accessories", () => {
@@ -956,6 +1014,16 @@ describe("pangen", () => {
     const versionOut = execFileSync("node", [cliPath, "--version"], { encoding: "utf8" }).trim();
     const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
     expect(versionOut).toBe(pkg.version);
+  });
+
+  test("production builds keep the side-effect-only component registration", async () => {
+    const bundle = await Bun.build({
+      entrypoints: [new URL("./fixtures/element.ts", import.meta.url).pathname],
+      target: "browser",
+      minify: true,
+    });
+    expect(bundle.success).toBe(true);
+    expect(await bundle.outputs[0]!.text()).toContain("pangen-avatar");
   });
 
   test("ESM & CJS subpath bundles (including pangen/element) load cleanly and stay lightweight", async () => {

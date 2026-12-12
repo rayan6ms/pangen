@@ -615,6 +615,7 @@ export function buildSpeciesGeometry(species: PrimateSpeciesId, c: SpeciesColors
         anchors: {
           eyeY: 120,
           eyeScale: 1.32,
+          eyeSurface: "accent",
           mouthY: 164,
           cheekY: 151,
           hatY: 70,

@@ -2,6 +2,14 @@
 
 All notable changes to `pangen` are documented in this file.
 
+## [0.6.1] - 2026-12-12
+
+### Fixed
+- Centered tarsier eyes, hid stray iris rings behind opaque lenses, and kept brows clear of frames and blink animations. Scars now sit on the cheek, freckles contrast with the face, and sweat drops stay visible over glasses.
+- Curated generation respects pinned expressions and leaves space for mouth props. Roster exclusions persist when the species pool repeats.
+- Playground links restore borderless previews and custom backgrounds. Malformed links no longer prevent startup, and invalid IDs show an explanation.
+- Browser bundles keep `pangen/element` registration. Custom tag names work alongside the default tag, host sizing respects CSS, and positive subpixel sizes round to at least one pixel in SVG and PNG output.
+
 ## [0.6.0] - 2026-12-12
 
 ### Changed

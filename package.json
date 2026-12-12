@@ -1,9 +1,9 @@
 {
   "name": "pangen",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "Zero-dependency procedural SVG primate avatar generator featuring 20 distinct monkey, ape, and prosimian species.",
   "type": "module",
-  "sideEffects": false,
+  "sideEffects": ["./dist/element.js", "./dist/element.cjs"],
   "license": "MIT",
   "author": "Rayan Medeiros Souza",
   "homepage": "https://github.com/rayan6ms/pangen#readme",

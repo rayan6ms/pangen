@@ -12,7 +12,7 @@ export async function svgToPngBlob(svg: string, size = 512): Promise<Blob> {
     throw new Error("svgToPngBlob requires a browser DOM environment (Canvas + Image).");
   }
 
-  const px = Number.isFinite(size) && size > 0 ? Math.round(size) : 512;
+  const px = Number.isFinite(size) && size > 0 ? Math.max(1, Math.round(size)) : 512;
   const svgBlob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
   const objectUrl = URL.createObjectURL(svgBlob);
 

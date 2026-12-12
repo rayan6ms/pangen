@@ -47,6 +47,39 @@ function singleEye(
   );
 }
 
+function leftEyeX(scale: number): number {
+  return scale > 1.1 ? 101 : 103;
+}
+
+export function renderBrows(
+  eyes: PrimateEyeId,
+  eyeY: number,
+  scale: number,
+  glasses: PrimateGlassesId,
+  darkFace: boolean,
+): string {
+  if (eyes !== "curious" && eyes !== "fierce") return "";
+  const left = leftEyeX(scale);
+  const right = 256 - left;
+  const clearance =
+    glasses === "none"
+      ? 20
+      : glasses === "pixel" || glasses === "aviator" || glasses === "visor"
+        ? 24
+        : 28;
+  const top = eyeY - clearance - (scale > 1.1 ? 5 : 0);
+  const stroke = darkFace ? "#f8fafc" : INK;
+  const path =
+    eyes === "fierce"
+      ? `M${left - 11} ${top} l22 7 M${right + 11} ${top} l-22 7`
+      : `M${left - 10} ${top + 4} q10 -2 20 0 M${right - 10} ${top + 2} q10 -10 20 -2`;
+  const width = eyes === "fierce" ? 4.4 : 3.8;
+  return (
+    `<path d="${path}" stroke="${darkFace ? INK : "#fff"}" stroke-width="${width + 2}" opacity="0.65"/>` +
+    `<path d="${path}" stroke="${stroke}" stroke-width="${width}"/>`
+  );
+}
+
 export function renderEyes(
   eyes: PrimateEyeId,
   eyeY: number,
@@ -56,14 +89,14 @@ export function renderEyes(
   animate = false,
   opaqueLenses = false,
 ): string {
-  if (opaqueLenses && eyes !== "curious" && eyes !== "fierce" && eyes !== "tears") return "";
-  const lx = 103;
-  const rx = 153;
+  if (opaqueLenses && eyes !== "tears") return "";
+  const lx = leftEyeX(scale);
+  const rx = 256 - lx;
   const stroke = darkFace ? "#f8fafc" : INK;
-  const browY = f(eyeY - 19 * Math.min(scale, 1.12));
 
   let markup: string;
   switch (eyes) {
+    case "curious":
     case "bright":
       markup = `${singleEye(lx, eyeY, scale, "normal")}${singleEye(rx, eyeY, scale, "normal")}`;
       break;
@@ -91,23 +124,10 @@ export function renderEyes(
         `<path d="M${rx - 11} ${eyeY + 2} Q${rx} ${f(eyeY - 10 * scale)} ${rx + 11} ${eyeY + 2}" stroke="${stroke}" stroke-width="4.8"/>`;
       break;
 
-    case "curious":
-      markup =
-        (opaqueLenses
-          ? ""
-          : singleEye(lx, eyeY, scale, "normal") + singleEye(rx, eyeY, scale, "normal")) +
-        `<path d="M${lx - 10} ${f(browY + 4)} Q${lx} ${f(browY + 2)} ${lx + 10} ${f(browY + 4)}" stroke="${stroke}" stroke-width="3.8"/>` +
-        `<path d="M${rx - 10} ${f(browY + 2)} Q${rx} ${f(browY - 8)} ${rx + 10} ${browY}" stroke="${stroke}" stroke-width="3.8"/>`;
-      break;
-
     case "fierce":
       markup =
-        (opaqueLenses
-          ? ""
-          : singleEye(lx, eyeY + 1, scale * 0.94, "normal") +
-            singleEye(rx, eyeY + 1, scale * 0.94, "normal")) +
-        `<path d="M${lx - 12} ${browY} L${lx + 12} ${f(browY + 8)}" stroke="${stroke}" stroke-width="4.4"/>` +
-        `<path d="M${rx + 12} ${browY} L${rx - 12} ${f(browY + 8)}" stroke="${stroke}" stroke-width="4.4"/>`;
+        singleEye(lx, eyeY + 1, scale * 0.94, "normal") +
+        singleEye(rx, eyeY + 1, scale * 0.94, "normal");
       break;
 
     case "starry": {
@@ -279,7 +299,8 @@ export function renderFaceDetail(
   faceRx = 45,
   darkFace = false,
   accentColor?: string,
-  stickerOnLeft = false,
+  hasBandage = false,
+  mouthProp = false,
 ): string {
   if (!detail || detail === "none") return "";
 
@@ -311,18 +332,15 @@ export function renderFaceDetail(
 
     case "scar": {
       const scarColor = darkFace ? "#fda4af" : "#b91c1c";
-      const y0 = eyeY - 16;
-      const y1 = eyeY + 18;
-      return (
-        `<path d="M97 ${y0} L109 ${y1}" stroke="${scarColor}" stroke-width="3.6" opacity="0.88"/>` +
-        `<path d="M98 ${y0 + 7} L105 ${y0 + 5} M101 ${y0 + 17} L108 ${y0 + 15} M103 ${y0 + 27} L110 ${y0 + 25}" stroke="${scarColor}" stroke-width="2.2" opacity="0.88"/>`
-      );
+      const start = lx + 9;
+      const mirror = hasBandage && mouthProp ? ' transform="translate(256 0) scale(-1 1)"' : "";
+      return `<path d="M${start} ${cheekY - 7} l-12 15 m1 -8 l6 5 m-2 -10 l6 5" stroke="${scarColor}" stroke-width="2.8"${mirror}/>`;
     }
 
     case "star-sticker": {
       const fill = accentColor ?? "#fde047";
       const inset = narrow ? 2 : 4;
-      const cx = stickerOnLeft ? lx + inset : rx - inset;
+      const cx = hasBandage !== mouthProp ? lx + inset : rx - inset;
       const cy = cheekY;
       return `<path d="M${cx} ${cy - 8.5} L${cx + 2.5} ${cy - 2.5} L${cx + 8.5} ${cy - 2} L${cx + 3.8} ${cy + 1.9} L${cx + 5.2} ${cy + 8} L${cx} ${cy + 4.7} L${cx - 5.2} ${cy + 8} L${cx - 3.8} ${cy + 1.9} L${cx - 8.5} ${cy - 2} L${cx - 2.5} ${cy - 2.5} Z" fill="${fill}" stroke="${INK}" stroke-width="2.2"/>`;
     }
@@ -506,7 +524,7 @@ export function renderGlasses(
     case "round": {
       const frame = accentColor ?? (eyeScale > 1.1 ? "#0f766e" : "#f59e0b");
       const radius = eyeScale > 1.1 ? 23 : 18;
-      const left = eyeScale > 1.1 ? 101 : lx;
+      const left = leftEyeX(eyeScale);
       const right = 256 - left;
       return (
         `<circle cx="${left}" cy="${eyeY}" r="${radius}" fill="#fff" fill-opacity="0.16" stroke="${frame}" stroke-width="4"/>` +
@@ -533,7 +551,7 @@ export function renderGlasses(
 
     case "monocle": {
       const radius = eyeScale > 1.1 ? 23 : 19;
-      const center = eyeScale > 1.1 ? 155 : rx;
+      const center = 256 - leftEyeX(eyeScale);
       const frame = accentColor ?? (eyeScale > 1.1 ? "#0f766e" : "#f59e0b");
       return (
         `<circle cx="${center}" cy="${eyeY}" r="${radius}" fill="#fef9c3" fill-opacity="0.22" stroke="${frame}" stroke-width="4"/>` +

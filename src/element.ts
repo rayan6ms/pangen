@@ -46,18 +46,17 @@ export class PangenAvatarElement extends BaseElement {
   }
 
   #img: HTMLImageElement | null = null;
+  #style: HTMLStyleElement | null = null;
   #latest: PrimateAvatarResult | null = null;
 
   constructor() {
     super();
     if (typeof this.attachShadow === "function") {
       const shadow = this.attachShadow({ mode: "open" });
-      const style = document.createElement("style");
-      style.textContent =
-        ":host{display:inline-block;line-height:0}img{display:block;width:100%;height:100%}";
+      this.#style = document.createElement("style");
       const img = document.createElement("img");
       img.setAttribute("part", "img");
-      shadow.append(style, img);
+      shadow.append(this.#style, img);
       this.#img = img;
     }
   }
@@ -76,7 +75,7 @@ export class PangenAvatarElement extends BaseElement {
   }
 
   render(): void {
-    if (!this.#img) return;
+    if (!this.#img || !this.#style) return;
     const opts: PrimateCreateOptions = {};
     const attr = (name: string) => this.getAttribute(name) ?? undefined;
 
@@ -130,13 +129,10 @@ export class PangenAvatarElement extends BaseElement {
 
     const size = sizeRaw ? Number(sizeRaw) : undefined;
     if (size !== undefined && Number.isFinite(size) && size > 0) {
-      opts.size = size;
-      this.style.width = `${Math.round(size)}px`;
-      this.style.height = `${Math.round(size)}px`;
-    } else {
-      this.style.width = "";
-      this.style.height = "";
+      opts.size = Math.max(1, Math.round(size));
     }
+    const dimensions = opts.size ? `width:${opts.size}px;height:${opts.size}px` : "";
+    this.#style.textContent = `:host{display:inline-block;line-height:0;${dimensions}}img{display:block;width:100%;height:100%}`;
 
     const result = createPrimateAvatar(opts);
     this.#latest = result;
@@ -148,7 +144,9 @@ export class PangenAvatarElement extends BaseElement {
 /** Registers `<pangen-avatar>` (or a custom tag name) in the browser's `customElements` registry. */
 export function definePangenElement(tagName = "pangen-avatar"): void {
   if (typeof customElements !== "undefined" && !customElements.get(tagName)) {
-    customElements.define(tagName, PangenAvatarElement);
+    const element =
+      tagName === "pangen-avatar" ? PangenAvatarElement : class extends PangenAvatarElement {};
+    customElements.define(tagName, element);
   }
 }
 

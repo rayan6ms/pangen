@@ -53,6 +53,8 @@ const legacyAvatar = createPrimateAvatar({ seed: "player-42", seedOptions: { mod
 
 Curated seeds target 25% with no extras, 45% with one, 25% with two and 5% with three. Extras are headwear, glasses, accessories, outfits, earrings and face details. Each `*Chance` for these slots ranges from 0 (disable) to 1 (request on every roll). Requests take priority over random extras, subject to compatible pairings and the three-item cap. Explicit traits always win, even outside those limits, subject to the existing ear visibility rules. The playground's seed mode affects typed seeds and Randomize, not manual edits or loaded IDs.
 
+When you specify a mouth but leave the eyes to the generator, the expression takes priority over the outfit. For example, a yawn gets sleepy eyes. With `bubblegum` or `banana-bite`, the generator leaves room for just one extra, counting any you already specified. You can still set more by hand.
+
 The same modes work in `createPrimateRoster` via `seedOptions`, on `<pangen-avatar seed-mode="unrestricted">`, and in the CLI with `--seed-mode unrestricted`. `PRIMATE_SEED_VERSIONS` maps mode names to generator versions, separate from the ID format.
 
 ## Usage
@@ -184,7 +186,7 @@ npx pangen --list headwear
 | `glasses` | `PrimateGlassesId` | `"none"` | One of 8 eyewear options |
 | `accessory` | `PrimateAccessoryId` | `"none"` | One of 8 neck/cheek accessories |
 | `outfit` | `PrimateOutfitId` | `"none"` | Torso outfit (`hoodie`, `tuxedo`, `hawaiian`, `sweater`, `space-suit`, `jersey`) |
-| `earring` | `PrimateEarringId` | `"none"` | Earrings (`gold-hoop`, `double-hoop`, `star-drop`, `pearl`, `lightning`); auto-omitted on maned/tufted species & under headphones |
+| `earring` | `PrimateEarringId` | `"none"` | Earrings (`gold-hoop`, `double-hoop`, `star-drop`, `pearl`, `lightning`); omitted on unsupported species, hidden but retained under headphones |
 | `faceDetail` | `PrimateFaceDetailId` | `"none"` | Cheek/face markings (`blush`, `freckles`, `scar`, `star-sticker`, `sweat-drop`, `war-paint`) |
 | `bgColor` | `PrimateBgColor \| "transparent" \| string` | `"dbeafe"` | Preset hex, any 6-digit hex (with or without `#`), or `"transparent"` |
 | `bgStyle` | `PrimateBackgroundStyle` | `"spotlight"` | `"spotlight" \| "solid" \| "canopy" \| "sunburst" \| "rings" \| "dots" \| "stripes" \| "none"` |
@@ -199,12 +201,13 @@ npx pangen --list headwear
 
 ### Other Core Exports
 
-- `createPrimateRoster(seeds, options?)` — Deterministically generates collision-free avatars for a room/team.
+- `createPrimateRoster(seeds, options?)` — By default, uses each allowed species once before repeating the pool. Exclusions apply on every pass; excluding the entire pool falls back to the unexcluded pool.
 - `renderPrimateSvg(config, opts?)` — Renders a `PrimateConfig` directly to an SVG string.
 - `renderFromId(id, opts?)` — Parses a `pangen:v1:...` ID and renders its SVG, or returns `null` if invalid.
 - `resolvePrimateConfig(options?)` — Sanitizes and resolves partial options into a valid `PrimateConfig`.
 - `configFromSeed(seed, options?)` — Deterministically generates a `PrimateConfig` from a seed string.
-- `serializePrimateConfig(config)` / `parsePrimateConfig(id)` / `isPrimateAvatarId(value)` — Compact, strictly validated ID serialization.
+- `serializePrimateConfig(config)` / `parsePrimateConfig(id)` — Encode a config or validate and decode an ID. Invalid IDs parse to `null`.
+- `isPrimateAvatarId(value)` — Checks only the `pangen:v1:` prefix. Use `parsePrimateConfig` for full validation.
 - `svgToDataUri(svg)` / `svgToBase64DataUri(svg)` — Compact UTF-8 and isomorphic Base64 SVG Data URI encoders.
 - `svgToPngBlob(svg, size?)` — Browser Canvas PNG rasterizer.
 

@@ -73,7 +73,9 @@ function dress(
   random: () => number,
 ): Look {
   const roll = random();
-  const budget = roll < 0.25 ? 0 : roll < 0.7 ? 1 : roll < 0.95 ? 2 : 3;
+  const mouthProp = fixed.mouth === "bubblegum" || fixed.mouth === "banana-bite";
+  const limit = mouthProp ? 1 : 3;
+  const budget = Math.min(limit, roll < 0.25 ? 0 : roll < 0.7 ? 1 : roll < 0.95 ? 2 : 3);
   const requested = new Set<Slot>();
   const disabled = new Set<Slot>();
   const pinned = slots.filter((slot) => fixed[slot] && fixed[slot] !== "none");
@@ -88,7 +90,7 @@ function dress(
       else disabled.add(slot);
     }
   }
-  const count = Math.min(3 - pinned.length, Math.max(budget - pinned.length, requested.size));
+  const count = Math.min(limit - pinned.length, Math.max(budget - pinned.length, requested.size));
   if (count <= 0) return {};
 
   let best = 0;
@@ -102,7 +104,12 @@ function dress(
         (slot === "glasses" || slot === "faceDetail" || look[slot] === "bandaid")
       )
         return false;
-      if (fixed.mouth === "bubblegum" || fixed.mouth === "banana-bite") {
+      if (look[slot] === "pixel" || look[slot] === "shades") {
+        if (fixed.eyes && !opaqueEyes.includes(fixed.eyes)) return false;
+        if (fixed.mouth && !opaqueEyes.some((eye) => expressions[eye].includes(fixed.mouth!)))
+          return false;
+      }
+      if (mouthProp) {
         return look[slot] !== "monocle" && look[slot] !== "bandaid" && slot !== "faceDetail";
       }
       return true;
@@ -143,8 +150,10 @@ const expressions: Record<PrimateEyeId, readonly PrimateMouthId[]> = {
   tears: ["grin", "open"],
 };
 
+const opaqueEyes: readonly PrimateEyeId[] = ["chill", "curious", "fierce"];
+
 function eyePool(look: Look): readonly PrimateEyeId[] {
-  if (look.glasses === "pixel" || look.glasses === "shades") return ["chill", "curious", "fierce"];
+  if (look.glasses === "pixel" || look.glasses === "shades") return opaqueEyes;
   if (look.glasses && look.glasses !== "none") return ["bright", "happy", "chill", "curious"];
   if (look.headwear === "crown" || look.faceDetail === "scar" || look.faceDetail === "war-paint")
     return ["fierce", "curious", "side-eye"];
@@ -174,10 +183,13 @@ export function curateV2(
   const items = dress(species, options, fixed, random);
   const look = { ...items, ...fixed };
   const pool = eyePool(look);
-  const matching = fixed.mouth
-    ? pool.filter((eye) => expressions[eye].includes(fixed.mouth!))
-    : pool;
-  const eyes = matching.length ? matching : pool;
+  const matchesMouth = (eye: PrimateEyeId) =>
+    !fixed.mouth || expressions[eye].includes(fixed.mouth);
+  let eyes = pool;
+  if (fixed.mouth && !fixed.eyes && fixed.mouth !== "banana-bite") {
+    const matching = pool.filter(matchesMouth);
+    eyes = matching.length ? matching : PRIMATE_EYE_IDS.filter(matchesMouth);
+  }
   const expression = fixed.eyes ?? eyes[Math.floor(random() * eyes.length)]!;
   const mouths = expressions[expression].filter((mouth) => {
     if (species === "proboscis" && ["yawn", "whistle", "bubblegum", "open"].includes(mouth))
