@@ -3,6 +3,7 @@ import type { PrimateAvatarResult, PrimateCreateOptions } from "./types.js";
 
 const OBSERVED_ATTRIBUTES = [
   "seed",
+  "seed-mode",
   "avatar-id",
   "species",
   "palette",
@@ -102,6 +103,7 @@ export class PangenAvatarElement extends BaseElement {
 
     if (id) opts.id = id;
     if (seed !== undefined) opts.seed = seed;
+    if (attr("seed-mode") === "unrestricted") opts.seedOptions = { mode: "unrestricted" };
     if (species) opts.species = species as PrimateCreateOptions["species"];
     if (palette) opts.palette = palette as PrimateCreateOptions["palette"];
     if (eyes) opts.eyes = eyes as PrimateCreateOptions["eyes"];

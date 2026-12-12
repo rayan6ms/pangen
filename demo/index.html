@@ -96,6 +96,16 @@
         outline-color: #ff8080;
         color: #ffbaba;
       }
+      .seed-mode {
+        width: 100%;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .seed-mode select {
+        width: 66%;
+        font-size: 13px;
+      }
       .actions {
         display: grid;
         width: 100%;
@@ -325,7 +335,7 @@
       <header>
         <h1>pangen</h1>
         <p class="sub">
-          Zero-dependency procedural SVG primate avatar generator — 20 species, 1.5B+ combinations.
+          Generate a look for any of 20 primate species, then customize every detail.
         </p>
       </header>
 
@@ -341,6 +351,13 @@
               title="Paste any pangen:v1:... ID to load it"
             />
           </div>
+          <label class="seed-mode">
+            Seed mode
+            <select id="seedMode" title="Applies to typed seeds and Randomize. Manual choices are always available.">
+              <option value="curated">Curated (v2)</option>
+              <option value="unrestricted">Unrestricted (v1)</option>
+            </select>
+          </label>
           <div class="actions">
             <button id="randomBtn" class="primary" type="button">Randomize</button>
             <button id="copyBtn" type="button">Copy SVG</button>
@@ -517,6 +534,7 @@
       const flipCheck = document.getElementById("flipCheck");
       const animateCheck = document.getElementById("animateCheck");
       const seedInput = document.getElementById("seedInput");
+      const seedMode = document.getElementById("seedMode");
       const avatarIdInput = document.getElementById("avatarId");
       const previewFrame = document.getElementById("previewFrame");
       const previewImg = new Image();
@@ -560,6 +578,7 @@
         for (const kv of rest) {
           const [k, v] = kv.split("=");
           if (k === "shape" && PRIMATE_SHAPES.includes(v)) shape = v;
+          if (k === "mode" && v === "unrestricted") seedMode.value = v;
           if (k === "flip") flip = v === "1" || v === "true";
           if (k === "animate") animate = v === "1" || v === "true";
           if (k === "border" && /^[0-9a-f]{6}$/i.test(v ?? "")) {
@@ -575,6 +594,7 @@
 
       function syncHash() {
         const params = [latestId];
+        if (seedMode.value === "unrestricted") params.push("mode=unrestricted");
         if (shape !== "circle") params.push(`shape=${shape}`);
         if (flip) params.push("flip=1");
         if (animate) params.push("animate=1");
@@ -657,12 +677,14 @@
         [bgSel, "bgColor"],
       ]) {
         el.addEventListener("change", () => {
+          seedInput.value = "";
           state = { ...state, [key]: el.value };
           render();
         });
       }
 
       bgStyleSel.addEventListener("change", () => {
+        seedInput.value = "";
         bgStyle = bgStyleSel.value;
         render();
       });
@@ -704,12 +726,16 @@
         render();
       });
 
-      seedInput.addEventListener("input", () => {
-        if (!seedInput.value.trim()) return;
-        state = configFromSeed(seedInput.value.trim());
+      function generate() {
+        const seed = seedInput.value.trim();
+        if (!seed) return syncHash();
+        state = configFromSeed(seed, { mode: seedMode.value });
         bgStyle = state.bgStyle ?? "spotlight";
         render();
-      });
+      }
+
+      seedInput.addEventListener("input", generate);
+      seedMode.addEventListener("change", generate);
 
       avatarIdInput.addEventListener("input", () => {
         const parsed = parsePrimateConfig(avatarIdInput.value.trim());
@@ -725,11 +751,8 @@
       });
 
       document.getElementById("randomBtn").addEventListener("click", () => {
-        const seed = `rand-${Math.random().toString(36).slice(2)}`;
-        seedInput.value = seed;
-        state = configFromSeed(seed);
-        bgStyle = state.bgStyle ?? "spotlight";
-        render();
+        seedInput.value = `rand-${Math.random().toString(36).slice(2)}`;
+        generate();
       });
 
       copyBtn.addEventListener("click", async () => {

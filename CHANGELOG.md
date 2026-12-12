@@ -2,6 +2,16 @@
 
 All notable changes to `pangen` are documented in this file.
 
+## [0.6.0] - 2026-12-12
+
+### Changed
+- **Seed migration:** seeds now default to curated v2. Set `seedOptions.mode` to `"unrestricted"` to reproduce v0.5.2 trait selection, including its chance defaults. Stored `pangen:v1:` IDs need no migration.
+- Curated rolls use species-specific fit rules, complementary expressions and outfits, and up to three extras. Banana bite is now limited to manual selections, saved IDs, and unrestricted generation.
+- Added a seed mode switch to the playground, `--seed-mode` to the CLI, and `seed-mode` to the web component. Manual overrides remain available in both modes.
+
+### Fixed
+- Redrew the peeled banana and bubblegum, moved bandages away from mouth props, centered round lenses on tarsier eyes, and coordinated outfit colors with headwear.
+
 ## [0.5.2] - 2026-12-11
 
 ### Fixed

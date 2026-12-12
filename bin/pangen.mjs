@@ -48,6 +48,7 @@ Options:
   --flip                 Mirror the avatar horizontally
 
 Seed Constraints:
+  --seed-mode <mode>     curated (default, v2) | unrestricted (legacy, v1)
   --group <name>         Limit seeded species to group (repeatable: great-ape, old-world, new-world, prosimian)
   --bg-tone <tone>       Limit seeded backgrounds to light | dark | all
   --natural-only         Force natural species palette when seeding
@@ -130,6 +131,16 @@ function main(argv) {
       case "--seed":
         options.seed = next();
         break;
+      case "--seed-mode": {
+        const value = next();
+        if (value !== "curated" && value !== "unrestricted") {
+          process.stderr.write("Expected --seed-mode curated or unrestricted\n");
+          process.exit(1);
+        }
+        seedOptions.mode = value;
+        hasSeedOptions = true;
+        break;
+      }
       case "--id":
         options.id = next();
         break;

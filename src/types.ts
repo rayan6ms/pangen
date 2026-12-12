@@ -205,7 +205,10 @@ export type PrimateBorderOption =
       width?: number;
     };
 
+export const PRIMATE_SEED_VERSIONS = { curated: 2, unrestricted: 1 } as const;
+
 export type SeedOptions = {
+  mode?: keyof typeof PRIMATE_SEED_VERSIONS;
   /** Restrict species selection to a subset of species IDs. */
   species?: readonly PrimateSpeciesId[];
   /** Exclude species IDs already assigned (useful for incremental room/lobby joins). */
@@ -216,21 +219,21 @@ export type SeedOptions = {
   palettes?: readonly PrimatePaletteId[];
   /** Probability in [0, 1] of choosing `"natural"` palette when available (default `0.72`). */
   naturalWeight?: number;
-  /** Probability in [0, 1] of adding headwear (default `0.45`). Set `0` to disable. */
+  /** Headwear chance; 0 disables, 1 requests it subject to fit. Unrestricted default: 0.45. */
   headwearChance?: number;
-  /** Probability in [0, 1] of adding glasses (default `0.28`). Set `0` to disable. */
+  /** Glasses chance; 0 disables, 1 requests it subject to fit. Unrestricted default: 0.28. */
   glassesChance?: number;
-  /** Probability in [0, 1] of adding an accessory (default `0.35`). Set `0` to disable. */
+  /** Accessory chance; 0 disables, 1 requests it subject to fit. Unrestricted default: 0.35. */
   accessoryChance?: number;
-  /** Probability in [0, 1] of adding a torso outfit (default `0`). */
+  /** Outfit chance subject to fit. Unrestricted default: 0. */
   outfitChance?: number;
-  /** Probability in [0, 1] of adding earrings on ear-compatible species without headphones (default `0`). */
+  /** Earring chance on compatible species without headphones. Unrestricted default: 0. */
   earringChance?: number;
-  /** Probability in [0, 1] of adding a cheek/face detail (default `0`). */
+  /** Face detail chance subject to fit. Unrestricted default: 0. */
   faceDetailChance?: number;
   /** Explicit pool of 6-digit hex background colors. */
   bgColors?: readonly string[];
-  /** Filter built-in backgrounds by tone when `bgColors` is omitted (default `"all"`). */
+  /** Filter built-in backgrounds by tone. Omit for automatic contrast in curated mode. */
   bgTone?: "all" | "light" | "dark";
   /** Probability in [0, 1] of selecting a non-spotlight `bgStyle` (default `0`). */
   bgStyleChance?: number;

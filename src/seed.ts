@@ -1,6 +1,12 @@
+import { curateV2 } from "./curate.js";
 import { PRIMATE_BG_OPTIONS } from "./palettes-meta.js";
+import { hexLuminance, resolveSpeciesColors } from "./palettes.js";
 import { normalizeHex6, PALETTE_SET, SPECIES_SET } from "./serialize.js";
-import { PRIMATE_SPECIES_LIST, speciesSupportsEarrings } from "./species-meta.js";
+import {
+  PRIMATE_SPECIES_LIST,
+  PRIMATE_SPECIES_MAP,
+  speciesSupportsEarrings,
+} from "./species-meta.js";
 import {
   PRIMATE_ACCESSORY_IDS,
   PRIMATE_BG_COLORS,
@@ -131,19 +137,22 @@ function resolveBgPool(options?: SeedOptions): readonly string[] {
  * while headwear, glasses, and accessories appear cleanly without overcrowding.
  */
 export function configFromSeed(seed: string, options?: SeedOptions): PrimateConfig {
+  return seedWithOverrides(seed, options, {});
+}
+
+export function seedWithOverrides(
+  seed: string,
+  seedOptions: SeedOptions | undefined,
+  fixed: Partial<PrimateConfig>,
+): PrimateConfig {
+  const options = seedOptions ?? {};
   const rng = createPrng(seed);
   const speciesPool = resolveSpeciesPool(options);
   const palettePool = resolvePalettePool(options);
   const bgPool = resolveBgPool(options);
 
-  const naturalWeight = clamp01(options?.naturalWeight, 0.72);
-  const headwearChance = clamp01(options?.headwearChance, 0.45);
-  const glassesChance = clamp01(options?.glassesChance, 0.28);
-  const accessoryChance = clamp01(options?.accessoryChance, 0.35);
-  const outfitChance = clamp01(options?.outfitChance, 0);
-  const earringChance = clamp01(options?.earringChance, 0);
-  const faceDetailChance = clamp01(options?.faceDetailChance, 0);
-  const bgStyleChance = clamp01(options?.bgStyleChance, 0);
+  const naturalWeight = clamp01(options.naturalWeight, 0.72);
+  const bgStyleChance = clamp01(options.bgStyleChance, 0);
 
   const species = pick(speciesPool, rng);
 
@@ -159,6 +168,34 @@ export function configFromSeed(seed: string, options?: SeedOptions): PrimateConf
     palette = pick(palettePool, rng);
   }
 
+  if (options.mode !== "unrestricted") {
+    const subject = fixed.species ?? species;
+    const colors = resolveSpeciesColors(
+      PRIMATE_SPECIES_MAP[subject].natural,
+      fixed.palette ?? palette,
+    );
+    const preferLight =
+      (rng() < 0.7 || hexLuminance(colors.fur) < 0.12) && !options.bgTone && !options.bgColors;
+    const bgColor = pick(preferLight ? LIGHT_BG_COLORS : bgPool, rng);
+    const config: PrimateConfig = {
+      species: subject,
+      palette,
+      headwear: "none",
+      glasses: "none",
+      accessory: "none",
+      bgColor,
+      ...curateV2(subject, options, fixed, rng),
+    };
+    if (bgStyleChance > 0 && rng() < bgStyleChance) config.bgStyle = pick(ALT_BG_STYLES, rng);
+    return config;
+  }
+
+  const headwearChance = clamp01(options.headwearChance, 0.45);
+  const glassesChance = clamp01(options.glassesChance, 0.28);
+  const accessoryChance = clamp01(options.accessoryChance, 0.35);
+  const outfitChance = clamp01(options.outfitChance, 0);
+  const earringChance = clamp01(options.earringChance, 0);
+  const faceDetailChance = clamp01(options.faceDetailChance, 0);
   const eyes = pick(PRIMATE_EYE_IDS, rng);
   const mouth = pick(PRIMATE_MOUTH_IDS, rng);
   const headwear = rng() < headwearChance ? pick(NON_NONE_HEADWEAR, rng) : "none";

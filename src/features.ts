@@ -240,9 +240,12 @@ export function renderMouth(mouth: PrimateMouthId, y: number, darkFace = false):
 
     case "bubblegum":
       return (
-        `<path d="M114 ${y + 1} Q124 ${y + 6} 134 ${y + 1}" stroke="${stroke}" stroke-width="3.8"/>` +
-        `<circle cx="141" cy="${y + 2}" r="11" fill="#f472b6" fill-opacity="0.92" stroke="${INK}" stroke-width="3.2"/>` +
-        `<path d="M135 ${y - 2} Q139 ${y - 6} 145 ${y - 2}" stroke="#fff" stroke-width="2.6" opacity="0.85"/>`
+        `<g transform="translate(128 ${y})">` +
+        `<path d="M-13 0 Q-6 5 2 1" stroke="${stroke}" stroke-width="4"/>` +
+        `<circle cx="17" cy="6" r="16" fill="#f9a8d4" stroke="${INK}" stroke-width="3.2"/>` +
+        `<path d="M4 10 Q20 18 31 3 A14 14 0 0 1 4 10" fill="#f472b6"/>` +
+        `<path d="M8 2 Q10 -3 16 -4" stroke="#fff" stroke-width="3.6"/>` +
+        `<circle cx="22" cy="-3" r="1.8" fill="#fff"/></g>`
       );
 
     case "cat-smile":
@@ -250,9 +253,13 @@ export function renderMouth(mouth: PrimateMouthId, y: number, darkFace = false):
 
     case "banana-bite":
       return (
-        `<path d="M111 ${y - 1} Q128 ${y + 10} 144 ${y - 1}" stroke="${stroke}" stroke-width="4.2"/>` +
-        `<path d="M132 ${y + 3} C146 ${y + 13} 166 ${y + 7} 173 ${y - 11} C160 ${y - 1} 146 ${y + 1} 132 ${y + 3} Z" fill="#fde047" stroke="${INK}" stroke-width="3.2"/>` +
-        `<path d="M172 ${y - 10} L175 ${y - 14}" stroke="#78350f" stroke-width="3.4"/>`
+        `<g transform="translate(128 ${y})">` +
+        `<path d="M-16 -3 Q-3 13 10 -2 Z" fill="#541e26" stroke="${stroke}" stroke-width="3.5"/>` +
+        `<g stroke="${INK}" stroke-width="3">` +
+        `<path d="M-3 4 Q-1 -4 7 0 Q14 7 25 8 L19 20 Q5 16 -3 4Z" fill="#fff3c4"/>` +
+        `<path d="M15 7 Q30 13 47 0 L51 4 Q39 27 15 19Z" fill="#fbbf24"/>` +
+        `<path d="M16 8 Q6 10 8 26 Q14 19 20 18 Q24 29 37 25 Q25 18 26 9 Q21 6 16 8Z" fill="#fde047"/>` +
+        `<path d="M46 1 L50 -5 L55 -1 L51 5Z" fill="#995226"/></g></g>`
       );
 
     case "yawn":
@@ -488,7 +495,7 @@ export function renderGlasses(
   if (glasses === "none") return "";
 
   const lx = 103;
-  const rx = 153;
+  const rx = 256 - lx;
   const templeLeft = Math.max(66, 128 - headRx);
   const templeRight = Math.min(190, 128 + headRx);
   // Gently expand frames for large-eyed species like Tarsier (eyeScale 1.32)
@@ -497,13 +504,16 @@ export function renderGlasses(
   let inner: string;
   switch (glasses) {
     case "round": {
-      const frame = accentColor ?? "#f59e0b";
-      inner =
-        `<circle cx="${lx}" cy="${eyeY}" r="18" fill="#fff" fill-opacity="0.16" stroke="${frame}" stroke-width="4"/>` +
-        `<circle cx="${rx}" cy="${eyeY}" r="18" fill="#fff" fill-opacity="0.16" stroke="${frame}" stroke-width="4"/>` +
-        `<path d="M${lx + 18} ${eyeY} Q128 ${eyeY - 4} ${rx - 18} ${eyeY}" stroke="${frame}" stroke-width="4"/>` +
-        `<path d="M${lx - 18} ${eyeY} L${templeLeft} ${eyeY - 3} M${rx + 18} ${eyeY} L${templeRight} ${eyeY - 3}" stroke="${frame}" stroke-width="3.6"/>`;
-      break;
+      const frame = accentColor ?? (eyeScale > 1.1 ? "#0f766e" : "#f59e0b");
+      const radius = eyeScale > 1.1 ? 23 : 18;
+      const left = eyeScale > 1.1 ? 101 : lx;
+      const right = 256 - left;
+      return (
+        `<circle cx="${left}" cy="${eyeY}" r="${radius}" fill="#fff" fill-opacity="0.16" stroke="${frame}" stroke-width="4"/>` +
+        `<circle cx="${right}" cy="${eyeY}" r="${radius}" fill="#fff" fill-opacity="0.16" stroke="${frame}" stroke-width="4"/>` +
+        `<path d="M${left + radius} ${eyeY} Q128 ${eyeY - 4} ${right - radius} ${eyeY}" stroke="${frame}" stroke-width="4"/>` +
+        `<path d="M${left - radius} ${eyeY} L${templeLeft} ${eyeY - 3} M${right + radius} ${eyeY} L${templeRight} ${eyeY - 3}" stroke="${frame}" stroke-width="3.6"/>`
+      );
     }
 
     case "shades":
@@ -521,11 +531,15 @@ export function renderGlasses(
         `<path d="M84 ${eyeY - 11} H172 M122 ${eyeY - 4} Q128 ${eyeY - 7} 134 ${eyeY - 4}" stroke="#eab308" stroke-width="3.6"/>`;
       break;
 
-    case "monocle":
-      inner =
-        `<circle cx="${rx}" cy="${eyeY}" r="19" fill="#fef9c3" fill-opacity="0.22" stroke="#f59e0b" stroke-width="4"/>` +
-        `<path d="M${rx + 18} ${eyeY + 6} Q${rx + 28} ${eyeY + 34} ${rx + 16} ${eyeY + 64}" stroke="#f59e0b" stroke-width="2.6" stroke-dasharray="4 3"/>`;
-      break;
+    case "monocle": {
+      const radius = eyeScale > 1.1 ? 23 : 19;
+      const center = eyeScale > 1.1 ? 155 : rx;
+      const frame = accentColor ?? (eyeScale > 1.1 ? "#0f766e" : "#f59e0b");
+      return (
+        `<circle cx="${center}" cy="${eyeY}" r="${radius}" fill="#fef9c3" fill-opacity="0.22" stroke="${frame}" stroke-width="4"/>` +
+        `<path d="M${center + radius - 1} ${eyeY + 6} Q${center + 28} ${eyeY + 34} ${center + 16} ${eyeY + 64}" stroke="${frame}" stroke-width="2.6" stroke-dasharray="4 3"/>`
+      );
+    }
 
     case "visor": {
       const tint = accentColor ?? "#0284c7";
@@ -746,7 +760,12 @@ export function renderHeadwear(
   }
 }
 
-export function renderAccessory(accessory: PrimateAccessoryId, accentColor?: string): string {
+export function renderAccessory(
+  accessory: PrimateAccessoryId,
+  accentColor?: string,
+  cheekY = 148,
+  left = false,
+): string {
   switch (accessory) {
     case "none":
       return "";
@@ -787,7 +806,7 @@ export function renderAccessory(accessory: PrimateAccessoryId, accentColor?: str
 
     case "bandaid":
       return (
-        `<g transform="translate(158 148) rotate(-16)">` +
+        `<g transform="translate(${left ? 98 : 158} ${cheekY}) rotate(${left ? 16 : -16})">` +
         `<rect x="-13" y="-6" width="26" height="12" rx="5" fill="#fde68a" stroke="${INK}" stroke-width="2.6"/>` +
         `<rect x="-4" y="-5" width="8" height="10" fill="#f59e0b" opacity="0.45"/>` +
         `<circle cx="-8" cy="-1.5" r="1" fill="#92400e"/>` +

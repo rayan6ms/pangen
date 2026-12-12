@@ -23,6 +23,7 @@ import {
   PRIMATE_OUTFIT_IDS,
   PRIMATE_PALETTE_IDS,
   PRIMATE_PRESETS,
+  PRIMATE_SEED_VERSIONS,
   PRIMATE_SHAPES,
   PRIMATE_SPECIES_IDS,
   PRIMATE_SPECIES_MAP,
@@ -167,7 +168,8 @@ describe("pangen", () => {
 
     // Tarsier glasses expand to frame its oversized iris rings
     const tarsierGlasses = createPrimateAvatar({ species: "tarsier", glasses: "round" });
-    expect(tarsierGlasses.svg).toContain("scale(1.2)");
+    expect(tarsierGlasses.svg).toContain('cx="101" cy="120" r="23"');
+    expect(tarsierGlasses.svg).toContain('cx="155" cy="120" r="23"');
   });
 
   test("generates deterministic avatars with strong avalanche and supports partial overrides", () => {
@@ -186,8 +188,12 @@ describe("pangen", () => {
     });
     expect(overridden.species).toBe("tarsier");
     expect(overridden.headwear).toBe("crown");
-    expect(overridden.eyes).toBe(a.config.eyes);
-    expect(overridden.mouth).toBe(a.config.mouth);
+    expect(["fierce", "curious", "side-eye"]).toContain(overridden.eyes);
+    const legacy = { seed: "macaquiz-player-42", seedOptions: { mode: "unrestricted" } } as const;
+    const original = resolvePrimateConfig(legacy);
+    const customized = resolvePrimateConfig({ ...legacy, species: "tarsier", headwear: "crown" });
+    expect(customized.eyes).toBe(original.eyes);
+    expect(customized.mouth).toBe(original.mouth);
 
     // Sequential seeds should hit a broad spread of species (at least 12 distinct in 40 seeds)
     const speciesSeen = new Set<string>();
@@ -195,6 +201,128 @@ describe("pangen", () => {
       speciesSeen.add(configFromSeed(`player-${i}`).species);
     }
     expect(speciesSeen.size).toBeGreaterThanOrEqual(12);
+  });
+
+  test("versions seeded selection independently of stored avatar IDs", () => {
+    expect(PRIMATE_SEED_VERSIONS).toEqual({ curated: 2, unrestricted: 1 });
+    const curated = configFromSeed("hello", { mode: "curated" });
+    expect(configFromSeed("hello")).toEqual(curated);
+    expect(serializePrimateConfig(curated)).toBe(
+      "pangen:v1:sp=capuchin:p=natural:e=sleepy:m=smile:hw=none:g=none:ac=none:bg=ffe4e6:of=jersey",
+    );
+    const legacy = { mode: "unrestricted" } as const;
+    const previous =
+      "pangen:v1:sp=capuchin:p=natural:e=chill:m=bubblegum:hw=none:g=none:ac=banana-pin:bg=0c4a6e";
+    expect(serializePrimateConfig(configFromSeed("hello", legacy))).toBe(previous);
+    expect(serializePrimateConfig(configFromSeed("abc", legacy))).toBe(
+      "pangen:v1:sp=orangutan:p=jungle:e=wink:m=grin:hw=halo:g=none:ac=banana-pin:bg=ffedd5",
+    );
+    const extended = configFromSeed("hello", {
+      ...legacy,
+      outfitChance: 1,
+      faceDetailChance: 1,
+      earringChance: 1,
+      bgStyleChance: 1,
+    });
+    expect(serializePrimateConfig(extended)).toBe(
+      previous + ":bs=canopy:of=space-suit:er=gold-hoop:fd=star-sticker",
+    );
+    expect(createPrimateRoster(["hello"], { seedOptions: legacy })[0]!.id).toBe(previous);
+  });
+
+  test("curated rolls balance extras and keep distinctive facial features clear", () => {
+    const totals = [0, 0, 0, 0];
+    const sampleSize = 4000;
+    const seen = new Set<string>();
+    for (let index = 0; index < sampleSize; index++) {
+      const config = configFromSeed(`mix-${index}`);
+      const { species, eyes, mouth, glasses, headwear, accessory, outfit, earring, faceDetail } =
+        config;
+      seen.add(species);
+      const extras = [headwear, glasses, accessory, outfit, earring, faceDetail].filter(
+        (item) => item && item !== "none",
+      ).length;
+      expect(extras).toBeLessThanOrEqual(3);
+      totals[extras] = totals[extras]! + 1;
+      expect(mouth).not.toBe("banana-bite");
+      if (mouth === "bubblegum") expect(extras).toBeLessThan(2);
+      if (eyes === "sleepy") expect(["calm", "yawn", "smile"]).toContain(mouth);
+      if (eyes === "tears") {
+        expect(glasses).toBe("none");
+        expect(faceDetail).toBeUndefined();
+      }
+      if (headwear === "headphones" || !speciesSupportsEarrings(species))
+        expect(earring).toBeUndefined();
+      if (species === "tarsier") expect(["none", "round", "monocle"]).toContain(glasses);
+      if (species === "marmoset") expect(headwear).not.toBe("headphones");
+      if (species === "golden-tamarin")
+        expect(["none", "crown", "halo", "flower"]).toContain(headwear);
+      if (species === "proboscis")
+        expect(["yawn", "whistle", "bubblegum", "open"]).not.toContain(mouth);
+      if (species === "mandrill" || species === "emperor-tamarin") {
+        expect(mouth).not.toBe("bubblegum");
+        expect(accessory).not.toBe("bandaid");
+        expect([undefined, "sweat-drop"]).toContain(faceDetail);
+      }
+    }
+    expect(seen.size).toBe(PRIMATE_SPECIES_IDS.length);
+    for (const [count, target] of [0.25, 0.45, 0.25, 0.05].entries()) {
+      expect(Math.abs(totals[count]! / sampleSize - target)).toBeLessThan(0.025);
+    }
+  });
+
+  test("curation respects slot requests without restricting explicit traits or stored IDs", () => {
+    const disabled = {
+      headwearChance: 0,
+      glassesChance: 0,
+      accessoryChance: 0,
+      outfitChance: 0,
+      earringChance: 0,
+      faceDetailChance: 0,
+    };
+    for (let index = 0; index < 50; index++) {
+      const seed = `override-${index}`;
+      const plain = configFromSeed(seed, disabled);
+      expect([plain.headwear, plain.glasses, plain.accessory]).toEqual(["none", "none", "none"]);
+      expect([plain.outfit, plain.earring, plain.faceDetail]).toEqual([
+        undefined,
+        undefined,
+        undefined,
+      ]);
+      const formal = resolvePrimateConfig({
+        seed,
+        headwear: "gradcap",
+        seedOptions: { glassesChance: 1, accessoryChance: 1 },
+      });
+      expect(formal.glasses).toBe("round");
+      expect(formal.accessory).toBe("bowtie");
+      const pinned = resolvePrimateConfig({
+        seed,
+        species: "mandrill",
+        eyes: "tears",
+        seedOptions: { glassesChance: 1, faceDetailChance: 1 },
+      });
+      expect(pinned.glasses).toBe("none");
+      expect(pinned.faceDetail).toBeUndefined();
+    }
+    const manual = createPrimateAvatar({
+      seed: "hello",
+      species: "tarsier",
+      mouth: "banana-bite",
+      glasses: "pixel",
+      headwear: "cap",
+      outfit: "jersey",
+      accessory: "bandaid",
+    });
+    expect(manual.config.mouth).toBe("banana-bite");
+    expect(manual.config.glasses).toBe("pixel");
+    expect(manual.config.accessory).toBe("bandaid");
+    expect(manual.svg).toContain('fill="#1d4ed8"');
+    expect(renderFromId(manual.id)).toBe(manual.svg);
+    const tinted = createPrimateAvatar({ id: manual.id, seed: "abc", accentColor: "#ab12cd" });
+    expect(tinted.id).toBe(manual.id);
+    expect(tinted.svg).not.toContain('fill="#1d4ed8"');
+    expect(tinted.svg).toContain('fill="#ab12cd"');
   });
 
   test("round-trips serialized pangen:v1 configs (presets, bgStyle, and custom hex)", () => {
@@ -456,6 +584,17 @@ describe("pangen", () => {
 
     const lightOnly = configFromSeed("light-seed", { bgTone: "light" });
     expect(lightHexes.has(lightOnly.bgColor)).toBe(true);
+
+    for (let index = 0; index < 50; index++) {
+      const darkCoat = {
+        seed: `contrast-${index}`,
+        species: "gorilla",
+        palette: "natural",
+      } as const;
+      expect(lightHexes.has(resolvePrimateConfig(darkCoat).bgColor)).toBe(true);
+      const custom = resolvePrimateConfig({ ...darkCoat, seedOptions: { bgTone: "dark" } });
+      expect(darkHexes.has(custom.bgColor)).toBe(true);
+    }
 
     // Incremental excludeSpecies for join-as-you-go rooms
     const excluded = configFromSeed("prosimian-join", {
@@ -735,6 +874,13 @@ describe("pangen", () => {
 
     const svgOut = execFileSync("node", [cliPath, "player-42"], { encoding: "utf8" });
     assertBalancedSvgXml(svgOut);
+
+    for (const mode of ["curated", "unrestricted"] as const) {
+      const result = execFileSync("node", [cliPath, "hello", "--seed-mode", mode, "--print-id"], {
+        encoding: "utf8",
+      });
+      expect(result.trim()).toBe(serializePrimateConfig(configFromSeed("hello", { mode })));
+    }
 
     const idOut = execFileSync(
       "node",

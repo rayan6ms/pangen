@@ -1,6 +1,6 @@
 # pangen
 
-Zero-dependency procedural SVG primate avatar generator featuring **20 distinct primate species** and **100B+ combinations** — crisp at 36px mobile badges and 4K displays alike.
+Zero-dependency procedural SVG avatar generator with **20 primate species**, curated seeded looks, and fully customizable traits.
 
 **Interactive Playground:** [rayan6ms.github.io/pangen](https://rayan6ms.github.io/pangen/)
 
@@ -35,6 +35,25 @@ npm install pangen
 
 - **20 species** × **6 coat palettes** (`natural`, `golden`, `frost`, `midnight`, `jungle`, `berry`) × **14 eye expressions** × **14 mouths** × **14 headwear items** × **8 glasses** × **8 accessories** × **7 torso outfits** × **6 earring styles** *(species-aware)* × **7 face details** × **18 curated backgrounds** × **8 background styles**
 - Render modifiers: `shape` (`"square" | "rounded" | "circle"`), `border`, `accentColor`, `colors` overrides, `animate`, `flip`, `size`, and accessible `title` (`role="img"`, `aria-label`, and `<title>`).
+
+## Seed modes and compatibility
+
+**Upgrading from 0.5.2?** The same seed can now produce a different look. Existing `pangen:v1:` IDs still describe the same traits. Store the ID rather than just the seed when an avatar must keep its look.
+
+- **Curated (v2, default)** pairs expressions and chooses from coordinated looks. For example, a graduation cap can go with round glasses and a bow tie. Tarsiers keep their eyes visible, mandrills keep their cheek markings clear, and mouth props stay away from the emperor tamarin's moustache. Banana bite never rolls in this mode. Dark coats get light backgrounds unless you specify `bgTone` or `bgColors`.
+- **Unrestricted (v1)** reproduces the previous seeded trait selection. Headwear, glasses and accessories roll independently at 45%, 28% and 35%. Outfits, earrings and face details are opt-in via their chance settings.
+
+```ts
+import { configFromSeed, createPrimateAvatar } from "pangen";
+
+const current = configFromSeed("player-42");
+const previous = configFromSeed("player-42", { mode: "unrestricted" });
+const legacyAvatar = createPrimateAvatar({ seed: "player-42", seedOptions: { mode: "unrestricted" } });
+```
+
+Curated seeds target 25% with no extras, 45% with one, 25% with two and 5% with three. Extras are headwear, glasses, accessories, outfits, earrings and face details. Each `*Chance` for these slots ranges from 0 (disable) to 1 (request on every roll). Requests take priority over random extras, subject to compatible pairings and the three-item cap. Explicit traits always win, even outside those limits, subject to the existing ear visibility rules. The playground's seed mode affects typed seeds and Randomize, not manual edits or loaded IDs.
+
+The same modes work in `createPrimateRoster` via `seedOptions`, on `<pangen-avatar seed-mode="unrestricted">`, and in the CLI with `--seed-mode unrestricted`. `PRIMATE_SEED_VERSIONS` maps mode names to generator versions, separate from the ID format.
 
 ## Usage
 
@@ -156,7 +175,7 @@ npx pangen --list headwear
 | --- | --- | --- | --- |
 | `id` | `string` | — | Serialized `pangen:v1:...` ID used as base config (explicit traits override it) |
 | `seed` | `string` | — | Deterministic seed string (fills omitted traits when `id` is absent/invalid) |
-| `seedOptions` | `SeedOptions` | — | Constraints for `seed`: `species`, `excludeSpecies`, `groups`, `palettes`, `naturalWeight`, `headwearChance`, `glassesChance`, `accessoryChance`, `bgColors`, `bgTone`, `bgStyleChance` |
+| `seedOptions` | `SeedOptions` | — | Constraints for `seed`: `mode`, `species`, `excludeSpecies`, `groups`, `palettes`, `naturalWeight`, `headwearChance`, `glassesChance`, `accessoryChance`, `outfitChance`, `earringChance`, `faceDetailChance`, `bgColors`, `bgTone`, `bgStyleChance` |
 | `species` | `PrimateSpeciesId` | `"gorilla"` | One of 20 primate species |
 | `palette` | `PrimatePaletteId` | `"natural"` | Coat color theme |
 | `eyes` | `PrimateEyeId` | `"bright"` | One of 14 eye expressions (including `heart`, `dizzy`, `side-eye`, `tears`) |
