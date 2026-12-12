@@ -2,6 +2,14 @@
 
 All notable changes to `pangen` are documented in this file.
 
+## [0.6.2] - 2026-12-12
+
+### Fixed
+- Brows and headwear now make room for each other and for glasses. Tinted lenses preserve eye contrast, and round frames, halos, nostrils, and cheek markings stand out more clearly.
+- Joined the emperor tamarin's moustache into one continuous curl, removed double brows, and separated the gibbon's mouth from its chin ring. Refined grins, fur highlights, and tufts.
+- Kept monocle chains connected, separated the lemur's tail from headphones, and tucked medal ribbons behind ruffs. Cleaned up clothing seams, lei flowers, and party hat stripes.
+- Existing seeds and saved IDs keep their trait selections. The changes affect rendering only.
+
 ## [0.6.1] - 2026-12-12
 
 ### Fixed

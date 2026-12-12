@@ -1,4 +1,5 @@
 import {
+  fitForehead,
   renderAccessory,
   renderBrows,
   renderEarrings,
@@ -6,10 +7,11 @@ import {
   renderFaceDetail,
   renderGlasses,
   renderHeadwear,
+  renderMedalRibbon,
   renderMouth,
   renderOutfit,
 } from "./features.js";
-import { isDarkColor, resolveSpeciesColors } from "./palettes.js";
+import { hexLuminance, isDarkColor, resolveSpeciesColors } from "./palettes.js";
 import { svgToPngBlob } from "./png.js";
 import { DEFAULT_PRIMATE_CONFIG } from "./presets.js";
 import { seedWithOverrides } from "./seed.js";
@@ -286,11 +288,14 @@ function renderResolvedSvg(safe: PrimateConfig, opts: PrimateRenderOptions = {})
     eyeY,
     eyeScale,
     mouthY,
-    cheekY = Math.round((eyeY + mouthY) / 2),
+    cheekY: naturalCheekY = Math.round((eyeY + mouthY) / 2),
     hatY,
     headRx = 58,
     faceRx = 45,
     earX = 72,
+    headphoneY,
+    longRuff = false,
+    cheekSurface = "face",
     earLobe,
     wideShoulders = false,
     eyeBack,
@@ -299,10 +304,16 @@ function renderResolvedSvg(safe: PrimateConfig, opts: PrimateRenderOptions = {})
   } = geom.anchors;
 
   const eyeSurfaceHex = eyeSurface === "accent" ? colors.accent : colors.face;
-  const mouthSurfaceHex = mouthSurface === "accent" ? colors.accent : colors.face;
-  const darkEyes = isDarkColor(eyeSurfaceHex);
   const darkFace = isDarkColor(colors.face);
-  const darkMouth = isDarkColor(mouthSurfaceHex);
+  const darkEyes = eyeSurface === "face" ? darkFace : isDarkColor(eyeSurfaceHex);
+  const darkMouth = mouthSurface === "face" ? darkFace : isDarkColor(colors.accent);
+  const eyeLuminance =
+    safe.glasses === "aviator" || safe.glasses === "visor" ? hexLuminance(eyeSurfaceHex) : 0;
+  const forehead = fitForehead(safe.eyes, safe.glasses, safe.headwear, eyeY, eyeScale, hatY);
+  const cheekY =
+    safe.glasses === "none"
+      ? naturalCheekY
+      : Math.max(naturalCheekY, eyeY + (eyeScale > 1.1 ? 34 : 29));
 
   const safeShape = validOrFallback<PrimateShape>(opts.shape, SHAPE_SET, "square");
   const accentHex = normalizeHex6(opts.accentColor);
@@ -332,6 +343,8 @@ function renderResolvedSvg(safe: PrimateConfig, opts: PrimateRenderOptions = {})
   const isCheekAccessory = safe.accessory === "bandaid";
   const mouthProp = safe.mouth === "banana-bite" || safe.mouth === "bubblegum";
   const neckAccessory = isCheekAccessory ? "" : renderAccessory(safe.accessory, accentCss);
+  const withMedal = safe.accessory === "collar";
+  const ribbon = withMedal ? renderMedalRibbon(accentCss, longRuff) : "";
   const cheekAccessory = isCheekAccessory
     ? renderAccessory(safe.accessory, accentCss, cheekY, mouthProp)
     : "";
@@ -339,6 +352,7 @@ function renderResolvedSvg(safe: PrimateConfig, opts: PrimateRenderOptions = {})
     safe.outfit,
     wideShoulders,
     accentCss ?? pairedOutfitTint(safe),
+    withMedal,
   );
   const neck = `<path d="M104 164 Q110 190 98 204 H158 Q146 190 152 164" fill="${colors.furDark}" stroke="${INK}" stroke-width="4"/>`;
   const torsoLayer = outfitMarkup || geom.shoulders;
@@ -350,17 +364,24 @@ function renderResolvedSvg(safe: PrimateConfig, opts: PrimateRenderOptions = {})
     cheekY,
     headRx,
     faceRx,
-    darkFace,
+    cheekSurface === "accent" ? isDarkColor(colors.accent) : darkFace,
     accentCss,
     isCheekAccessory,
     mouthProp,
   );
   const opaqueLenses = safe.glasses === "pixel" || safe.glasses === "shades";
+  const bgHex = normalizeHex6(opts.bgHex) ?? safe.bgColor;
+  const bgStyle = validOrFallback<PrimateBackgroundStyle>(
+    opts.bgStyle ?? safe.bgStyle,
+    BG_STYLE_SET,
+    "spotlight",
+  );
 
   const character =
     (geom.tail ?? "") +
     neck +
     torsoLayer +
+    ribbon +
     geom.back +
     neckAccessory +
     geom.ears +
@@ -371,19 +392,20 @@ function renderResolvedSvg(safe: PrimateConfig, opts: PrimateRenderOptions = {})
     renderMouth(safe.mouth, mouthY, darkMouth) +
     geom.nose +
     geom.front +
-    renderBrows(safe.eyes, eyeY, eyeScale, safe.glasses, darkFace) +
+    (renderBrows(safe.eyes, forehead.top, eyeScale, darkFace) || geom.browRidge || "") +
     (safe.faceDetail === "sweat-drop" ? "" : faceDetailMarkup) +
     cheekAccessory +
-    renderGlasses(safe.glasses, eyeY, headRx, eyeScale, accentCss) +
+    renderGlasses(safe.glasses, eyeY, headRx, eyeScale, accentCss, {
+      darkSurface: darkFace,
+      tintOpacity: eyeLuminance > 0.12 && eyeLuminance < 0.36 ? 0.18 : 0.35,
+    }) +
     (safe.faceDetail === "sweat-drop" ? faceDetailMarkup : "") +
-    renderHeadwear(safe.headwear, hatY, headRx, earX, accentCss, animate);
+    renderHeadwear(safe.headwear, forehead.hatY, headRx, earX, accentCss, {
+      animate,
+      darkBackground: safe.headwear === "halo" && bgStyle !== "none" && isDarkColor(bgHex),
+      headphoneY,
+    });
 
-  const bgHex = normalizeHex6(opts.bgHex) ?? safe.bgColor;
-  const bgStyle = validOrFallback<PrimateBackgroundStyle>(
-    opts.bgStyle ?? safe.bgStyle,
-    BG_STYLE_SET,
-    "spotlight",
-  );
   const bg = renderBackground(bgHex, bgStyle);
   const border = resolveBorder(opts.border);
   const inset = border?.width ?? 0;

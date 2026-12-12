@@ -798,7 +798,7 @@ describe("pangen", () => {
     const fierce = createPrimateAvatar({ species: "gorilla", eyes: "fierce", animate: true }).svg;
     expect(fierce).toMatch(/class="pg-eyes"[^]*?<\/g>[^]*?stroke-width="4.4"/);
     const scar = createPrimateAvatar({ species: "tarsier", faceDetail: "scar" }).svg;
-    expect(scar).toContain('d="M102 144 l-12 15');
+    expect(scar).toContain('d="M105 144 l-12 15');
     const sweat = createPrimateAvatar({
       species: "tarsier",
       glasses: "shades",
@@ -807,8 +807,8 @@ describe("pangen", () => {
     expect(sweat.indexOf('fill="#38bdf8"')).toBeGreaterThan(sweat.lastIndexOf('fill="#111827"'));
     const lemur = createPrimateAvatar({ species: "lemur", faceDetail: "freckles" });
     const spider = createPrimateAvatar({ species: "spider-monkey", faceDetail: "freckles" });
-    expect(lemur.svg).toContain('<g fill="#92400e"');
-    expect(spider.svg).toContain('<g fill="#fde68a"');
+    expect(lemur.svg).toContain('<g fill="#4c210e"');
+    expect(spider.svg).toContain('<g fill="#fef3c7"');
   });
 
   test("places cheek stickers above markings and opposite competing accessories", () => {
@@ -913,7 +913,7 @@ describe("pangen", () => {
 
     // Tarsier scar renders after eyeBack; Bonobo sweat-drop renders after bangs (front)
     const tarsierScar = createPrimateAvatar({ species: "tarsier", faceDetail: "scar" }).svg;
-    expect(tarsierScar.indexOf('r="22"')).toBeLessThan(tarsierScar.indexOf('stroke="#b91c1c"'));
+    expect(tarsierScar.indexOf('r="22"')).toBeLessThan(tarsierScar.indexOf('stroke="#881337"'));
     const bonoboSweat = createPrimateAvatar({ species: "bonobo", faceDetail: "sweat-drop" }).svg;
     expect(bonoboSweat.indexOf("M184 110 C182 72")).toBeLessThan(
       bonoboSweat.indexOf('fill="#38bdf8"'),

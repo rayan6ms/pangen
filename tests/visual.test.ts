@@ -1,0 +1,150 @@
+import { Resvg } from "@resvg/resvg-js";
+import { describe, expect, test } from "bun:test";
+import { fitForehead, renderBrows, renderGlasses, renderHeadwear } from "../src/features.js";
+import {
+  createPrimateAvatar,
+  hexLuminance,
+  isDarkColor,
+  PRIMATE_GLASSES_IDS,
+  PRIMATE_HEADWEAR_IDS,
+  PRIMATE_PALETTE_IDS,
+  PRIMATE_SPECIES_IDS,
+  PRIMATE_SPECIES_MAP,
+  type PrimateCreateOptions,
+} from "../src/index.js";
+import { buildSpeciesGeometry } from "../src/species.js";
+
+function raster(svg: string) {
+  return new Resvg(svg, { font: { loadSystemFonts: false } }).render().pixels;
+}
+
+function avatar(options: PrimateCreateOptions) {
+  return raster(createPrimateAvatar({ bgStyle: "none", ...options }).svg);
+}
+
+function layer(markup: string) {
+  return raster(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none" stroke-linecap="round" stroke-linejoin="round">${markup}</svg>`,
+  );
+}
+
+function overlap(first: Buffer, second: Buffer) {
+  let count = 0;
+  for (let alpha = 3; alpha < first.length; alpha += 4) {
+    if (first[alpha]! > 128 && second[alpha]! > 128) count++;
+  }
+  return count;
+}
+
+function luminance(image: Buffer, column: number, row: number) {
+  const offset = (row * 256 + column) * 4;
+  return hexLuminance(image.toString("hex", offset, offset + 3));
+}
+
+function contrast(first: number, second: number) {
+  return (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05);
+}
+
+describe("rendered facial details", () => {
+  test("the emperor tamarin's white moustache joins without a second mouth", () => {
+    const image = avatar({ species: "emperor-tamarin", mouth: "smile" });
+    for (let column = 104; column < 152; column++) {
+      let brightest = 0;
+      for (let row = 143; row <= 149; row++) {
+        brightest = Math.max(brightest, luminance(image, column, row));
+      }
+      expect(brightest).toBeGreaterThan(0.65);
+    }
+    for (let row = 151; row < 167; row++) {
+      expect(luminance(image, 128, row)).toBeLessThan(0.1);
+    }
+    expect(luminance(image, 128, 169)).toBeGreaterThan(0.8);
+  });
+
+  test("dark nostrils stand out against the gorilla's muzzle", () => {
+    const image = avatar({ species: "gorilla" });
+    expect(contrast(luminance(image, 118, 144), luminance(image, 128, 144))).toBeGreaterThan(3);
+  });
+
+  test("a gibbon's yawn leaves space between the nose and chin ring", () => {
+    const image = avatar({ species: "gibbon", mouth: "yawn" });
+    for (const row of [147, 170]) expect(luminance(image, 128, row)).toBeLessThan(0.1);
+    for (const row of [150, 168]) expect(luminance(image, 128, row)).toBeGreaterThan(0.8);
+  });
+
+  for (const species of PRIMATE_SPECIES_IDS) {
+    const colors = PRIMATE_SPECIES_MAP[species].natural;
+    const geometry = buildSpeciesGeometry(species, colors);
+    const {
+      eyeY,
+      eyeScale,
+      hatY,
+      headRx,
+      earX,
+      headphoneY,
+      mouthY,
+      cheekY = Math.round((eyeY + mouthY) / 2),
+    } = geometry.anchors;
+
+    test(`${species}: tinted lenses preserve the eye stroke and freckles contrast with the cheek`, () => {
+      const eyeCenter = eyeScale > 1.1 ? 101 : 103;
+      const strokeY = eyeY - Math.round(6 * eyeScale - 1.5);
+      for (const palette of PRIMATE_PALETTE_IDS) {
+        for (const glasses of ["aviator", "visor"] as const) {
+          const image = avatar({ species, palette, glasses, eyes: "happy" });
+          const stroke = luminance(image, eyeCenter, strokeY);
+          const lens = luminance(image, eyeCenter, eyeY + 3);
+          expect(contrast(stroke, lens), `${palette}/${glasses}`).toBeGreaterThanOrEqual(3);
+        }
+        const plain = avatar({ species, palette });
+        const freckles = avatar({ species, palette, faceDetail: "freckles" });
+        let strongest = 1;
+        for (let column = 87; column <= 108; column++) {
+          const dot = luminance(freckles, column, cheekY - 2);
+          const skin = luminance(plain, column, cheekY - 2);
+          strongest = Math.max(strongest, contrast(dot, skin));
+        }
+        expect(strongest, palette).toBeGreaterThanOrEqual(3);
+      }
+    });
+
+    test(`${species}: a medal does not extend past the silhouette`, () => {
+      const plain = avatar({ species });
+      const medal = avatar({ species, accessory: "collar" });
+      expect(luminance(medal, 128, 237)).toBeGreaterThan(0.7);
+      expect(overlap(plain, medal)).toBe(overlap(medal, medal));
+    });
+
+    test(`${species}: brows clear the frames and headwear stays attached`, () => {
+      const head = layer(geometry.head + geometry.front + geometry.ears + geometry.back);
+      const darkSurface = isDarkColor(colors.face);
+      const halo = renderHeadwear("halo", hatY, headRx, earX);
+      expect(overlap(head, layer(`<g transform="translate(0 3)">${halo}</g>`))).toBe(0);
+      const masks = new Map<string, Buffer>();
+      function mask(markup: string) {
+        if (!masks.has(markup)) masks.set(markup, layer(markup));
+        return masks.get(markup)!;
+      }
+      for (const glasses of PRIMATE_GLASSES_IDS) {
+        const frames = mask(
+          renderGlasses(glasses, eyeY, headRx, eyeScale, undefined, { darkSurface }),
+        );
+        for (const eyes of ["curious", "fierce"] as const) {
+          for (const headwear of PRIMATE_HEADWEAR_IDS) {
+            const fit = fitForehead(eyes, glasses, headwear, eyeY, eyeScale, hatY);
+            const brows = mask(renderBrows(eyes, fit.top, eyeScale, darkSurface));
+            const hat = mask(
+              renderHeadwear(headwear, fit.hatY, headRx, earX, undefined, { headphoneY }),
+            );
+            const label = `${eyes}/${glasses}/${headwear}`;
+            expect(overlap(head, brows), label).toBeGreaterThan(100);
+            expect(overlap(brows, frames) + overlap(brows, hat), label).toBe(0);
+            if (headwear !== "none" && headwear !== "halo") {
+              expect(overlap(head, hat), label).toBeGreaterThan(100);
+            }
+          }
+        }
+      }
+    });
+  }
+});
