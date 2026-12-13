@@ -165,6 +165,9 @@ npx pangen "player-42" --print-id
 npx pangen "player-42" --data-uri
 npx pangen "player-42" --base64
 
+# Generate from a curated preset (with optional overrides)
+npx pangen --preset primate-tarsier --headwear wizard -o tarsier.svg
+
 # List valid values for any trait
 npx pangen --list headwear
 ```

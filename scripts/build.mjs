@@ -1,5 +1,6 @@
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
+import { HEX6_RE, ID_OPTIONAL_KEYS, ID_REQUIRED_KEYS, MAX_ID_LENGTH } from "../src/validate.ts";
 
 const updatePreview = process.argv.includes("--preview");
 
@@ -51,12 +52,35 @@ for (const entry of entrypoints) {
 
 execFileSync("bunx", ["tsc", "--emitDeclarationOnly"], { stdio: "inherit" });
 
+// Prune unreferenced internal .d.ts files so only public entrypoint declaration
+// graphs ship in the package tarball.
+const reachableDts = new Set(
+  entrypoints.map((entry) => `${entry.replace(/^src\//, "").replace(/\.ts$/, "")}.d.ts`),
+);
+const queue = [...reachableDts];
+while (queue.length > 0) {
+  const file = queue.pop();
+  const source = readFileSync(`dist/${file}`, "utf8");
+  for (const match of source.matchAll(/(?:from\s+|import\()["']\.\/([^"']+)\.js["']/g)) {
+    const dep = `${match[1]}.d.ts`;
+    if (!reachableDts.has(dep)) {
+      reachableDts.add(dep);
+      queue.push(dep);
+    }
+  }
+}
+for (const file of readdirSync("dist")) {
+  if (file.endsWith(".d.ts") && !reachableDts.has(file)) {
+    rmSync(`dist/${file}`);
+  }
+}
+
 // Mirror .d.ts declarations as .d.cts so CommonJS TypeScript consumers under
 // moduleResolution: "node16" / "nodenext" resolve require() types cleanly.
 for (const file of readdirSync("dist")) {
   if (!file.endsWith(".d.ts")) continue;
   const source = readFileSync(`dist/${file}`, "utf8");
-  const cjsDts = source.replace(/(from\s+["']\.\/[^"']+)\.js(["'])/g, "$1.cjs$2");
+  const cjsDts = source.replace(/(from\s+|import\()(["']\.\/[^"']+)\.js(["'])/g, "$1$2.cjs$3");
   writeFileSync(`dist/${file.slice(0, -5)}.d.cts`, cjsDts);
 }
 
@@ -65,10 +89,11 @@ const pkg = await import("../dist/index.js");
 const schema = {
   version: 1,
   prefix: pkg.PANGEN_PREFIX,
-  maxIdLength: 240,
+  maxIdLength: MAX_ID_LENGTH,
+  bgPattern: HEX6_RE.source,
   idKeys: {
-    required: ["sp", "p", "e", "m", "hw", "g", "ac", "bg"],
-    optional: ["bs", "of", "er", "fd"],
+    required: [...ID_REQUIRED_KEYS],
+    optional: [...ID_OPTIONAL_KEYS],
   },
   seedVersions: { ...pkg.PRIMATE_SEED_VERSIONS },
   groups: [...pkg.PRIMATE_GROUPS],

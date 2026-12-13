@@ -107,6 +107,24 @@ describe("rendered facial details", () => {
     for (const row of [150, 168]) expect(luminance(image, 128, row)).toBeGreaterThan(0.8);
   });
 
+  test("custom color overrides preserve nostril contrast on squirrel-monkey and baboon", () => {
+    const lightMuzzleSquirrel = avatar({
+      species: "squirrel-monkey",
+      colors: { accent: "#f8fafc" },
+    });
+    expect(
+      contrast(luminance(lightMuzzleSquirrel, 122, 145), luminance(lightMuzzleSquirrel, 128, 145)),
+    ).toBeGreaterThan(3);
+
+    const darkSnoutBaboon = avatar({
+      species: "baboon",
+      colors: { faceShadow: "#1e1b4b" },
+    });
+    expect(
+      contrast(luminance(darkSnoutBaboon, 121, 145), luminance(darkSnoutBaboon, 128, 145)),
+    ).toBeGreaterThan(3);
+  });
+
   for (const species of PRIMATE_SPECIES_IDS) {
     const colors = PRIMATE_SPECIES_MAP[species].natural;
     const geometry = buildSpeciesGeometry(species, colors);

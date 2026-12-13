@@ -1,22 +1,14 @@
+import { DEFAULT_PRIMATE_CONFIG } from "./defaults.js";
 import type { PrimatePreset } from "./types.js";
 
-export const PRIMATE_PRESETS: readonly PrimatePreset[] = [
+const RAW_PRIMATE_PRESETS: readonly PrimatePreset[] = [
   {
     id: "primate-gorilla",
     labelEn: "Gorilla",
     labelPt: "Gorila",
     shell: "#dbeafe",
     ring: "#60a5fa",
-    config: {
-      species: "gorilla",
-      palette: "natural",
-      eyes: "bright",
-      mouth: "smirk",
-      headwear: "none",
-      glasses: "none",
-      accessory: "none",
-      bgColor: "dbeafe",
-    },
+    config: DEFAULT_PRIMATE_CONFIG,
   },
   {
     id: "primate-orangutan",
@@ -343,4 +335,10 @@ export const PRIMATE_PRESETS: readonly PrimatePreset[] = [
   },
 ] as const;
 
-export const DEFAULT_PRIMATE_CONFIG = PRIMATE_PRESETS[0]!.config;
+export const PRIMATE_PRESETS: readonly PrimatePreset[] = /*#__PURE__*/ Object.freeze(
+  RAW_PRIMATE_PRESETS.map((preset) =>
+    Object.freeze({ ...preset, config: Object.freeze(preset.config) }),
+  ),
+);
+
+export { DEFAULT_PRIMATE_CONFIG };

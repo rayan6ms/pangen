@@ -1,17 +1,42 @@
+import type { PrimatePngBlob } from "./types.js";
+
 const MAX_PNG_SIZE = 4096;
 
-function withExplicitSvgDimensions(svg: string, px: number): string {
-  return svg.replace(/<svg\b([^>]*)>/, (_match, attrs: string) => {
-    const cleaned = attrs.replace(/\s+width="[^"]*"/g, "").replace(/\s+height="[^"]*"/g, "");
+function prepareSvgForRasterization(svg: string, px: number): string {
+  let clipDef: { id: string; shape: string } | null = null;
+  const sized = svg.replace(/<svg\b([^>]*)>/, (_match, attrs: string) => {
+    let cleaned = attrs
+      .replace(/\s+width=(?:"[^"]*"|'[^']*')/g, "")
+      .replace(/\s+height=(?:"[^"]*"|'[^']*')/g, "");
+    const cssClipMatch = cleaned.match(
+      /\s+clip-path=(?:"(circle\(50%\)|inset\(0 round 18\.75%\))"|'(circle\(50%\)|inset\(0 round 18\.75%\))')/,
+    );
+    if (cssClipMatch) {
+      const val = cssClipMatch[1] ?? cssClipMatch[2];
+      cleaned = cleaned.replace(cssClipMatch[0], "");
+      clipDef =
+        val === "circle(50%)"
+          ? { id: "pg-png-clip-circle", shape: '<circle cx="128" cy="128" r="128"/>' }
+          : { id: "pg-png-clip-rounded", shape: '<rect width="256" height="256" rx="48"/>' };
+    }
     return `<svg${cleaned} width="${px}" height="${px}">`;
   });
+
+  if (!clipDef) return sized;
+  const { id, shape } = clipDef;
+  const openEnd = sized.indexOf(">");
+  const closeStart = sized.lastIndexOf("</svg>");
+  if (openEnd === -1 || closeStart <= openEnd) return sized;
+  const openTag = sized.slice(0, openEnd + 1);
+  const inner = sized.slice(openEnd + 1, closeStart);
+  return `${openTag}<defs><clipPath id="${id}">${shape}</clipPath></defs><g clip-path="url(#${id})">${inner}</g></svg>`;
 }
 
 /**
  * Rasterizes a pangen SVG string into a PNG `Blob` using the browser Canvas API.
  * Only intended for browser environments with `document` and `Image`.
  */
-export async function svgToPngBlob(svg: string, size = 512): Promise<Blob> {
+export async function svgToPngBlob(svg: string, size = 512): Promise<PrimatePngBlob> {
   if (
     typeof document === "undefined" ||
     typeof Image === "undefined" ||
@@ -24,7 +49,7 @@ export async function svgToPngBlob(svg: string, size = 512): Promise<Blob> {
 
   const px =
     Number.isFinite(size) && size > 0 ? Math.min(MAX_PNG_SIZE, Math.max(1, Math.round(size))) : 512;
-  const sizedSvg = withExplicitSvgDimensions(svg, px);
+  const sizedSvg = prepareSvgForRasterization(svg, px);
   const svgBlob = new Blob([sizedSvg], { type: "image/svg+xml;charset=utf-8" });
   const objectUrl = URL.createObjectURL(svgBlob);
 

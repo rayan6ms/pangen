@@ -50,6 +50,9 @@ export class PangenAvatarElement extends BaseElement {
   #img: HTMLImageElement | null = null;
   #style: HTMLStyleElement | null = null;
   #latest: PrimateAvatarResult | null = null;
+  #lastStyle = "";
+  #lastSvg = "";
+  #lastAlt = "";
 
   constructor() {
     super();
@@ -137,12 +140,23 @@ export class PangenAvatarElement extends BaseElement {
       opts.size = Math.max(1, Math.round(size));
     }
     const dimensions = opts.size ? `width:${opts.size}px;height:${opts.size}px` : "";
-    this.#style.textContent = `:host{display:inline-block;line-height:0;${dimensions}}img{display:block;width:100%;height:100%}`;
+    const styleText = `:host{display:inline-block;line-height:0;${dimensions}}img{display:block;width:100%;height:100%}`;
+    if (styleText !== this.#lastStyle) {
+      this.#lastStyle = styleText;
+      this.#style.textContent = styleText;
+    }
 
     const result = createPrimateAvatar(opts);
     this.#latest = result;
-    this.#img.src = result.toDataUri();
-    this.#img.alt = title ?? `${PRIMATE_SPECIES_MAP[result.config.species].labelEn} avatar`;
+    if (result.svg !== this.#lastSvg) {
+      this.#lastSvg = result.svg;
+      this.#img.src = result.toDataUri();
+    }
+    const alt = title ?? `${PRIMATE_SPECIES_MAP[result.config.species].labelEn} avatar`;
+    if (alt !== this.#lastAlt) {
+      this.#lastAlt = alt;
+      this.#img.alt = alt;
+    }
   }
 }
 

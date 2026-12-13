@@ -1,8 +1,6 @@
 import { isDarkColor } from "./palettes.js";
 import type { PrimateSpeciesId, SpeciesColors } from "./types.js";
 
-export { PRIMATE_SPECIES_LIST, PRIMATE_SPECIES_MAP } from "./species-meta.js";
-
 export const INK = "#1c171a";
 
 export type SpeciesGeometry = {
@@ -317,6 +315,9 @@ export function buildSpeciesGeometry(species: PrimateSpeciesId, c: SpeciesColors
           `<path d="M88 112 C88 94 106 88 128 88 C150 88 168 94 168 112 C168 152 154 186 128 186 C102 186 88 152 88 112 Z" fill="${c.face}" stroke="${INK}" stroke-width="3.2"/>`,
         nose:
           `<path d="M110 132 L146 132 L142 152 C138 157 118 157 114 152 Z" fill="${c.faceShadow}" stroke="${INK}" stroke-width="3"/>` +
+          (isDarkColor(c.faceShadow)
+            ? `<ellipse cx="128" cy="145" rx="14" ry="8" fill="#fff" opacity="0.34"/>`
+            : "") +
           `<circle cx="121" cy="145" r="3.4" fill="${INK}"/>` +
           `<circle cx="135" cy="145" r="3.4" fill="${INK}"/>`,
         front: "",
@@ -529,9 +530,14 @@ export function buildSpeciesGeometry(species: PrimateSpeciesId, c: SpeciesColors
           `<ellipse cx="128" cy="126" rx="57" ry="59" fill="${c.fur}" stroke="${INK}" stroke-width="4.5"/>` +
           `<path d="M82 122 C82 96 100 88 116 96 C122 99 125 104 128 104 C131 104 134 99 140 96 C156 88 174 96 174 122 C174 156 156 184 128 184 C100 184 82 156 82 122 Z" fill="${c.face}" stroke="${INK}" stroke-width="3.2"/>` +
           `<ellipse cx="128" cy="158" rx="28" ry="23" fill="${c.accent}" stroke="${INK}" stroke-width="3"/>`,
-        nose:
-          `<circle cx="122" cy="145" r="3" fill="#e2e8f0" opacity="0.45"/>` +
-          `<circle cx="134" cy="145" r="3" fill="#e2e8f0" opacity="0.45"/>`,
+        nose: (() => {
+          const nostrilFill = isDarkColor(c.accent) ? "#e2e8f0" : INK;
+          const nostrilOpacity = isDarkColor(c.accent) ? ' opacity="0.45"' : "";
+          return (
+            `<circle cx="122" cy="145" r="3" fill="${nostrilFill}"${nostrilOpacity}/>` +
+            `<circle cx="134" cy="145" r="3" fill="${nostrilFill}"${nostrilOpacity}/>`
+          );
+        })(),
         front: "",
         anchors: {
           eyeY: 118,

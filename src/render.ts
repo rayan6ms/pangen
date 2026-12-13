@@ -13,7 +13,7 @@ import {
 } from "./features.js";
 import { hexLuminance, isDarkColor, resolveSpeciesColors } from "./palettes.js";
 import { svgToPngBlob } from "./png.js";
-import { DEFAULT_PRIMATE_CONFIG } from "./presets.js";
+import { DEFAULT_PRIMATE_CONFIG } from "./defaults.js";
 import { seedWithOverrides } from "./seed.js";
 import { parsePrimateConfig, serializePrimateConfig } from "./serialize.js";
 import { buildSpeciesGeometry, INK } from "./species.js";
@@ -56,7 +56,8 @@ function escapeXml(text: string): string {
     .replaceAll("'", "&#39;");
 }
 
-const DATA_URI_ESCAPE_RE = /[%#<>"'\r\n]/g;
+const DATA_URI_COMPACT_RE = /[%#<>"\\\r\n]/g;
+const DATA_URI_FALLBACK_RE = /[%#<>"'\\\r\n]/g;
 const DATA_URI_ESCAPE_MAP: Record<string, string> = {
   "%": "%25",
   "#": "%23",
@@ -64,6 +65,7 @@ const DATA_URI_ESCAPE_MAP: Record<string, string> = {
   ">": "%3E",
   '"': "'",
   "'": "%27",
+  "\\": "%5C",
   "\r": "",
   "\n": "",
 };
@@ -73,7 +75,10 @@ const DATA_URI_ESCAPE_MAP: Record<string, string> = {
  * than `encodeURIComponent` while remaining valid in `<img src>` and double-quoted CSS `url("...")`).
  */
 export function svgToDataUri(svg: string): string {
-  return `data:image/svg+xml;charset=utf-8,${svg.replace(DATA_URI_ESCAPE_RE, (ch) => DATA_URI_ESCAPE_MAP[ch] ?? ch)}`;
+  if (!svg.includes("'")) {
+    return `data:image/svg+xml;charset=utf-8,${svg.replace(DATA_URI_COMPACT_RE, (ch) => DATA_URI_ESCAPE_MAP[ch] ?? ch)}`;
+  }
+  return `data:image/svg+xml;charset=utf-8,${svg.replace(DATA_URI_FALLBACK_RE, (ch) => (ch === '"' ? "%22" : (DATA_URI_ESCAPE_MAP[ch] ?? ch)))}`;
 }
 
 /**
@@ -94,13 +99,14 @@ export function svgToBase64DataUri(svg: string): string {
  * Precedence: explicit traits > parsed `id` > `seed` > `DEFAULT_PRIMATE_CONFIG`.
  * Never throws or injects unescaped markup even if called with untrusted JS input.
  */
-export function resolvePrimateConfig(options: PrimateCreateOptions = {}): PrimateConfig {
-  const fromId = typeof options.id === "string" ? parsePrimateConfig(options.id) : null;
-  const fixed = fixedTraits(options);
+export function resolvePrimateConfig(options?: PrimateCreateOptions): PrimateConfig {
+  const input = options ?? {};
+  const fromId = typeof input.id === "string" ? parsePrimateConfig(input.id) : null;
+  const fixed = fixedTraits(input);
   const base =
     fromId ??
-    (typeof options.seed === "string"
-      ? seedWithOverrides(options.seed, options.seedOptions, fixed)
+    (typeof input.seed === "string"
+      ? seedWithOverrides(input.seed, input.seedOptions, fixed)
       : DEFAULT_PRIMATE_CONFIG);
 
   const {
@@ -116,14 +122,14 @@ export function resolvePrimateConfig(options: PrimateCreateOptions = {}): Primat
     faceDetail,
   } = { ...base, ...fixed };
 
-  const rawBg = typeof options.bgColor === "string" ? options.bgColor.trim().toLowerCase() : "";
+  const rawBg = typeof input.bgColor === "string" ? input.bgColor.trim().toLowerCase() : "";
   const isTransparentAlias = rawBg === "transparent";
-  const bgColor = normalizeHex6(options.bgColor) ?? base.bgColor;
+  const bgColor = normalizeHex6(input.bgColor) ?? base.bgColor;
 
   const bgStyle = isTransparentAlias
     ? "none"
     : validOrFallback<PrimateBackgroundStyle>(
-        options.bgStyle,
+        input.bgStyle,
         BG_STYLE_SET,
         base.bgStyle ?? "spotlight",
       );
@@ -294,10 +300,11 @@ function pairedOutfitTint({ headwear, glasses, outfit }: PrimateConfig): string 
   if (outfit === "jersey" && headwear === "cap") return "#1d4ed8";
 }
 
-function renderResolvedSvg(safe: PrimateConfig, opts: PrimateRenderOptions = {}): string {
+function renderResolvedSvg(safe: PrimateConfig, opts?: PrimateRenderOptions): string {
+  const renderOpts = opts ?? {};
   const meta = PRIMATE_SPECIES_MAP[safe.species];
   const resolvedColors = resolveSpeciesColors(meta.natural, safe.palette);
-  const colors = applyColorOverrides(resolvedColors, opts.colors);
+  const colors = applyColorOverrides(resolvedColors, renderOpts.colors);
   const geom = buildSpeciesGeometry(safe.species, colors);
   const {
     eyeY,
@@ -330,22 +337,22 @@ function renderResolvedSvg(safe: PrimateConfig, opts: PrimateRenderOptions = {})
       ? naturalCheekY
       : Math.max(naturalCheekY, eyeY + (eyeScale > 1.1 ? 34 : 29));
 
-  const safeShape = validOrFallback<PrimateShape>(opts.shape, SHAPE_SET, "square");
-  const safeClipMode = validOrFallback<PrimateClipMode>(opts.clipMode, CLIP_MODE_SET, "css");
-  const accentHex = normalizeHex6(opts.accentColor);
+  const safeShape = validOrFallback<PrimateShape>(renderOpts.shape, SHAPE_SET, "square");
+  const safeClipMode = validOrFallback<PrimateClipMode>(renderOpts.clipMode, CLIP_MODE_SET, "css");
+  const accentHex = normalizeHex6(renderOpts.accentColor);
   const accentCss = accentHex ? `#${accentHex}` : undefined;
-  const animate = opts.animate === true;
+  const animate = renderOpts.animate === true;
 
   const size =
-    typeof opts.size === "number" && Number.isFinite(opts.size) && opts.size > 0
-      ? Math.max(1, Math.round(opts.size))
+    typeof renderOpts.size === "number" && Number.isFinite(renderOpts.size) && renderOpts.size > 0
+      ? Math.max(1, Math.round(renderOpts.size))
       : undefined;
   const sizeAttr = size ? ` width="${size}" height="${size}"` : "";
 
   let a11yAttr: string;
   let titleTag: string;
-  if (typeof opts.title === "string" && opts.title.length > 0) {
-    const escapedTitle = escapeXml(opts.title);
+  if (typeof renderOpts.title === "string" && renderOpts.title.length > 0) {
+    const escapedTitle = escapeXml(renderOpts.title);
     a11yAttr = ` role="img" aria-label="${escapedTitle}"`;
     titleTag = `<title>${escapedTitle}</title>`;
   } else {
@@ -355,7 +362,9 @@ function renderResolvedSvg(safe: PrimateConfig, opts: PrimateRenderOptions = {})
 
   const defsClip = safeClipMode === "defs" ? shapeClipDefs(safeShape) : null;
   const clipAttr = defsClip ? "" : shapeClipAttr(safeShape);
-  const styleTag = animate ? ANIMATE_STYLE : "";
+  const opaqueLenses = safe.glasses === "pixel" || safe.glasses === "shades";
+  const hasAnimatedTarget = animate && (!opaqueLenses || safe.headwear === "halo");
+  const styleTag = hasAnimatedTarget ? ANIMATE_STYLE : "";
 
   const isCheekAccessory = safe.accessory === "bandaid";
   const mouthProp = safe.mouth === "banana-bite" || safe.mouth === "bubblegum";
@@ -363,7 +372,7 @@ function renderResolvedSvg(safe: PrimateConfig, opts: PrimateRenderOptions = {})
   const withMedal = safe.accessory === "collar";
   const ribbon = withMedal ? renderMedalRibbon(accentCss, longRuff) : "";
   const cheekAccessory = isCheekAccessory
-    ? renderAccessory(safe.accessory, accentCss, cheekY, mouthProp)
+    ? renderAccessory(safe.accessory, accentCss, cheekY, mouthProp, faceRx)
     : "";
   const outfitMarkup = renderOutfit(
     safe.outfit,
@@ -386,14 +395,14 @@ function renderResolvedSvg(safe: PrimateConfig, opts: PrimateRenderOptions = {})
     isCheekAccessory,
     mouthProp,
   );
-  const opaqueLenses = safe.glasses === "pixel" || safe.glasses === "shades";
-  const rawBgHex = typeof opts.bgHex === "string" ? opts.bgHex.trim().toLowerCase() : "";
+  const rawBgHex =
+    typeof renderOpts.bgHex === "string" ? renderOpts.bgHex.trim().toLowerCase() : "";
   const isTransparentBgHex = rawBgHex === "transparent";
-  const bgHex = normalizeHex6(opts.bgHex) ?? safe.bgColor;
+  const bgHex = normalizeHex6(renderOpts.bgHex) ?? safe.bgColor;
   const bgStyle = isTransparentBgHex
     ? "none"
     : validOrFallback<PrimateBackgroundStyle>(
-        opts.bgStyle ?? safe.bgStyle,
+        renderOpts.bgStyle ?? safe.bgStyle,
         BG_STYLE_SET,
         "spotlight",
       );
@@ -428,10 +437,10 @@ function renderResolvedSvg(safe: PrimateConfig, opts: PrimateRenderOptions = {})
     });
 
   const bg = renderBackground(bgHex, bgStyle);
-  const border = resolveBorder(opts.border);
+  const border = resolveBorder(renderOpts.border);
   const inset = border?.width ?? 0;
   const fit = inset ? `translate(${inset} ${inset}) scale(${(256 - 2 * inset) / 256})` : "";
-  const flip = opts.flip ? "translate(256 0) scale(-1 1)" : "";
+  const flip = renderOpts.flip ? "translate(256 0) scale(-1 1)" : "";
   const transform = [fit, flip].filter(Boolean).join(" ");
   const transformAttr = transform ? ` transform="${transform}"` : "";
   const wrapped = `<g stroke-linecap="round" stroke-linejoin="round"${transformAttr}>${character}</g>`;
@@ -457,20 +466,21 @@ export function renderFromId(id: string, opts: PrimateRenderOptions = {}): strin
   return renderResolvedSvg(parsed, opts);
 }
 
-export function createPrimateAvatar(options: PrimateCreateOptions = {}): PrimateAvatarResult {
-  const config = resolvePrimateConfig(options);
+export function createPrimateAvatar(options?: PrimateCreateOptions): PrimateAvatarResult {
+  const input = options ?? {};
+  const config = resolvePrimateConfig(input);
   const svg = renderResolvedSvg(config, {
-    size: options.size,
-    title: options.title,
+    size: input.size,
+    title: input.title,
     bgStyle: config.bgStyle,
     bgHex: config.bgColor,
-    flip: options.flip,
-    shape: options.shape,
-    clipMode: options.clipMode,
-    border: options.border,
-    accentColor: options.accentColor,
-    colors: options.colors,
-    animate: options.animate,
+    flip: input.flip,
+    shape: input.shape,
+    clipMode: input.clipMode,
+    border: input.border,
+    accentColor: input.accentColor,
+    colors: input.colors,
+    animate: input.animate,
   });
   const id = serializePrimateConfig(config);
   return {

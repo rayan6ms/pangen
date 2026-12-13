@@ -660,8 +660,8 @@
         previewFrame.className = `preview-avatar shape-${shape}`;
       }
 
-      function render() {
-        const res = createPrimateAvatar({
+      function currentRenderOptions(extra = {}) {
+        return {
           ...state,
           bgStyle,
           flip,
@@ -669,7 +669,13 @@
           animate,
           border: useBorder ? { color: borderHex, width: 10 } : undefined,
           accentColor: useAccent ? accentHex : undefined,
-        });
+          ...extra,
+        };
+      }
+
+      function render() {
+        const res = createPrimateAvatar(currentRenderOptions());
+        state = { ...res.config };
         latestSvg = res.svg;
         latestId = res.id;
         for (const card of grid.children) {
@@ -816,14 +822,16 @@
       }
 
       document.getElementById("downloadSvgBtn").addEventListener("click", () => {
-        const blob = new Blob([latestSvg], { type: "image/svg+xml" });
+        const exportSvg = createPrimateAvatar(currentRenderOptions({ clipMode: "defs" })).svg;
+        const blob = new Blob([exportSvg], { type: "image/svg+xml" });
         triggerDownload(blob, `pangen-${state.species}.svg`);
       });
 
       const downloadPngBtn = document.getElementById("downloadPngBtn");
       downloadPngBtn.addEventListener("click", async () => {
         try {
-          const blob = await svgToPngBlob(latestSvg, 512);
+          const exportSvg = createPrimateAvatar(currentRenderOptions({ clipMode: "defs" })).svg;
+          const blob = await svgToPngBlob(exportSvg, 512);
           triggerDownload(blob, `pangen-${state.species}.png`);
         } catch {
           flashButton(downloadPngBtn, "PNG failed", "Download PNG");

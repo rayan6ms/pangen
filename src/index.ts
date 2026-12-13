@@ -32,6 +32,7 @@ export {
   type PrimateMouthId,
   type PrimateOutfitId,
   type PrimatePaletteId,
+  type PrimatePngBlob,
   type PrimatePreset,
   type PrimateRenderOptions,
   type PrimateRosterOptions,

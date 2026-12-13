@@ -1,17 +1,17 @@
-import {
-  PRIMATE_BG_COLORS,
-  type PrimateAccessoryId,
-  type PrimateBackgroundStyle,
-  type PrimateConfig,
-  type PrimateEarringId,
-  type PrimateEyeId,
-  type PrimateFaceDetailId,
-  type PrimateGlassesId,
-  type PrimateHeadwearId,
-  type PrimateMouthId,
-  type PrimateOutfitId,
-  type PrimatePaletteId,
-  type PrimateSpeciesId,
+import { DEFAULT_PRIMATE_CONFIG } from "./defaults.js";
+import type {
+  PrimateAccessoryId,
+  PrimateBackgroundStyle,
+  PrimateConfig,
+  PrimateEarringId,
+  PrimateEyeId,
+  PrimateFaceDetailId,
+  PrimateGlassesId,
+  PrimateHeadwearId,
+  PrimateMouthId,
+  PrimateOutfitId,
+  PrimatePaletteId,
+  PrimateSpeciesId,
 } from "./types.js";
 import {
   ACCESSORY_SET,
@@ -40,14 +40,38 @@ export function isPrimateAvatarId(value: string): value is `pangen:v1:${string}`
 }
 
 export function serializePrimateConfig(cfg: PrimateConfig): `pangen:v1:${string}` {
-  const species = validOrFallback<PrimateSpeciesId>(cfg?.species, SPECIES_SET, "gorilla");
-  const palette = validOrFallback<PrimatePaletteId>(cfg?.palette, PALETTE_SET, "natural");
-  const eyes = validOrFallback<PrimateEyeId>(cfg?.eyes, EYE_SET, "bright");
-  const mouth = validOrFallback<PrimateMouthId>(cfg?.mouth, MOUTH_SET, "smirk");
-  const headwear = validOrFallback<PrimateHeadwearId>(cfg?.headwear, HEADWEAR_SET, "none");
-  const glasses = validOrFallback<PrimateGlassesId>(cfg?.glasses, GLASSES_SET, "none");
-  const accessory = validOrFallback<PrimateAccessoryId>(cfg?.accessory, ACCESSORY_SET, "none");
-  const bg = normalizeHex6(cfg?.bgColor) ?? PRIMATE_BG_COLORS[0];
+  const species = validOrFallback<PrimateSpeciesId>(
+    cfg?.species,
+    SPECIES_SET,
+    DEFAULT_PRIMATE_CONFIG.species,
+  );
+  const palette = validOrFallback<PrimatePaletteId>(
+    cfg?.palette,
+    PALETTE_SET,
+    DEFAULT_PRIMATE_CONFIG.palette,
+  );
+  const eyes = validOrFallback<PrimateEyeId>(cfg?.eyes, EYE_SET, DEFAULT_PRIMATE_CONFIG.eyes);
+  const mouth = validOrFallback<PrimateMouthId>(
+    cfg?.mouth,
+    MOUTH_SET,
+    DEFAULT_PRIMATE_CONFIG.mouth,
+  );
+  const headwear = validOrFallback<PrimateHeadwearId>(
+    cfg?.headwear,
+    HEADWEAR_SET,
+    DEFAULT_PRIMATE_CONFIG.headwear,
+  );
+  const glasses = validOrFallback<PrimateGlassesId>(
+    cfg?.glasses,
+    GLASSES_SET,
+    DEFAULT_PRIMATE_CONFIG.glasses,
+  );
+  const accessory = validOrFallback<PrimateAccessoryId>(
+    cfg?.accessory,
+    ACCESSORY_SET,
+    DEFAULT_PRIMATE_CONFIG.accessory,
+  );
+  const bg = normalizeHex6(cfg?.bgColor) ?? DEFAULT_PRIMATE_CONFIG.bgColor;
 
   let out = `${PANGEN_PREFIX}sp=${species}:p=${palette}:e=${eyes}:m=${mouth}:hw=${headwear}:g=${glasses}:ac=${accessory}:bg=${bg}`;
   if (cfg?.bgStyle && cfg.bgStyle !== "spotlight" && BG_STYLE_SET.has(cfg.bgStyle)) {

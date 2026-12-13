@@ -100,6 +100,7 @@ function dress(
 
   const collect = (strict: boolean) => {
     let best = 0;
+    let bestPriority = 0;
     const found: { look: Look; available: Slot[] }[] = [];
     for (const { look, order } of wardrobes) {
       if (strict && pinned.some((slot) => look[slot] !== fixed[slot])) continue;
@@ -134,15 +135,19 @@ function dress(
       if (score > best) {
         found.length = 0;
         best = score;
+        bestPriority = priority;
       }
       found.push({ look, available });
     }
-    return found;
+    return { found, bestPriority };
   };
 
-  let candidates = collect(true);
-  if (!candidates.length && pinned.length > 0) {
-    candidates = collect(false);
+  let { found: candidates, bestPriority } = collect(true);
+  if (pinned.length > 0 && (!candidates.length || bestPriority < Math.min(count, requested.size))) {
+    const relaxed = collect(false);
+    if (!candidates.length || relaxed.bestPriority > bestPriority) {
+      candidates = relaxed.found;
+    }
   }
   if (!candidates.length) return {};
   const { look, available } = candidates[Math.floor(random() * candidates.length)]!;
@@ -230,6 +235,7 @@ export function curateV2(
         species !== "mandrill" &&
         look.glasses !== "monocle" &&
         look.accessory !== "bandaid" &&
+        (!look.faceDetail || look.faceDetail === "none") &&
         slots.filter((slot) => look[slot] && look[slot] !== "none").length < 2
       );
     return true;

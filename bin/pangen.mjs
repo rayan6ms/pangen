@@ -19,6 +19,7 @@ import {
   PRIMATE_PRESETS,
   PRIMATE_SHAPES,
   PRIMATE_SPECIES_IDS,
+  serializePrimateConfig,
 } from "../dist/index.js";
 
 const HELP = `pangen — Procedural primate SVG avatar generator
@@ -29,6 +30,7 @@ Usage:
 Options:
   --seed <string>        Deterministic seed (or pass as first positional arg)
   --id <pangen:v1:...>   Base avatar from a serialized pangen ID
+  --preset <id>          Base avatar from a curated preset (see --list presets)
   --species <id>         Primate species (e.g. gorilla, emperor-tamarin, tarsier)
   --palette <id>         Coat palette (natural, golden, frost, midnight, jungle, berry)
   --eyes <id>            Eye expression
@@ -96,6 +98,7 @@ const LISTS = Object.assign(Object.create(null), {
 
 const HEX6_RE = /^#?[0-9a-f]{6}$/i;
 const BG_TONES = ["all", "light", "dark"];
+const PRESET_MAP = new Map(PRIMATE_PRESETS.map((p) => [p.id, p]));
 
 function fail(message) {
   process.stderr.write(`${message}\n`);
@@ -130,6 +133,14 @@ function validatePositiveNumber(flag, raw) {
   return value;
 }
 
+function validateBorderWidth(flag, raw) {
+  const value = validatePositiveNumber(flag, raw);
+  if (value < 1 || value > 24) {
+    fail(`Invalid ${flag} "${raw}". Expected a number between 1 and 24.`);
+  }
+  return value;
+}
+
 function readVersion() {
   const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
   return pkg.version;
@@ -141,6 +152,8 @@ function main(argv) {
   let hasSeedOptions = false;
   let borderColor = null;
   let borderWidth = undefined;
+  let presetId = null;
+  let explicitId = false;
   let outFile = null;
   let mode = "svg";
   let positionalOnly = false;
@@ -186,6 +199,9 @@ function main(argv) {
         return;
       }
       case "--seed":
+        if (options.seed !== undefined) {
+          fail("Specify seed either positionally or with --seed, not both.");
+        }
         options.seed = next();
         break;
       case "--seed-mode": {
@@ -203,6 +219,15 @@ function main(argv) {
           fail(`Invalid --id "${value}". Expected a valid pangen:v1:... ID.`);
         }
         options.id = value;
+        explicitId = true;
+        break;
+      }
+      case "--preset": {
+        const value = next();
+        if (!PRESET_MAP.has(value)) {
+          fail(`Invalid ${arg} "${value}". Run "pangen --list presets" to see valid values.`);
+        }
+        presetId = value;
         break;
       }
       case "--species":
@@ -252,7 +277,7 @@ function main(argv) {
         borderColor = validateHex(arg, next());
         break;
       case "--border-width":
-        borderWidth = validatePositiveNumber(arg, next());
+        borderWidth = validateBorderWidth(arg, next());
         break;
       case "--accent-color":
         options.accentColor = validateHex(arg, next());
@@ -334,8 +359,23 @@ function main(argv) {
     }
   }
 
+  if (explicitId && presetId) {
+    fail("Cannot combine --id and --preset.");
+  }
+  if (presetId) {
+    options.id = serializePrimateConfig(PRESET_MAP.get(presetId).config);
+  }
   if (hasSeedOptions) {
+    if (options.id !== undefined) {
+      fail("Seed constraint flags cannot be combined with --id or --preset.");
+    }
+    if (options.seed === undefined) {
+      fail("Seed constraint flags require a seed (positional or --seed <string>).");
+    }
     options.seedOptions = seedOptions;
+  }
+  if (borderWidth !== undefined && !borderColor) {
+    fail("--border-width requires --border <hex>.");
   }
   if (borderColor) {
     options.border =
@@ -355,7 +395,11 @@ function main(argv) {
           : avatar.svg;
 
   if (outFile) {
-    writeFileSync(outFile, output, "utf8");
+    try {
+      writeFileSync(outFile, output, "utf8");
+    } catch (err) {
+      fail(`Failed to write "${outFile}": ${err instanceof Error ? err.message : String(err)}`);
+    }
   } else {
     process.stdout.write(output);
   }

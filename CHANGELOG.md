@@ -2,6 +2,27 @@
 
 All notable changes to `pangen` are documented in this file.
 
+## [0.6.4] - 2026-12-13
+
+### Fixed
+- **Curated generation (`curateV2`)**:
+  - Relaxed strict wardrobe matching when a pinned trait's look omits explicitly requested `*Chance` slots so requests like `glassesChance: 1` or `faceDetailChance: 1` are still honored.
+  - Prevented curated rolls from pairing `mouth: "bubblegum"` with cheek `faceDetail` markings, matching the existing pinned-mouth guard.
+- **Data URI, runtime safety & fallback consistency**:
+  - Fixed `svgToDataUri` to preserve valid XML on inputs containing raw apostrophes (`"..."` stays `%22...%22` when `'` is present) and escape backslashes (`%5C`) for safe double-quoted CSS `url("...")` usage.
+  - Made `resolvePrimateConfig`, `createPrimateAvatar`, `renderPrimateSvg`, and `createPrimateRoster` safely handle runtime `null` options without throwing.
+  - Aligned `serializePrimateConfig` fallback `bgColor` with `DEFAULT_PRIMATE_CONFIG` (`"dbeafe"`) via a shared frozen constant.
+  - Froze exported `DEFAULT_PRIMATE_CONFIG`, `PRIMATE_PRESETS`, `PRIMATE_SPECIES_LIST`, and `PRIMATE_SPECIES_MAP` (including `.natural` color maps) to prevent accidental global state or cache corruption.
+- **TypeScript declarations & packaging**:
+  - Rewrote inline `import("./...js")` type references to `.cjs` in `.d.cts` files, pruned unreferenced internal `.d.ts`/`.d.cts` declarations from `dist/`, and typed `PrimatePngBlob` so strict ES2022 backend-only consumers without DOM globals typecheck cleanly while DOM consumers still receive `Blob`.
+  - Decoupled `render.ts` and `pangen/element` from `presets.ts`, removed dead internal re-exports and unused validator sets, derived `supportsEarrings` from a single `PRIMATE_EARLESS_SPECIES` source of truth, and added `bgPattern` to `dist/schema.json`.
+- **CLI, Web Component, PNG & Playground**:
+  - Added `--preset <id>` to the CLI, validated `--border-width` (`1–24`, requiring `--border`), rejected conflicting `--id`/`--preset`, duplicate seeds, and seed-constraint flags without a seed, and surfaced file write errors cleanly.
+  - Normalized single-quoted `width`/`height` attributes and CSS `clip-path` shapes into `<defs><clipPath>` during `svgToPngBlob` rasterization.
+  - Memoized DOM writes in `<pangen-avatar>` (`PangenAvatarElement`) when rendered SVG/style/alt is unchanged, omitted unused `<style>` blocks when `animate: true` has no animated targets, and avoided scanning `bgColors` twice in `seed.ts`.
+  - Synced playground `state` with `res.config` to prevent stale earrings on species switches and exported downloaded SVG/PNG files with `clipMode: "defs"` for full vector-editor compatibility.
+  - Kept `bandaid` inside narrow inner faces (e.g. `gibbon`) and preserved nostril contrast under custom `colors` overrides on `squirrel-monkey` and `baboon`.
+
 ## [0.6.3] - 2026-12-13
 
 ### Fixed

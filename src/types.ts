@@ -23,6 +23,8 @@ export const PRIMATE_SPECIES_IDS = [
 
 export type PrimateSpeciesId = (typeof PRIMATE_SPECIES_IDS)[number];
 
+export const PRIMATE_EARLESS_SPECIES = ["orangutan", "golden-tamarin", "marmoset"] as const;
+
 export const PRIMATE_PALETTE_IDS = [
   "natural",
   "golden",
@@ -319,6 +321,21 @@ export type PrimateRosterOptions = Omit<PrimateCreateOptions, "seed" | "id" | "s
   uniqueSpecies?: boolean;
 };
 
+/**
+ * Resolves to the platform `Blob` type when DOM or `@types/node` globals are present,
+ * and falls back to a structural Blob-compatible type for strict ES-only backend builds.
+ */
+export type PrimatePngBlob = typeof globalThis extends {
+  Blob: abstract new (...args: never[]) => infer B;
+}
+  ? B
+  : {
+      readonly size: number;
+      readonly type: string;
+      arrayBuffer(): Promise<ArrayBuffer>;
+      text(): Promise<string>;
+    };
+
 export type PrimateAvatarResult = {
   config: PrimateConfig;
   id: `pangen:v1:${string}`;
@@ -326,7 +343,7 @@ export type PrimateAvatarResult = {
   toSvg: () => string;
   toDataUri: () => string;
   toBase64DataUri: () => string;
-  toPngBlob: (size?: number) => Promise<Blob>;
+  toPngBlob: (size?: number) => Promise<PrimatePngBlob>;
 };
 
 export type SpeciesColors = {

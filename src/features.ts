@@ -11,18 +11,6 @@ import type {
   PrimateOutfitId,
 } from "./types.js";
 
-export {
-  PRIMATE_ACCESSORY_OPTIONS,
-  PRIMATE_EARRING_OPTIONS,
-  PRIMATE_EYE_OPTIONS,
-  PRIMATE_FACE_DETAIL_OPTIONS,
-  PRIMATE_GLASSES_OPTIONS,
-  PRIMATE_HEADWEAR_OPTIONS,
-  PRIMATE_MOUTH_OPTIONS,
-  PRIMATE_OUTFIT_OPTIONS,
-  type FeatureMeta,
-} from "./features-meta.js";
-
 function singleEye(
   cx: number,
   cy: number,
@@ -839,6 +827,7 @@ export function renderAccessory(
   accentColor?: string,
   cheekY = 148,
   left = false,
+  faceRx = 45,
 ): string {
   switch (accessory) {
     case "none":
@@ -877,9 +866,10 @@ export function renderAccessory(
         `<path d="M128 224 L130.5 229.5 L136 230.2 L132 234 L133 239.5 L128 236.8 L123 239.5 L124 234 L120 230.2 L125.5 229.5 Z" fill="#fef08a"/></g>`
       );
 
-    case "bandaid":
+    case "bandaid": {
+      const dx = Math.min(30, Math.round(faceRx * 0.72));
       return (
-        `<g transform="translate(${left ? 98 : 158} ${cheekY}) rotate(${left ? 16 : -16})">` +
+        `<g transform="translate(${left ? 128 - dx : 128 + dx} ${cheekY}) rotate(${left ? 16 : -16})">` +
         `<rect x="-13" y="-6" width="26" height="12" rx="5" fill="#fde68a" stroke="${INK}" stroke-width="2.6"/>` +
         `<rect x="-4" y="-5" width="8" height="10" fill="#f59e0b" opacity="0.45"/>` +
         `<circle cx="-8" cy="-1.5" r="1" fill="#92400e"/>` +
@@ -888,6 +878,7 @@ export function renderAccessory(
         `<circle cx="8" cy="1.5" r="1" fill="#92400e"/>` +
         `</g>`
       );
+    }
 
     case "gold-chain":
       return (

@@ -1,13 +1,12 @@
 import {
   PRIMATE_ACCESSORY_IDS,
-  PRIMATE_BG_COLORS,
   PRIMATE_BG_STYLES,
   PRIMATE_CLIP_MODES,
+  PRIMATE_EARLESS_SPECIES,
   PRIMATE_EARRING_IDS,
   PRIMATE_EYE_IDS,
   PRIMATE_FACE_DETAIL_IDS,
   PRIMATE_GLASSES_IDS,
-  PRIMATE_GROUPS,
   PRIMATE_HEADWEAR_IDS,
   PRIMATE_MOUTH_IDS,
   PRIMATE_OUTFIT_IDS,
@@ -27,11 +26,7 @@ export const ALLOWED_ID_KEYS = /*#__PURE__*/ new Set<string>([
   ...ID_OPTIONAL_KEYS,
 ]);
 
-export const UNSUPPORTED_EARRING_SPECIES = /*#__PURE__*/ new Set<string>([
-  "orangutan",
-  "golden-tamarin",
-  "marmoset",
-]);
+export const UNSUPPORTED_EARRING_SPECIES = /*#__PURE__*/ new Set<string>(PRIMATE_EARLESS_SPECIES);
 
 export const SPECIES_SET = /*#__PURE__*/ new Set<string>(PRIMATE_SPECIES_IDS);
 export const PALETTE_SET = /*#__PURE__*/ new Set<string>(PRIMATE_PALETTE_IDS);
@@ -43,11 +38,9 @@ export const ACCESSORY_SET = /*#__PURE__*/ new Set<string>(PRIMATE_ACCESSORY_IDS
 export const OUTFIT_SET = /*#__PURE__*/ new Set<string>(PRIMATE_OUTFIT_IDS);
 export const EARRING_SET = /*#__PURE__*/ new Set<string>(PRIMATE_EARRING_IDS);
 export const FACE_DETAIL_SET = /*#__PURE__*/ new Set<string>(PRIMATE_FACE_DETAIL_IDS);
-export const BG_SET = /*#__PURE__*/ new Set<string>(PRIMATE_BG_COLORS);
 export const BG_STYLE_SET = /*#__PURE__*/ new Set<string>(PRIMATE_BG_STYLES);
 export const SHAPE_SET = /*#__PURE__*/ new Set<string>(PRIMATE_SHAPES);
 export const CLIP_MODE_SET = /*#__PURE__*/ new Set<string>(PRIMATE_CLIP_MODES);
-export const GROUP_SET = /*#__PURE__*/ new Set<string>(PRIMATE_GROUPS);
 
 export function normalizeHex6(raw: unknown): string | null {
   if (typeof raw !== "string") return null;

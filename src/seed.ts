@@ -119,18 +119,21 @@ function resolvePalettePool(options?: SeedOptions): readonly PrimatePaletteId[] 
   return filtered.length > 0 ? filtered : PRIMATE_PALETTE_IDS;
 }
 
-function resolveBgPool(options?: SeedOptions): readonly string[] {
+function resolveBgPool(options?: SeedOptions): {
+  pool: readonly string[];
+  hasCustomBg: boolean;
+} {
   if (options?.bgColors) {
     const normalized = [
       ...new Set(
         options.bgColors.map((c) => normalizeHex6(c)).filter((c): c is string => c !== null),
       ),
     ];
-    if (normalized.length > 0) return normalized;
+    if (normalized.length > 0) return { pool: normalized, hasCustomBg: true };
   }
-  if (options?.bgTone === "light") return LIGHT_BG_COLORS;
-  if (options?.bgTone === "dark") return DARK_BG_COLORS;
-  return PRIMATE_BG_COLORS;
+  if (options?.bgTone === "light") return { pool: LIGHT_BG_COLORS, hasCustomBg: false };
+  if (options?.bgTone === "dark") return { pool: DARK_BG_COLORS, hasCustomBg: false };
+  return { pool: PRIMATE_BG_COLORS, hasCustomBg: false };
 }
 
 /**
@@ -151,7 +154,7 @@ export function seedWithOverrides(
   const rng = createPrng(seed);
   const speciesPool = resolveSpeciesPool(options);
   const palettePool = resolvePalettePool(options);
-  const bgPool = resolveBgPool(options);
+  const { pool: bgPool, hasCustomBg } = resolveBgPool(options);
 
   const naturalWeight = clamp01(options.naturalWeight, 0.72);
   const bgStyleChance = clamp01(options.bgStyleChance, 0);
@@ -178,9 +181,6 @@ export function seedWithOverrides(
     );
     const hasValidBgTone =
       options.bgTone === "all" || options.bgTone === "light" || options.bgTone === "dark";
-    const hasCustomBg = Boolean(
-      options.bgColors && options.bgColors.some((c) => normalizeHex6(c) !== null),
-    );
     const preferLight =
       (rng() < 0.7 || hexLuminance(colors.fur) < 0.12) && !hasValidBgTone && !hasCustomBg;
     const bgColor = pick(preferLight ? LIGHT_BG_COLORS : bgPool, rng);

@@ -1,11 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import { execFileSync } from "node:child_process";
-import { readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
 import {
   configFromSeed,
   createPrimateAvatar,
   createPrimateRoster,
+  DEFAULT_PRIMATE_CONFIG,
   hexLuminance,
   isDarkColor,
   isPrimateAvatarId,
@@ -40,6 +41,7 @@ import {
   svgToPngBlob,
 } from "../src/index.js";
 import { buildSpeciesGeometry } from "../src/species.js";
+import { UNSUPPORTED_EARRING_SPECIES } from "../src/validate.js";
 
 const require = createRequire(import.meta.url);
 
@@ -249,7 +251,10 @@ describe("pangen", () => {
       expect(extras).toBeLessThanOrEqual(3);
       totals[extras] = totals[extras]! + 1;
       expect(mouth).not.toBe("banana-bite");
-      if (mouth === "bubblegum") expect(extras).toBeLessThan(2);
+      if (mouth === "bubblegum") {
+        expect(extras).toBeLessThan(2);
+        expect(faceDetail).toBeUndefined();
+      }
       if (eyes === "sleepy") expect(["calm", "yawn", "smile"]).toContain(mouth);
       if (eyes === "tears") {
         expect(glasses).toBe("none");
@@ -447,10 +452,13 @@ describe("pangen", () => {
       }),
     ).not.toContain(":er=");
 
-    // serializePrimateConfig sanitizes invalid/missing required fields instead of emitting unparseable IDs
+    // serializePrimateConfig sanitizes invalid/missing required fields identically to DEFAULT_PRIMATE_CONFIG
     const sanitizedId = serializePrimateConfig({ species: "evil" } as never);
     expect(parsePrimateConfig(sanitizedId)).not.toBeNull();
-    expect(sanitizedId).toContain("sp=gorilla:p=natural:e=bright:m=smirk");
+    expect(sanitizedId).toBe(serializePrimateConfig(DEFAULT_PRIMATE_CONFIG));
+    expect(serializePrimateConfig(null as never)).toBe(
+      serializePrimateConfig(DEFAULT_PRIMATE_CONFIG),
+    );
   });
 
   test("supports transparent backgrounds, accessibility attributes, and size sanitization", () => {
@@ -503,19 +511,30 @@ describe("pangen", () => {
     expect(hostile.svg).toContain("<title>Gorilla &gt; &lt;script&gt;&quot;&amp;</title>");
     expect(hostile.config.species).toBe("gorilla");
 
-    // Direct renderPrimateSvg also sanitizes untrusted configs
+    // Direct renderPrimateSvg and null inputs also sanitize cleanly without throwing
     const directSvg = renderPrimateSvg({ species: "<evil>" } as never);
     assertBalancedSvgXml(directSvg);
     expect(directSvg).not.toContain("<evil>");
+    expect(resolvePrimateConfig(null as never)).toEqual(DEFAULT_PRIMATE_CONFIG);
+    assertBalancedSvgXml(createPrimateAvatar(null as never).svg);
+    assertBalancedSvgXml(renderPrimateSvg(null as never, null as never));
+    expect(createPrimateRoster(["a"], null as never)).toHaveLength(1);
 
-    // svgToDataUri escapes unsafe URI characters cleanly and preserves valid XML on raw apostrophes
+    // svgToDataUri escapes unsafe URI characters cleanly and preserves valid XML on raw apostrophes & backslashes
     const uri = svgToDataUri('<svg><title>100% #1 "hi"</title></svg>');
     expect(uri).toBe(
       "data:image/svg+xml;charset=utf-8,%3Csvg%3E%3Ctitle%3E100%25 %231 'hi'%3C/title%3E%3C/svg%3E",
     );
-    expect(svgToDataUri(`<svg aria-label="Bob's"></svg>`)).toBe(
-      "data:image/svg+xml;charset=utf-8,%3Csvg aria-label='Bob%27s'%3E%3C/svg%3E",
+    const apoUri = svgToDataUri(`<svg aria-label="Bob's"></svg>`);
+    expect(apoUri).toBe(
+      "data:image/svg+xml;charset=utf-8,%3Csvg aria-label=%22Bob%27s%22%3E%3C/svg%3E",
     );
+    expect(decodeURIComponent(apoUri.slice("data:image/svg+xml;charset=utf-8,".length))).toBe(
+      `<svg aria-label="Bob's"></svg>`,
+    );
+    const backslashUri = createPrimateAvatar({ species: "gorilla", title: "foo\\bar" }).toDataUri();
+    expect(backslashUri).not.toContain("\\");
+    expect(backslashUri).toContain("foo%5Cbar");
 
     // hexLuminance and resolveSpeciesColors handle malformed runtime inputs safely and freeze cached objects
     expect(hexLuminance("-f0000")).toBe(0.5);
@@ -531,6 +550,11 @@ describe("pangen", () => {
     expect(
       Object.isFrozen(resolveSpeciesColors(PRIMATE_SPECIES_MAP.gorilla.natural, "midnight")),
     ).toBe(true);
+    expect(Object.isFrozen(DEFAULT_PRIMATE_CONFIG)).toBe(true);
+    expect(Object.isFrozen(PRIMATE_PRESETS)).toBe(true);
+    expect(Object.isFrozen(PRIMATE_PRESETS[0]!.config)).toBe(true);
+    expect(Object.isFrozen(PRIMATE_SPECIES_MAP)).toBe(true);
+    expect(Object.isFrozen(PRIMATE_SPECIES_MAP.gorilla.natural)).toBe(true);
   });
 
   test("dist/schema.json stays in exact parity with TypeScript exports", () => {
@@ -555,11 +579,24 @@ describe("pangen", () => {
     expect(schema.groups).toEqual([...PRIMATE_GROUPS]);
     expect(schema.seedVersions).toEqual(PRIMATE_SEED_VERSIONS);
     expect(schema.maxIdLength).toBe(240);
+    expect(schema.bgPattern).toBe("^[0-9a-f]{6}$");
     expect(schema.idKeys).toEqual({
       required: ["sp", "p", "e", "m", "hw", "g", "ac", "bg"],
       optional: ["bs", "of", "er", "fd"],
     });
     expect(schema.presets).toEqual(PRIMATE_PRESETS.map((p) => p.id));
+
+    // .d.cts files never leak ESM .js specifiers and internal modules are pruned
+    const distDir = new URL("../dist/", import.meta.url);
+    for (const file of readdirSync(distDir)) {
+      if (file.endsWith(".d.cts")) {
+        expect(readFileSync(new URL(file, distDir), "utf8")).not.toMatch(/\.js["']/);
+      }
+    }
+    for (const internal of ["curate", "validate", "features", "species"]) {
+      expect(existsSync(new URL(`${internal}.d.ts`, distDir))).toBe(false);
+      expect(existsSync(new URL(`${internal}.d.cts`, distDir))).toBe(false);
+    }
   });
 
   test("supports shape clipping, dark background adaptation, and direct ID rendering", () => {
@@ -758,6 +795,31 @@ describe("pangen", () => {
       });
       expect(lightHexes.has(cfg.bgColor)).toBe(true);
     }
+
+    // 6. Curated mode relaxes strict look matching when a pinned trait's look omits requested *Chance slots
+    for (let i = 0; i < 40; i += 1) {
+      const crownGlasses = resolvePrimateConfig({
+        seed: `cg-${i}`,
+        headwear: "crown",
+        seedOptions: { glassesChance: 1 },
+      });
+      expect(crownGlasses.headwear).toBe("crown");
+      expect(crownGlasses.glasses).not.toBe("none");
+
+      const mandrillBandana = resolvePrimateConfig({
+        seed: `mb-${i}`,
+        species: "mandrill",
+        headwear: "bandana",
+        seedOptions: { faceDetailChance: 1 },
+      });
+      expect(mandrillBandana.faceDetail).toBe("sweat-drop");
+
+      const pinnedFaceDetail = resolvePrimateConfig({
+        seed: `pfd-${i}`,
+        faceDetail: "war-paint",
+      });
+      expect(pinnedFaceDetail.mouth).not.toBe("bubblegum");
+    }
   });
 
   test("createPrimateRoster avoids duplicate species and stays stable as players join", () => {
@@ -918,7 +980,9 @@ describe("pangen", () => {
       expect(wide.id).not.toBe(heart.id);
       expect(wide.svg).toBe(heart.svg);
       expect(wide.svg).not.toContain('class="pg-eyes"');
+      expect(wide.svg).not.toContain("<style>");
       expect(wide.svg).not.toContain('cx="101" cy="120" r="22"');
+      expect(createPrimateAvatar({ ...base, headwear: "halo" }).svg).toContain("<style>");
       for (const eyes of ["tears", "fierce", "curious"] as const) {
         expect(createPrimateAvatar({ ...base, eyes }).svg).not.toBe(wide.svg);
       }
@@ -976,7 +1040,16 @@ describe("pangen", () => {
   });
 
   test("supports outfits, species-aware earrings, face details, and optional v1 ID round-trip", () => {
-    // 17 ear-visible species support earrings; 3 maned/tufted species do not
+    // 17 ear-visible species support earrings; 3 maned/tufted species do not — all 3 sources stay in parity
+    for (const species of PRIMATE_SPECIES_IDS) {
+      const supports = speciesSupportsEarrings(species);
+      expect(supports).toBe(!UNSUPPORTED_EARRING_SPECIES.has(species));
+      expect(supports).toBe(
+        Boolean(
+          buildSpeciesGeometry(species, PRIMATE_SPECIES_MAP[species].natural).anchors.earLobe,
+        ),
+      );
+    }
     expect(speciesSupportsEarrings("chimpanzee")).toBe(true);
     expect(speciesSupportsEarrings("lemur")).toBe(true);
     expect(speciesSupportsEarrings("tarsier")).toBe(true);
@@ -1115,9 +1188,24 @@ describe("pangen", () => {
       expect(smallText).toContain('width="512" height="512"');
       expect(smallText).not.toContain('width="32"');
 
+      // Single-quoted dimensions and CSS circle clip-path are normalized for cross-engine rasterization
+      await svgToPngBlob(
+        `<svg xmlns="http://www.w3.org/2000/svg" width='32' height='32'></svg>`,
+        256,
+      );
+      const sqText = await capturedBlob!.text();
+      expect(sqText).toContain('width="256" height="256"');
+      expect(sqText).not.toContain("width='32'");
+
+      const cssCircle = createPrimateAvatar({ species: "gorilla", shape: "circle" }).svg;
+      await svgToPngBlob(cssCircle, 256);
+      const clipText = await capturedBlob!.text();
+      expect(clipText).toContain('<defs><clipPath id="pg-png-clip-circle">');
+      expect(clipText).not.toContain('clip-path="circle(50%)"');
+
       failDecode = true;
       await expect(svgToPngBlob(viewBoxOnly, 256)).rejects.toThrow("Failed to decode SVG");
-      expect(revokedCount).toBe(3);
+      expect(revokedCount).toBe(5);
     } finally {
       (globalThis as Record<string, unknown>).document = origDocument;
       (globalThis as Record<string, unknown>).Image = origImage;
@@ -1129,9 +1217,27 @@ describe("pangen", () => {
   test("PangenAvatarElement avoids redundant pre-connect renders, respects attributes, and humanizes alt", async () => {
     const { PangenAvatarElement } = await import("../src/element.js");
     const attrs = new Map<string, string>();
-    const styleEl = { textContent: "" };
+    let styleWrites = 0;
+    let srcWrites = 0;
+    const styleEl = {
+      _text: "",
+      get textContent() {
+        return this._text;
+      },
+      set textContent(v: string) {
+        styleWrites += 1;
+        this._text = v;
+      },
+    };
     const imgEl = {
-      src: "",
+      _src: "",
+      get src() {
+        return this._src;
+      },
+      set src(v: string) {
+        srcWrites += 1;
+        this._src = v;
+      },
       alt: "",
       attrs: new Map<string, string>(),
       setAttribute(k: string, v: string) {
@@ -1188,6 +1294,15 @@ describe("pangen", () => {
       el.attributeChangedCallback("flip", "false", "");
       expect(el.renderCount).toBe(2);
       expect(el.avatar?.svg).toContain("scale(-1 1)");
+      expect(srcWrites).toBe(2);
+      expect(styleWrites).toBe(1);
+
+      // Attribute change that produces identical SVG & style skips redundant DOM writes
+      attrs.set("border-width", "12");
+      el.attributeChangedCallback("border-width", null, "12");
+      expect(el.renderCount).toBe(3);
+      expect(srcWrites).toBe(2);
+      expect(styleWrites).toBe(1);
     } finally {
       (globalThis as Record<string, unknown>).document = origDocument;
     }
@@ -1310,13 +1425,34 @@ describe("pangen", () => {
     expect(parsedNoExtras!.earring).toBeUndefined();
     expect(parsedNoExtras!.faceDetail).toBeUndefined();
 
-    // CLI rejects invalid values and prototype keys cleanly with non-zero exit code
+    const presetId = execFileSync(
+      "node",
+      [cliPath, "--preset", "primate-tarsier", "--headwear", "wizard", "--print-id"],
+      { encoding: "utf8" },
+    ).trim();
+    const parsedPreset = parsePrimateConfig(presetId);
+    expect(parsedPreset).toMatchObject({
+      species: "tarsier",
+      eyes: "wide",
+      mouth: "surprised",
+      headwear: "wizard",
+    });
+
+    // CLI rejects invalid values, conflicting options, and prototype keys cleanly with non-zero exit code
     for (const badArgs of [
       ["--list", "toString"],
       ["--species", "not-a-species"],
+      ["--preset", "not-a-preset"],
+      ["--id", presetId, "--preset", "primate-tarsier"],
       ["--id", "bad-id"],
       ["--size", "abc"],
       ["--bg", "not-hex"],
+      ["--border-width", "12"],
+      ["--border", "ffffff", "--border-width", "30"],
+      ["--group", "prosimian"],
+      ["--id", presetId, "--natural-only"],
+      ["seed-a", "--seed", "seed-b"],
+      ["seed-a", "-o", "/nonexistent-pangen-dir/out.svg"],
     ]) {
       expect(() => execFileSync("node", [cliPath, ...badArgs], { stdio: "pipe" })).toThrow();
     }
