@@ -1,6 +1,6 @@
 {
   "name": "pangen",
-  "version": "0.6.2",
+  "version": "0.6.3",
   "description": "Zero-dependency procedural SVG primate avatar generator featuring 20 distinct monkey, ape, and prosimian species.",
   "type": "module",
   "sideEffects": ["./dist/element.js", "./dist/element.cjs"],
@@ -22,29 +22,54 @@
   },
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js",
-      "require": "./dist/index.cjs"
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
     },
     "./presets": {
-      "types": "./dist/presets.d.ts",
-      "import": "./dist/presets.js",
-      "require": "./dist/presets.cjs"
+      "import": {
+        "types": "./dist/presets.d.ts",
+        "default": "./dist/presets.js"
+      },
+      "require": {
+        "types": "./dist/presets.d.cts",
+        "default": "./dist/presets.cjs"
+      }
     },
     "./meta": {
-      "types": "./dist/meta.d.ts",
-      "import": "./dist/meta.js",
-      "require": "./dist/meta.cjs"
+      "import": {
+        "types": "./dist/meta.d.ts",
+        "default": "./dist/meta.js"
+      },
+      "require": {
+        "types": "./dist/meta.d.cts",
+        "default": "./dist/meta.cjs"
+      }
     },
     "./serialize": {
-      "types": "./dist/serialize.d.ts",
-      "import": "./dist/serialize.js",
-      "require": "./dist/serialize.cjs"
+      "import": {
+        "types": "./dist/serialize.d.ts",
+        "default": "./dist/serialize.js"
+      },
+      "require": {
+        "types": "./dist/serialize.d.cts",
+        "default": "./dist/serialize.cjs"
+      }
     },
     "./element": {
-      "types": "./dist/element.d.ts",
-      "import": "./dist/element.js",
-      "require": "./dist/element.cjs"
+      "import": {
+        "types": "./dist/element.d.ts",
+        "default": "./dist/element.js"
+      },
+      "require": {
+        "types": "./dist/element.d.cts",
+        "default": "./dist/element.cjs"
+      }
     },
     "./schema.json": "./dist/schema.json"
   },
@@ -56,12 +81,13 @@
   ],
   "scripts": {
     "build": "node scripts/build.mjs",
+    "prepack": "bun run build",
     "preview": "node scripts/build.mjs --preview",
     "test": "bun test",
     "typecheck": "tsc --noEmit",
-    "lint": "oxlint src tests bin",
-    "format": "oxfmt --write src tests bin",
-    "format:check": "oxfmt --check src tests bin",
+    "lint": "oxlint src tests bin scripts",
+    "format": "oxfmt --write src tests bin scripts",
+    "format:check": "oxfmt --check src tests bin scripts",
     "verify": "bun run typecheck && bun run lint && bun run format:check && bun run build && bun test"
   },
   "keywords": [

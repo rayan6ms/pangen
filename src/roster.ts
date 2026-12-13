@@ -11,7 +11,8 @@ export function createPrimateRoster(
   seeds: readonly string[],
   options: PrimateRosterOptions = {},
 ): PrimateAvatarResult[] {
-  const { uniqueSpecies = true, seedOptions, ...rest } = options;
+  const { uniqueSpecies = true, seedOptions, ...rawRest } = options;
+  const rest = { ...rawRest, id: undefined, species: undefined, seed: undefined };
   const allowed = resolveSpeciesPool(seedOptions);
   const used = new Set<PrimateSpeciesId>();
   const results: PrimateAvatarResult[] = [];

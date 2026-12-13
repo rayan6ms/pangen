@@ -1,4 +1,5 @@
 import { createPrimateAvatar } from "./render.js";
+import { PRIMATE_SPECIES_MAP } from "./species-meta.js";
 import type { PrimateAvatarResult, PrimateCreateOptions } from "./types.js";
 
 const OBSERVED_ATTRIBUTES = [
@@ -18,6 +19,7 @@ const OBSERVED_ATTRIBUTES = [
   "bg-color",
   "bg-style",
   "shape",
+  "clip-mode",
   "size",
   "title",
   "flip",
@@ -70,7 +72,8 @@ export class PangenAvatarElement extends BaseElement {
     this.render();
   }
 
-  attributeChangedCallback(): void {
+  attributeChangedCallback(_name: string, oldValue: string | null, newValue: string | null): void {
+    if (oldValue === newValue || !this.isConnected) return;
     this.render();
   }
 
@@ -94,6 +97,7 @@ export class PangenAvatarElement extends BaseElement {
     const bgColor = attr("bg-color");
     const bgStyle = attr("bg-style");
     const shape = attr("shape");
+    const clipMode = attr("clip-mode");
     const sizeRaw = attr("size");
     const title = attr("title");
     const borderColor = attr("border");
@@ -116,6 +120,7 @@ export class PangenAvatarElement extends BaseElement {
     if (bgColor) opts.bgColor = bgColor;
     if (bgStyle) opts.bgStyle = bgStyle as PrimateCreateOptions["bgStyle"];
     if (shape) opts.shape = shape as PrimateCreateOptions["shape"];
+    if (clipMode) opts.clipMode = clipMode as PrimateCreateOptions["clipMode"];
     if (title) opts.title = title;
     if (accentColor) opts.accentColor = accentColor;
     if (hasBooleanAttr(this, "flip")) opts.flip = true;
@@ -137,7 +142,7 @@ export class PangenAvatarElement extends BaseElement {
     const result = createPrimateAvatar(opts);
     this.#latest = result;
     this.#img.src = result.toDataUri();
-    this.#img.alt = title ?? `${result.config.species} avatar`;
+    this.#img.alt = title ?? `${PRIMATE_SPECIES_MAP[result.config.species].labelEn} avatar`;
   }
 }
 

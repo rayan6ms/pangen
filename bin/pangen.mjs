@@ -2,13 +2,16 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import {
   createPrimateAvatar,
+  parsePrimateConfig,
   PRIMATE_ACCESSORY_IDS,
   PRIMATE_BG_COLORS,
   PRIMATE_BG_STYLES,
+  PRIMATE_CLIP_MODES,
   PRIMATE_EARRING_IDS,
   PRIMATE_EYE_IDS,
   PRIMATE_FACE_DETAIL_IDS,
   PRIMATE_GLASSES_IDS,
+  PRIMATE_GROUPS,
   PRIMATE_HEADWEAR_IDS,
   PRIMATE_MOUTH_IDS,
   PRIMATE_OUTFIT_IDS,
@@ -39,9 +42,10 @@ Options:
   --bg <hex|transparent> Background hex color (with or without #) or "transparent"
   --bg-style <style>     spotlight | solid | canopy | sunburst | rings | dots | stripes | none
   --shape <shape>        square | rounded | circle
+  --clip-mode <mode>     css (default, zero <defs>) | defs (<clipPath> for resvg/Inkscape)
   --border <hex>         Outer border/ring hex color (matching --shape)
   --border-width <px>    Outer border width in viewBox units (1-24, default 8)
-  --accent-color <hex>   Tint themeable headwear, glasses, and accessories
+  --accent-color <hex>   Tint themeable headwear, glasses, outfits, earrings, face details, accessories
   --animate              Enable subtle idle SVG CSS animations
   --size <px>            Explicit width/height attributes on <svg>
   --title <text>         Accessible <title> and aria-label
@@ -55,19 +59,23 @@ Seed Constraints:
   --no-headwear          Disable headwear when seeding
   --no-glasses           Disable glasses when seeding
   --no-accessory         Disable accessories when seeding
+  --no-outfit            Disable outfits when seeding
+  --no-earring           Disable earrings when seeding
+  --no-face-detail       Disable face details when seeding
 
 Output Modes:
   --data-uri             Print compact UTF-8 Data URI instead of raw SVG
   --base64               Print Base64 Data URI instead of raw SVG
   --print-id             Print serialized pangen:v1:... ID instead of SVG
   -o, --out <file>       Write output to a file instead of stdout
-  --list [trait]         List valid IDs (species, palettes, eyes, mouths, headwear,
-                         glasses, accessories, bg, bg-styles, shapes, presets)
+  --list [trait]         List valid IDs (species, palettes, eyes, mouths, headwear, glasses,
+                         accessories, outfits, earrings, face-details, groups, bg, bg-styles,
+                         shapes, clip-modes, presets)
   -v, --version          Print version
   -h, --help             Show this help message
 `;
 
-const LISTS = {
+const LISTS = Object.assign(Object.create(null), {
   species: PRIMATE_SPECIES_IDS,
   palettes: PRIMATE_PALETTE_IDS,
   eyes: PRIMATE_EYE_IDS,
@@ -78,11 +86,49 @@ const LISTS = {
   outfits: PRIMATE_OUTFIT_IDS,
   earrings: PRIMATE_EARRING_IDS,
   "face-details": PRIMATE_FACE_DETAIL_IDS,
+  groups: PRIMATE_GROUPS,
   bg: PRIMATE_BG_COLORS,
   "bg-styles": PRIMATE_BG_STYLES,
   shapes: PRIMATE_SHAPES,
+  "clip-modes": PRIMATE_CLIP_MODES,
   presets: PRIMATE_PRESETS.map((p) => p.id),
-};
+});
+
+const HEX6_RE = /^#?[0-9a-f]{6}$/i;
+const BG_TONES = ["all", "light", "dark"];
+
+function fail(message) {
+  process.stderr.write(`${message}\n`);
+  process.exit(1);
+}
+
+function validateEnum(flag, value, allowed, listName) {
+  if (!allowed.includes(value)) {
+    const hint = listName
+      ? `Run "pangen --list ${listName}" to see valid values.`
+      : `Valid: ${allowed.join(", ")}.`;
+    fail(`Invalid ${flag} "${value}". ${hint}`);
+  }
+  return value;
+}
+
+function validateHex(flag, value, allowTransparent = false) {
+  const trimmed = value.trim();
+  if (allowTransparent && trimmed.toLowerCase() === "transparent") return "transparent";
+  if (!HEX6_RE.test(trimmed)) {
+    const extra = allowTransparent ? ' or "transparent"' : "";
+    fail(`Invalid ${flag} "${value}". Expected a 6-digit hex color${extra}.`);
+  }
+  return trimmed;
+}
+
+function validatePositiveNumber(flag, raw) {
+  const value = Number(raw);
+  if (!Number.isFinite(value) || value <= 0) {
+    fail(`Invalid ${flag} "${raw}". Expected a positive number.`);
+  }
+  return value;
+}
 
 function readVersion() {
   const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
@@ -97,19 +143,31 @@ function main(argv) {
   let borderWidth = undefined;
   let outFile = null;
   let mode = "svg";
+  let positionalOnly = false;
 
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     const next = () => {
       if (i + 1 >= argv.length) {
-        process.stderr.write(`Missing value for ${arg}\n`);
-        process.exit(1);
+        fail(`Missing value for ${arg}`);
       }
       i += 1;
       return argv[i];
     };
 
+    if (positionalOnly) {
+      if (options.seed === undefined) {
+        options.seed = arg;
+      } else {
+        fail(`Unexpected positional argument: ${arg}`);
+      }
+      continue;
+    }
+
     switch (arg) {
+      case "--":
+        positionalOnly = true;
+        break;
       case "-h":
       case "--help":
         process.stdout.write(HELP);
@@ -120,10 +178,9 @@ function main(argv) {
         return;
       case "--list": {
         const key = argv[i + 1] && !argv[i + 1].startsWith("-") ? argv[++i] : "species";
-        const items = LISTS[key];
+        const items = Object.hasOwn(LISTS, key) ? LISTS[key] : undefined;
         if (!items) {
-          process.stderr.write(`Unknown list "${key}". Valid: ${Object.keys(LISTS).join(", ")}\n`);
-          process.exit(1);
+          fail(`Unknown list "${key}". Valid: ${Object.keys(LISTS).join(", ")}`);
         }
         process.stdout.write(`${items.join("\n")}\n`);
         return;
@@ -134,70 +191,77 @@ function main(argv) {
       case "--seed-mode": {
         const value = next();
         if (value !== "curated" && value !== "unrestricted") {
-          process.stderr.write("Expected --seed-mode curated or unrestricted\n");
-          process.exit(1);
+          fail("Expected --seed-mode curated or unrestricted");
         }
         seedOptions.mode = value;
         hasSeedOptions = true;
         break;
       }
-      case "--id":
-        options.id = next();
+      case "--id": {
+        const value = next();
+        if (!parsePrimateConfig(value)) {
+          fail(`Invalid --id "${value}". Expected a valid pangen:v1:... ID.`);
+        }
+        options.id = value;
         break;
+      }
       case "--species":
-        options.species = next();
+        options.species = validateEnum(arg, next(), PRIMATE_SPECIES_IDS, "species");
         break;
       case "--palette":
-        options.palette = next();
+        options.palette = validateEnum(arg, next(), PRIMATE_PALETTE_IDS, "palettes");
         break;
       case "--eyes":
-        options.eyes = next();
+        options.eyes = validateEnum(arg, next(), PRIMATE_EYE_IDS, "eyes");
         break;
       case "--mouth":
-        options.mouth = next();
+        options.mouth = validateEnum(arg, next(), PRIMATE_MOUTH_IDS, "mouths");
         break;
       case "--headwear":
-        options.headwear = next();
+        options.headwear = validateEnum(arg, next(), PRIMATE_HEADWEAR_IDS, "headwear");
         break;
       case "--glasses":
-        options.glasses = next();
+        options.glasses = validateEnum(arg, next(), PRIMATE_GLASSES_IDS, "glasses");
         break;
       case "--accessory":
-        options.accessory = next();
+        options.accessory = validateEnum(arg, next(), PRIMATE_ACCESSORY_IDS, "accessories");
         break;
       case "--outfit":
-        options.outfit = next();
+        options.outfit = validateEnum(arg, next(), PRIMATE_OUTFIT_IDS, "outfits");
         break;
       case "--earring":
-        options.earring = next();
+        options.earring = validateEnum(arg, next(), PRIMATE_EARRING_IDS, "earrings");
         break;
       case "--face-detail":
-        options.faceDetail = next();
+        options.faceDetail = validateEnum(arg, next(), PRIMATE_FACE_DETAIL_IDS, "face-details");
         break;
       case "--bg":
       case "--bg-color":
-        options.bgColor = next();
+        options.bgColor = validateHex(arg, next(), true);
         break;
       case "--bg-style":
-        options.bgStyle = next();
+        options.bgStyle = validateEnum(arg, next(), PRIMATE_BG_STYLES, "bg-styles");
         break;
       case "--shape":
-        options.shape = next();
+        options.shape = validateEnum(arg, next(), PRIMATE_SHAPES, "shapes");
+        break;
+      case "--clip-mode":
+        options.clipMode = validateEnum(arg, next(), PRIMATE_CLIP_MODES, "clip-modes");
         break;
       case "--border":
-        borderColor = next();
+        borderColor = validateHex(arg, next());
         break;
       case "--border-width":
-        borderWidth = Number(next());
+        borderWidth = validatePositiveNumber(arg, next());
         break;
       case "--accent-color":
-        options.accentColor = next();
+        options.accentColor = validateHex(arg, next());
         break;
       case "--animate":
         options.animate = true;
         break;
       case "--size":
-        options.size = Number(next());
+        options.size = validatePositiveNumber(arg, next());
         break;
       case "--title":
         options.title = next();
@@ -206,11 +270,14 @@ function main(argv) {
         options.flip = true;
         break;
       case "--group":
-        seedOptions.groups = [...(seedOptions.groups ?? []), next()];
+        seedOptions.groups = [
+          ...(seedOptions.groups ?? []),
+          validateEnum(arg, next(), PRIMATE_GROUPS, "groups"),
+        ];
         hasSeedOptions = true;
         break;
       case "--bg-tone":
-        seedOptions.bgTone = next();
+        seedOptions.bgTone = validateEnum(arg, next(), BG_TONES);
         hasSeedOptions = true;
         break;
       case "--natural-only":
@@ -229,6 +296,18 @@ function main(argv) {
         seedOptions.accessoryChance = 0;
         hasSeedOptions = true;
         break;
+      case "--no-outfit":
+        seedOptions.outfitChance = 0;
+        hasSeedOptions = true;
+        break;
+      case "--no-earring":
+        seedOptions.earringChance = 0;
+        hasSeedOptions = true;
+        break;
+      case "--no-face-detail":
+        seedOptions.faceDetailChance = 0;
+        hasSeedOptions = true;
+        break;
       case "--data-uri":
         mode = "data-uri";
         break;
@@ -244,11 +323,12 @@ function main(argv) {
         break;
       default:
         if (arg.startsWith("-")) {
-          process.stderr.write(`Unknown option: ${arg}\nRun "pangen --help" for usage.\n`);
-          process.exit(1);
+          fail(`Unknown option: ${arg}\nRun "pangen --help" for usage.`);
         }
         if (options.seed === undefined) {
           options.seed = arg;
+        } else {
+          fail(`Unexpected positional argument: ${arg}`);
         }
         break;
     }

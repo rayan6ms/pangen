@@ -1,4 +1,4 @@
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 
 const updatePreview = process.argv.includes("--preview");
@@ -51,11 +51,27 @@ for (const entry of entrypoints) {
 
 execFileSync("bunx", ["tsc", "--emitDeclarationOnly"], { stdio: "inherit" });
 
+// Mirror .d.ts declarations as .d.cts so CommonJS TypeScript consumers under
+// moduleResolution: "node16" / "nodenext" resolve require() types cleanly.
+for (const file of readdirSync("dist")) {
+  if (!file.endsWith(".d.ts")) continue;
+  const source = readFileSync(`dist/${file}`, "utf8");
+  const cjsDts = source.replace(/(from\s+["']\.\/[^"']+)\.js(["'])/g, "$1.cjs$2");
+  writeFileSync(`dist/${file.slice(0, -5)}.d.cts`, cjsDts);
+}
+
 // Emit canonical schema.json for backend validators in any language (Rust, Python, Go, etc.)
 const pkg = await import("../dist/index.js");
 const schema = {
   version: 1,
   prefix: pkg.PANGEN_PREFIX,
+  maxIdLength: 240,
+  idKeys: {
+    required: ["sp", "p", "e", "m", "hw", "g", "ac", "bg"],
+    optional: ["bs", "of", "er", "fd"],
+  },
+  seedVersions: { ...pkg.PRIMATE_SEED_VERSIONS },
+  groups: [...pkg.PRIMATE_GROUPS],
   presets: pkg.PRIMATE_PRESETS.map((p) => p.id),
   species: [...pkg.PRIMATE_SPECIES_IDS],
   palettes: [...pkg.PRIMATE_PALETTE_IDS],
@@ -73,6 +89,7 @@ const schema = {
   bgColors: [...pkg.PRIMATE_BG_COLORS],
   bgStyles: [...pkg.PRIMATE_BG_STYLES],
   shapes: [...pkg.PRIMATE_SHAPES],
+  clipModes: [...pkg.PRIMATE_CLIP_MODES],
 };
 writeFileSync("dist/schema.json", `${JSON.stringify(schema, null, 2)}\n`);
 

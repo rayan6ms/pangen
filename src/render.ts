@@ -15,9 +15,24 @@ import { hexLuminance, isDarkColor, resolveSpeciesColors } from "./palettes.js";
 import { svgToPngBlob } from "./png.js";
 import { DEFAULT_PRIMATE_CONFIG } from "./presets.js";
 import { seedWithOverrides } from "./seed.js";
+import { parsePrimateConfig, serializePrimateConfig } from "./serialize.js";
+import { buildSpeciesGeometry, INK } from "./species.js";
+import { PRIMATE_SPECIES_MAP, speciesSupportsEarrings } from "./species-meta.js";
+import type {
+  PrimateAvatarResult,
+  PrimateBackgroundStyle,
+  PrimateBorderOption,
+  PrimateClipMode,
+  PrimateConfig,
+  PrimateCreateOptions,
+  PrimateRenderOptions,
+  PrimateShape,
+  SpeciesColors,
+} from "./types.js";
 import {
   ACCESSORY_SET,
   BG_STYLE_SET,
+  CLIP_MODE_SET,
   EARRING_SET,
   EYE_SET,
   FACE_DETAIL_SET,
@@ -27,23 +42,10 @@ import {
   normalizeHex6,
   OUTFIT_SET,
   PALETTE_SET,
-  parsePrimateConfig,
-  serializePrimateConfig,
   SHAPE_SET,
   SPECIES_SET,
-} from "./serialize.js";
-import { buildSpeciesGeometry, INK } from "./species.js";
-import { PRIMATE_SPECIES_MAP, speciesSupportsEarrings } from "./species-meta.js";
-import type {
-  PrimateAvatarResult,
-  PrimateBackgroundStyle,
-  PrimateBorderOption,
-  PrimateConfig,
-  PrimateCreateOptions,
-  PrimateRenderOptions,
-  PrimateShape,
-  SpeciesColors,
-} from "./types.js";
+  validOrFallback,
+} from "./validate.js";
 
 function escapeXml(text: string): string {
   return text
@@ -54,24 +56,21 @@ function escapeXml(text: string): string {
     .replaceAll("'", "&#39;");
 }
 
-function validOrFallback<T extends string>(val: unknown, allowed: Set<string>, fallback: T): T {
-  return typeof val === "string" && allowed.has(val) ? (val as T) : fallback;
-}
-
-const DATA_URI_ESCAPE_RE = /[%#<>"\r\n]/g;
+const DATA_URI_ESCAPE_RE = /[%#<>"'\r\n]/g;
 const DATA_URI_ESCAPE_MAP: Record<string, string> = {
   "%": "%25",
   "#": "%23",
   "<": "%3C",
   ">": "%3E",
   '"': "'",
+  "'": "%27",
   "\r": "",
   "\n": "",
 };
 
 /**
  * Encodes an SVG string into a compact, browser-safe UTF-8 Data URI (~33% smaller
- * than `encodeURIComponent` while remaining valid in `<img src>` and CSS `url()`).
+ * than `encodeURIComponent` while remaining valid in `<img src>` and double-quoted CSS `url("...")`).
  */
 export function svgToDataUri(svg: string): string {
   return `data:image/svg+xml;charset=utf-8,${svg.replace(DATA_URI_ESCAPE_RE, (ch) => DATA_URI_ESCAPE_MAP[ch] ?? ch)}`;
@@ -215,6 +214,22 @@ function shapeClipAttr(shape: PrimateShape): string {
   return "";
 }
 
+function shapeClipDefs(shape: PrimateShape): { defs: string; id: string } | null {
+  if (shape === "circle") {
+    return {
+      id: "pg-clip-circle",
+      defs: '<defs><clipPath id="pg-clip-circle"><circle cx="128" cy="128" r="128"/></clipPath></defs>',
+    };
+  }
+  if (shape === "rounded") {
+    return {
+      id: "pg-clip-rounded",
+      defs: '<defs><clipPath id="pg-clip-rounded"><rect width="256" height="256" rx="48"/></clipPath></defs>',
+    };
+  }
+  return null;
+}
+
 function resolveBorder(border: PrimateBorderOption | undefined) {
   if (!border) return;
   const rawColor = typeof border === "string" ? border : border.color;
@@ -316,6 +331,7 @@ function renderResolvedSvg(safe: PrimateConfig, opts: PrimateRenderOptions = {})
       : Math.max(naturalCheekY, eyeY + (eyeScale > 1.1 ? 34 : 29));
 
   const safeShape = validOrFallback<PrimateShape>(opts.shape, SHAPE_SET, "square");
+  const safeClipMode = validOrFallback<PrimateClipMode>(opts.clipMode, CLIP_MODE_SET, "css");
   const accentHex = normalizeHex6(opts.accentColor);
   const accentCss = accentHex ? `#${accentHex}` : undefined;
   const animate = opts.animate === true;
@@ -337,7 +353,8 @@ function renderResolvedSvg(safe: PrimateConfig, opts: PrimateRenderOptions = {})
     titleTag = "";
   }
 
-  const clipAttr = shapeClipAttr(safeShape);
+  const defsClip = safeClipMode === "defs" ? shapeClipDefs(safeShape) : null;
+  const clipAttr = defsClip ? "" : shapeClipAttr(safeShape);
   const styleTag = animate ? ANIMATE_STYLE : "";
 
   const isCheekAccessory = safe.accessory === "bandaid";
@@ -370,12 +387,16 @@ function renderResolvedSvg(safe: PrimateConfig, opts: PrimateRenderOptions = {})
     mouthProp,
   );
   const opaqueLenses = safe.glasses === "pixel" || safe.glasses === "shades";
+  const rawBgHex = typeof opts.bgHex === "string" ? opts.bgHex.trim().toLowerCase() : "";
+  const isTransparentBgHex = rawBgHex === "transparent";
   const bgHex = normalizeHex6(opts.bgHex) ?? safe.bgColor;
-  const bgStyle = validOrFallback<PrimateBackgroundStyle>(
-    opts.bgStyle ?? safe.bgStyle,
-    BG_STYLE_SET,
-    "spotlight",
-  );
+  const bgStyle = isTransparentBgHex
+    ? "none"
+    : validOrFallback<PrimateBackgroundStyle>(
+        opts.bgStyle ?? safe.bgStyle,
+        BG_STYLE_SET,
+        "spotlight",
+      );
 
   const character =
     (geom.tail ?? "") +
@@ -415,8 +436,12 @@ function renderResolvedSvg(safe: PrimateConfig, opts: PrimateRenderOptions = {})
   const transformAttr = transform ? ` transform="${transform}"` : "";
   const wrapped = `<g stroke-linecap="round" stroke-linejoin="round"${transformAttr}>${character}</g>`;
   const borderMarkup = border ? renderBorder(border.hex, border.width, safeShape) : "";
+  const content = `${bg}${wrapped}${borderMarkup}`;
+  const body = defsClip
+    ? `${defsClip.defs}<g clip-path="url(#${defsClip.id})">${content}</g>`
+    : content;
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none"${sizeAttr}${clipAttr}${a11yAttr}>${titleTag}${styleTag}${bg}${wrapped}${borderMarkup}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none"${sizeAttr}${clipAttr}${a11yAttr}>${titleTag}${styleTag}${body}</svg>`;
 }
 
 export function renderPrimateSvg(config: PrimateConfig, opts: PrimateRenderOptions = {}): string {
@@ -441,6 +466,7 @@ export function createPrimateAvatar(options: PrimateCreateOptions = {}): Primate
     bgHex: config.bgColor,
     flip: options.flip,
     shape: options.shape,
+    clipMode: options.clipMode,
     border: options.border,
     accentColor: options.accentColor,
     colors: options.colors,

@@ -61,9 +61,44 @@ describe("rendered facial details", () => {
     expect(luminance(image, 128, 169)).toBeGreaterThan(0.8);
   });
 
-  test("dark nostrils stand out against the gorilla's muzzle", () => {
-    const image = avatar({ species: "gorilla" });
-    expect(contrast(luminance(image, 118, 144), luminance(image, 128, 144))).toBeGreaterThan(3);
+  test("dark nostrils stand out against the gorilla, orangutan, and proboscis muzzles across palettes", () => {
+    for (const palette of PRIMATE_PALETTE_IDS) {
+      const gorilla = avatar({ species: "gorilla", palette });
+      expect(
+        contrast(luminance(gorilla, 118, 144), luminance(gorilla, 128, 144)),
+        `gorilla/${palette}`,
+      ).toBeGreaterThan(3);
+
+      const orangutan = avatar({ species: "orangutan", palette });
+      expect(
+        contrast(luminance(orangutan, 120, 143), luminance(orangutan, 128, 143)),
+        `orangutan/${palette}`,
+      ).toBeGreaterThan(3);
+
+      const proboscis = avatar({ species: "proboscis", palette });
+      expect(
+        contrast(luminance(proboscis, 121, 157), luminance(proboscis, 128, 157)),
+        `proboscis/${palette}`,
+      ).toBeGreaterThan(3);
+    }
+  });
+
+  test("clipMode defs clips circle and rounded corners cleanly in resvg", () => {
+    for (const shape of ["circle", "rounded"] as const) {
+      const pixels = raster(
+        createPrimateAvatar({
+          species: "gorilla",
+          shape,
+          clipMode: "defs",
+          bgColor: "ff0000",
+          bgStyle: "solid",
+          border: "#ffffff",
+        }).svg,
+      );
+      expect(pixels[3], `${shape} top-left alpha`).toBe(0);
+      expect(pixels[(255 * 256 + 255) * 4 + 3], `${shape} bottom-right alpha`).toBe(0);
+      expect(pixels[(128 * 256 + 128) * 4 + 3], `${shape} center alpha`).toBe(255);
+    }
   });
 
   test("a gibbon's yawn leaves space between the nose and chin ring", () => {

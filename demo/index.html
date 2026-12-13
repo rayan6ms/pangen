@@ -599,11 +599,11 @@
           if (k === "border" && v === "none") useBorder = false;
           if (k === "border" && /^[0-9a-f]{6}$/i.test(v ?? "")) {
             useBorder = true;
-            borderHex = `#${v}`;
+            borderHex = `#${v.toLowerCase()}`;
           }
           if (k === "accent" && /^[0-9a-f]{6}$/i.test(v ?? "")) {
             useAccent = true;
-            accentHex = `#${v}`;
+            accentHex = `#${v.toLowerCase()}`;
           }
         }
       }
@@ -776,20 +776,34 @@
         generate();
       });
 
+      const buttonTimers = new WeakMap();
+      function flashButton(btn, label, restore) {
+        clearTimeout(buttonTimers.get(btn));
+        btn.textContent = label;
+        buttonTimers.set(
+          btn,
+          setTimeout(() => {
+            btn.textContent = restore;
+          }, 1400),
+        );
+      }
+
       copyBtn.addEventListener("click", async () => {
-        await navigator.clipboard.writeText(latestSvg);
-        copyBtn.textContent = "Copied!";
-        setTimeout(() => {
-          copyBtn.textContent = "Copy SVG";
-        }, 1400);
+        try {
+          await navigator.clipboard.writeText(latestSvg);
+          flashButton(copyBtn, "Copied!", "Copy SVG");
+        } catch {
+          flashButton(copyBtn, "Copy failed", "Copy SVG");
+        }
       });
 
       copyIdBtn.addEventListener("click", async () => {
-        await navigator.clipboard.writeText(latestId);
-        copyIdBtn.textContent = "Copied!";
-        setTimeout(() => {
-          copyIdBtn.textContent = "Copy ID";
-        }, 1400);
+        try {
+          await navigator.clipboard.writeText(latestId);
+          flashButton(copyIdBtn, "Copied!", "Copy ID");
+        } catch {
+          flashButton(copyIdBtn, "Copy failed", "Copy ID");
+        }
       });
 
       function triggerDownload(blob, filename) {
@@ -798,7 +812,7 @@
         a.href = url;
         a.download = filename;
         a.click();
-        URL.revokeObjectURL(url);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
       }
 
       document.getElementById("downloadSvgBtn").addEventListener("click", () => {
@@ -806,9 +820,14 @@
         triggerDownload(blob, `pangen-${state.species}.svg`);
       });
 
-      document.getElementById("downloadPngBtn").addEventListener("click", async () => {
-        const blob = await svgToPngBlob(latestSvg, 512);
-        triggerDownload(blob, `pangen-${state.species}.png`);
+      const downloadPngBtn = document.getElementById("downloadPngBtn");
+      downloadPngBtn.addEventListener("click", async () => {
+        try {
+          const blob = await svgToPngBlob(latestSvg, 512);
+          triggerDownload(blob, `pangen-${state.species}.png`);
+        } catch {
+          flashButton(downloadPngBtn, "PNG failed", "Download PNG");
+        }
       });
 
       const grid = document.getElementById("grid");

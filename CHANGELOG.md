@@ -2,6 +2,27 @@
 
 All notable changes to `pangen` are documented in this file.
 
+## [0.6.3] - 2026-12-13
+
+### Fixed
+- **Backend & rasterizer clipping (`clipMode: "defs"`)**: added opt-in `<clipPath>` clipping via `clipMode: "defs"` (and CLI `--clip-mode defs` / `<pangen-avatar clip-mode="defs">`) so `circle` and `rounded` shapes clip cleanly in `resvg`, Sharp, `librsvg`, and Inkscape while preserving the zero-`<defs>` default for inline web SVGs.
+- **PNG rasterization (`svgToPngBlob`)**: explicitly injects target `width`/`height` on the root `<svg>` before decoding so Firefox renders `viewBox`-only SVGs cleanly and small-`size` avatars rasterize crisp at the requested PNG resolution; clamped maximum export size to 4096px.
+- **Nostril & palette contrast**: added dark-muzzle contrast backing to `orangutan` nostrils, preserved light nose luminance on `proboscis` and `tarsier` across alternate palettes (with dark-nose fallback), and made `mandrill` cheek ribs adapt to the active palette instead of hardcoded blue.
+- **Seeding & curation overrides**:
+  - Unrestricted mode now respects explicit `species` and `headwear` overrides when deciding earring eligibility.
+  - Curated mode no longer lets dropped/unsupported pinned earrings consume slot budget or alter the avatar, falls back cleanly when multiple pinned traits don't share a single wardrobe look, avoids selecting `eyes: "tears"` behind pinned opaque sunglasses, and preserves dark-coat light-background contrast when `bgColors` is empty/invalid.
+  - Deduplicated `palettes` and `bgColors` seed pools consistently with `species`, and ignored runtime `id`/`species`/`seed` overrides inside `createPrimateRoster`.
+- **Serialization, validation & color helpers**:
+  - Kept internal mutable `*_SET` allowlists private instead of leaking them from `pangen/serialize`.
+  - Canonicalized unsupported-species earrings in `parsePrimateConfig` and sanitized required fields in `serializePrimateConfig`.
+  - Hardened `hexLuminance` against malformed hex strings (such as leading `-` or non-hex digits) and guarded `resolveSpeciesColors` against invalid runtime palettes while freezing cached palette objects.
+  - Escaped raw apostrophes (`'`) in `svgToDataUri` to preserve valid XML on external SVG inputs, and supported `bgHex: "transparent"` in `renderPrimateSvg`/`renderFromId`.
+- **CLI, Web Component & Playground**:
+  - Fixed `pangen --list toString` prototype lookup crash, added strict validation with non-zero exits for invalid CLI options/IDs, added `--no-outfit`, `--no-earring`, `--no-face-detail`, `--clip-mode`, and `--` separator support, and updated `--help`.
+  - Prevented redundant initial renders in `<pangen-avatar>` (`oldValue === newValue` / `isConnected` guards) and humanized default `alt` text.
+  - Fixed synchronous `URL.revokeObjectURL` download race, clipboard/PNG error handling, and uppercase URL hash hex colors in `demo/index.html`.
+- **Packaging & backend schema**: added `.d.cts` CommonJS TypeScript declarations for `node16`/`nodenext` consumers, `prepack` build guard, release tag version verification, and `groups`, `clipModes`, `seedVersions`, `maxIdLength`, and `idKeys` in `dist/schema.json`.
+
 ## [0.6.2] - 2026-12-12
 
 ### Fixed

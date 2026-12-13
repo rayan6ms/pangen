@@ -78,7 +78,12 @@ function dress(
   const budget = Math.min(limit, roll < 0.25 ? 0 : roll < 0.7 ? 1 : roll < 0.95 ? 2 : 3);
   const requested = new Set<Slot>();
   const disabled = new Set<Slot>();
-  const pinned = slots.filter((slot) => fixed[slot] && fixed[slot] !== "none");
+  const pinned = slots.filter(
+    (slot) =>
+      fixed[slot] &&
+      fixed[slot] !== "none" &&
+      (slot !== "earring" || speciesSupportsEarrings(species)),
+  );
   for (const slot of slots) {
     if (fixed[slot] !== undefined) {
       disabled.add(slot);
@@ -93,35 +98,51 @@ function dress(
   const count = Math.min(limit - pinned.length, Math.max(budget - pinned.length, requested.size));
   if (count <= 0) return {};
 
-  let best = 0;
-  const candidates: { look: Look; available: Slot[] }[] = [];
-  for (const { look, order } of wardrobes) {
-    if (pinned.some((slot) => look[slot] !== fixed[slot])) continue;
-    const available = order.filter((slot) => {
-      if (disabled.has(slot) || !fits(species, slot, look[slot]!)) return false;
-      if (
-        fixed.eyes === "tears" &&
-        (slot === "glasses" || slot === "faceDetail" || look[slot] === "bandaid")
-      )
-        return false;
-      if (look[slot] === "pixel" || look[slot] === "shades") {
-        if (fixed.eyes && !opaqueEyes.includes(fixed.eyes)) return false;
-        if (fixed.mouth && !opaqueEyes.some((eye) => expressions[eye].includes(fixed.mouth!)))
+  const collect = (strict: boolean) => {
+    let best = 0;
+    const found: { look: Look; available: Slot[] }[] = [];
+    for (const { look, order } of wardrobes) {
+      if (strict && pinned.some((slot) => look[slot] !== fixed[slot])) continue;
+      const available = order.filter((slot) => {
+        if (disabled.has(slot) || !fits(species, slot, look[slot]!)) return false;
+        if (slot === "earring" && fixed.headwear === "headphones") return false;
+        if (
+          look[slot] === "headphones" &&
+          fixed.earring &&
+          fixed.earring !== "none" &&
+          speciesSupportsEarrings(species)
+        )
           return false;
+        if (
+          fixed.eyes === "tears" &&
+          (slot === "glasses" || slot === "faceDetail" || look[slot] === "bandaid")
+        )
+          return false;
+        if (look[slot] === "pixel" || look[slot] === "shades") {
+          if (fixed.eyes && !opaqueEyes.includes(fixed.eyes)) return false;
+          if (fixed.mouth && !opaqueEyes.some((eye) => expressions[eye].includes(fixed.mouth!)))
+            return false;
+        }
+        if (mouthProp) {
+          return look[slot] !== "monocle" && look[slot] !== "bandaid" && slot !== "faceDetail";
+        }
+        return true;
+      });
+      const priority = available.filter((slot) => requested.has(slot)).length;
+      const score = priority * (count + 1) + Math.min(count, available.length);
+      if (!score || score < best) continue;
+      if (score > best) {
+        found.length = 0;
+        best = score;
       }
-      if (mouthProp) {
-        return look[slot] !== "monocle" && look[slot] !== "bandaid" && slot !== "faceDetail";
-      }
-      return true;
-    });
-    const priority = available.filter((slot) => requested.has(slot)).length;
-    const score = priority * (count + 1) + Math.min(count, available.length);
-    if (!score || score < best) continue;
-    if (score > best) {
-      candidates.length = 0;
-      best = score;
+      found.push({ look, available });
     }
-    candidates.push({ look, available });
+    return found;
+  };
+
+  let candidates = collect(true);
+  if (!candidates.length && pinned.length > 0) {
+    candidates = collect(false);
   }
   if (!candidates.length) return {};
   const { look, available } = candidates[Math.floor(random() * candidates.length)]!;
@@ -180,17 +201,26 @@ export function curateV2(
   fixed: Partial<PrimateConfig>,
   random: () => number,
 ) {
-  const items = dress(species, options, fixed, random);
-  const look = { ...items, ...fixed };
+  const effectiveFixed =
+    fixed.earring && !speciesSupportsEarrings(species) ? { ...fixed, earring: undefined } : fixed;
+  const items = dress(species, options, effectiveFixed, random);
+  const look = { ...items, ...effectiveFixed };
   const pool = eyePool(look);
   const matchesMouth = (eye: PrimateEyeId) =>
-    !fixed.mouth || expressions[eye].includes(fixed.mouth);
+    !effectiveFixed.mouth || expressions[eye].includes(effectiveFixed.mouth);
   let eyes = pool;
-  if (fixed.mouth && !fixed.eyes && fixed.mouth !== "banana-bite") {
+  if (effectiveFixed.mouth && !effectiveFixed.eyes && effectiveFixed.mouth !== "banana-bite") {
     const matching = pool.filter(matchesMouth);
-    eyes = matching.length ? matching : PRIMATE_EYE_IDS.filter(matchesMouth);
+    if (matching.length) {
+      eyes = matching;
+    } else {
+      const fallback = PRIMATE_EYE_IDS.filter(matchesMouth);
+      const hidesEyes = look.glasses === "pixel" || look.glasses === "shades";
+      const nonTears = hidesEyes ? fallback.filter((eye) => eye !== "tears") : fallback;
+      eyes = nonTears.length ? nonTears : fallback;
+    }
   }
-  const expression = fixed.eyes ?? eyes[Math.floor(random() * eyes.length)]!;
+  const expression = effectiveFixed.eyes ?? eyes[Math.floor(random() * eyes.length)]!;
   const mouths = expressions[expression].filter((mouth) => {
     if (species === "proboscis" && ["yawn", "whistle", "bubblegum", "open"].includes(mouth))
       return false;

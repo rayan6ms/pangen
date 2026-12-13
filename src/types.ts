@@ -194,7 +194,13 @@ export const PRIMATE_SHAPES = ["square", "rounded", "circle"] as const;
 
 export type PrimateShape = (typeof PRIMATE_SHAPES)[number];
 
-export type PrimateGroup = "great-ape" | "old-world" | "new-world" | "prosimian";
+export const PRIMATE_CLIP_MODES = ["css", "defs"] as const;
+
+export type PrimateClipMode = (typeof PRIMATE_CLIP_MODES)[number];
+
+export const PRIMATE_GROUPS = ["great-ape", "old-world", "new-world", "prosimian"] as const;
+
+export type PrimateGroup = (typeof PRIMATE_GROUPS)[number];
 
 export type PrimateBorderOption =
   | string
@@ -267,6 +273,8 @@ export type PrimateRenderOptions = {
   flip?: boolean;
   /** Outer clipping shape (`"square"` | `"rounded"` | `"circle"`). Defaults to `"square"`. */
   shape?: PrimateShape;
+  /** Clipping strategy for non-square shapes: `"css"` (default, zero `<defs>` IDs for browsers) or `"defs"` (`<clipPath>` for `resvg`, Sharp, Inkscape). */
+  clipMode?: PrimateClipMode;
   /** Optional outer ring/border matching `shape` (hex color or `{ color, width }`). */
   border?: PrimateBorderOption;
   /** Optional 6-digit hex color to tint themeable headwear, glasses, outfits, face details, and accessories. */
@@ -294,6 +302,8 @@ export type PrimateCreateOptions = Partial<Omit<PrimateConfig, "bgColor">> & {
   flip?: boolean;
   /** Outer clipping shape (`"square"` | `"rounded"` | `"circle"`). Defaults to `"square"`. */
   shape?: PrimateShape;
+  /** Clipping strategy for non-square shapes: `"css"` (default, zero `<defs>` IDs for browsers) or `"defs"` (`<clipPath>` for `resvg`, Sharp, Inkscape). */
+  clipMode?: PrimateClipMode;
   /** Optional outer ring/border matching `shape` (hex color or `{ color, width }`). */
   border?: PrimateBorderOption;
   /** Optional 6-digit hex color to tint themeable headwear, glasses, outfits, face details, and accessories. */

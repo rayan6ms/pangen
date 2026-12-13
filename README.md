@@ -190,9 +190,10 @@ npx pangen --list headwear
 | `faceDetail` | `PrimateFaceDetailId` | `"none"` | Cheek/face markings (`blush`, `freckles`, `scar`, `star-sticker`, `sweat-drop`, `war-paint`) |
 | `bgColor` | `PrimateBgColor \| "transparent" \| string` | `"dbeafe"` | Preset hex, any 6-digit hex (with or without `#`), or `"transparent"` |
 | `bgStyle` | `PrimateBackgroundStyle` | `"spotlight"` | `"spotlight" \| "solid" \| "canopy" \| "sunburst" \| "rings" \| "dots" \| "stripes" \| "none"` |
-| `shape` | `"square" \| "rounded" \| "circle"` | `"square"` | Outer clipping shape (zero `<defs>` IDs) |
+| `shape` | `"square" \| "rounded" \| "circle"` | `"square"` | Outer clipping shape (zero `<defs>` IDs by default) |
+| `clipMode` | `"css" \| "defs"` | `"css"` | Clipping mode for `rounded`/`circle`: `"css"` (zero `<defs>` for inline web SVGs) or `"defs"` (`<clipPath>` for `resvg`, Sharp, Inkscape) |
 | `border` | `string \| { color: string; width?: number }` | — | Outer border/ring matching `shape` (width 1–24, default 8) |
-| `accentColor` | `string` | — | 6-digit hex color tinting themeable headwear, glasses, and accessories |
+| `accentColor` | `string` | — | 6-digit hex color tinting themeable headwear, glasses, outfits, earrings, face details, and accessories |
 | `colors` | `Partial<SpeciesColors>` | — | Strictly sanitized per-token hex color overrides on top of the resolved species palette |
 | `animate` | `boolean` | `false` | Opt-in idle SVG CSS blink & halo float, guarded by `prefers-reduced-motion` |
 | `size` | `number` | — | Explicit `width`/`height` attributes (scalable `viewBox`-only by default) |

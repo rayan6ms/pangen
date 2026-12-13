@@ -118,17 +118,20 @@ function srgbToLinear(channel: number): number {
   return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
 }
 
+const HEX_COLOR_RE = /^[0-9a-f]{6}$/i;
+
 /** WCAG 2.1 relative luminance in [0, 1] for a `#rrggbb`, `#rgb`, `rrggbb`, or `rgb` hex color. */
 export function hexLuminance(hex: string): number {
-  let clean = hex.startsWith("#") ? hex.slice(1) : hex;
+  if (typeof hex !== "string") return 0.5;
+  const trimmed = hex.trim();
+  let clean = trimmed.startsWith("#") ? trimmed.slice(1) : trimmed;
   if (clean.length === 3) {
     clean = clean[0]! + clean[0]! + clean[1]! + clean[1]! + clean[2]! + clean[2]!;
   }
-  if (clean.length !== 6) return 0.5;
+  if (!HEX_COLOR_RE.test(clean)) return 0.5;
   const r = Number.parseInt(clean.slice(0, 2), 16);
   const g = Number.parseInt(clean.slice(2, 4), 16);
   const b = Number.parseInt(clean.slice(4, 6), 16);
-  if (Number.isNaN(r) || Number.isNaN(g) || Number.isNaN(b)) return 0.5;
   return 0.2126 * srgbToLinear(r) + 0.7152 * srgbToLinear(g) + 0.0722 * srgbToLinear(b);
 }
 
@@ -151,43 +154,48 @@ export function resolveSpeciesColors(
   natural: SpeciesColors,
   palette: PrimatePaletteId,
 ): SpeciesColors {
-  if (palette === "natural") {
-    return natural;
-  }
+  const safePalette: PrimatePaletteId =
+    palette === "natural" || !Object.hasOwn(SEMANTIC_THEMES, palette) ? "natural" : palette;
 
   let perSpecies = RESOLVED_COLOR_CACHE.get(natural);
-  const cached = perSpecies?.[palette];
+  const cached = perSpecies?.[safePalette];
   if (cached) return cached;
 
-  const theme = SEMANTIC_THEMES[palette];
-  const naturalFaceDark = hexLuminance(natural.face) < 0.26;
-  const naturalAccentLum = hexLuminance(natural.accent);
-  const naturalManeBright = hexLuminance(natural.mane) > 0.65;
+  let resolved: SpeciesColors;
+  if (safePalette === "natural") {
+    resolved = Object.freeze({ ...natural });
+  } else {
+    const theme = SEMANTIC_THEMES[safePalette];
+    const naturalFaceDark = hexLuminance(natural.face) < 0.26;
+    const naturalAccentLum = hexLuminance(natural.accent);
+    const naturalManeBright = hexLuminance(natural.mane) > 0.65;
+    const naturalNoseLight = hexLuminance(natural.nose) > 0.22;
 
-  const accent =
-    naturalAccentLum > 0.65
-      ? theme.accentBright
-      : naturalAccentLum < 0.12
-        ? theme.accentDark
-        : theme.accentVivid;
+    const accent =
+      naturalAccentLum > 0.65
+        ? theme.accentBright
+        : naturalAccentLum < 0.12
+          ? theme.accentDark
+          : theme.accentVivid;
 
-  const resolved: SpeciesColors = {
-    fur: theme.fur,
-    furDark: theme.furDark,
-    furLight: theme.furLight,
-    face: naturalFaceDark ? theme.faceDark : theme.faceLight,
-    faceShadow: naturalFaceDark ? theme.faceShadowDark : theme.faceShadowLight,
-    earInner: theme.earInner,
-    accent,
-    accentAlt: theme.accentVividAlt,
-    nose: theme.nose,
-    mane: naturalManeBright ? theme.maneBright : theme.maneRich,
-  };
+    resolved = Object.freeze({
+      fur: theme.fur,
+      furDark: theme.furDark,
+      furLight: theme.furLight,
+      face: naturalFaceDark ? theme.faceDark : theme.faceLight,
+      faceShadow: naturalFaceDark ? theme.faceShadowDark : theme.faceShadowLight,
+      earInner: theme.earInner,
+      accent,
+      accentAlt: theme.accentVividAlt,
+      nose: naturalNoseLight ? theme.faceShadowLight : theme.nose,
+      mane: naturalManeBright ? theme.maneBright : theme.maneRich,
+    });
+  }
 
   if (!perSpecies) {
     perSpecies = {};
     RESOLVED_COLOR_CACHE.set(natural, perSpecies);
   }
-  perSpecies[palette] = resolved;
+  perSpecies[safePalette] = resolved;
   return resolved;
 }

@@ -50,7 +50,7 @@ export type SpeciesGeometry = {
   };
 };
 
-function f(n: number): number {
+export function f(n: number): number {
   return Math.round(n * 10) / 10;
 }
 
@@ -166,6 +166,9 @@ export function buildSpeciesGeometry(species: PrimateSpeciesId, c: SpeciesColors
           `<path d="M84 114 C84 96 104 90 128 90 C152 90 172 96 172 114 C174 152 162 184 128 184 C94 184 82 152 84 114 Z" fill="${c.face}" stroke="${INK}" stroke-width="3.2"/>`,
         nose:
           `<ellipse cx="128" cy="143" rx="16" ry="9" fill="${c.faceShadow}"/>` +
+          (isDarkColor(c.faceShadow)
+            ? `<ellipse cx="128" cy="143" rx="14.5" ry="7.5" fill="#fff" opacity="0.38"/>`
+            : "") +
           `<ellipse cx="120" cy="143" rx="4.3" ry="3.2" fill="${INK}"/>` +
           `<ellipse cx="136" cy="143" rx="4.3" ry="3.2" fill="${INK}"/>`,
         // Wild shaggy ginger crown tufts
@@ -236,7 +239,7 @@ export function buildSpeciesGeometry(species: PrimateSpeciesId, c: SpeciesColors
         nose:
           `<path d="M90 132 C86 144 96 156 114 156 L116 128 C102 126 94 128 90 132 Z" fill="${c.accent}" stroke="${INK}" stroke-width="3"/>` +
           `<path d="M166 132 C170 144 160 156 142 156 L140 128 C154 126 162 128 166 132 Z" fill="${c.accent}" stroke="${INK}" stroke-width="3"/>` +
-          `<path d="M96 138 L112 138 M96 146 L112 146 M144 138 L160 138 M144 146 L160 146" stroke="#93c5fd" stroke-width="2.2"/>` +
+          `<path d="M96 138 L112 138 M96 146 L112 146 M144 138 L160 138 M144 146 L160 146" stroke="${isDarkColor(c.accent) ? "#fff" : INK}" stroke-width="2.2" opacity="0.48"/>` +
           `<path d="M118 122 C118 117 138 117 138 122 L142 146 C142 154 136 158 128 158 C120 158 114 154 114 146 Z" fill="${c.accentAlt}" stroke="${INK}" stroke-width="3.2"/>` +
           `<circle cx="122" cy="149" r="3" fill="${INK}"/>` +
           `<circle cx="134" cy="149" r="3" fill="${INK}"/>`,
@@ -266,8 +269,8 @@ export function buildSpeciesGeometry(species: PrimateSpeciesId, c: SpeciesColors
         nose:
           `<path d="M118 124 C114 136 108 146 111 155 C114 163 122 165 128 165 C134 165 142 163 145 155 C148 146 142 136 138 124 Z" fill="${c.nose}" stroke="${INK}" stroke-width="3.6"/>` +
           `<ellipse cx="123" cy="148" rx="4" ry="8" fill="#fff" opacity="0.22" transform="rotate(-10 123 148)"/>` +
-          `<circle cx="121" cy="157" r="2.6" fill="${INK}"/>` +
-          `<circle cx="135" cy="157" r="2.6" fill="${INK}"/>`,
+          `<circle cx="121" cy="157" r="2.6" fill="${isDarkColor(c.nose) ? "#f8fafc" : INK}"/>` +
+          `<circle cx="135" cy="157" r="2.6" fill="${isDarkColor(c.nose) ? "#f8fafc" : INK}"/>`,
         front: `<path d="M82 94 Q128 74 174 94 Q162 72 128 68 Q94 72 82 94 Z" fill="${c.furDark}" opacity="0.4"/>`,
         anchors: {
           eyeY: 114,

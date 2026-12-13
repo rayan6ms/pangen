@@ -1,7 +1,7 @@
 import { curateV2 } from "./curate.js";
 import { PRIMATE_BG_OPTIONS } from "./palettes-meta.js";
 import { hexLuminance, resolveSpeciesColors } from "./palettes.js";
-import { normalizeHex6, PALETTE_SET, SPECIES_SET } from "./serialize.js";
+import { normalizeHex6, PALETTE_SET, SPECIES_SET } from "./validate.js";
 import {
   PRIMATE_SPECIES_LIST,
   PRIMATE_SPECIES_MAP,
@@ -115,15 +115,17 @@ export function resolveSpeciesPool(options?: SeedOptions): readonly PrimateSpeci
 
 function resolvePalettePool(options?: SeedOptions): readonly PrimatePaletteId[] {
   if (!options?.palettes) return PRIMATE_PALETTE_IDS;
-  const filtered = options.palettes.filter((p) => PALETTE_SET.has(p));
+  const filtered = [...new Set(options.palettes.filter((p) => PALETTE_SET.has(p)))];
   return filtered.length > 0 ? filtered : PRIMATE_PALETTE_IDS;
 }
 
 function resolveBgPool(options?: SeedOptions): readonly string[] {
   if (options?.bgColors) {
-    const normalized = options.bgColors
-      .map((c) => normalizeHex6(c))
-      .filter((c): c is string => c !== null);
+    const normalized = [
+      ...new Set(
+        options.bgColors.map((c) => normalizeHex6(c)).filter((c): c is string => c !== null),
+      ),
+    ];
     if (normalized.length > 0) return normalized;
   }
   if (options?.bgTone === "light") return LIGHT_BG_COLORS;
@@ -174,8 +176,13 @@ export function seedWithOverrides(
       PRIMATE_SPECIES_MAP[subject].natural,
       fixed.palette ?? palette,
     );
+    const hasValidBgTone =
+      options.bgTone === "all" || options.bgTone === "light" || options.bgTone === "dark";
+    const hasCustomBg = Boolean(
+      options.bgColors && options.bgColors.some((c) => normalizeHex6(c) !== null),
+    );
     const preferLight =
-      (rng() < 0.7 || hexLuminance(colors.fur) < 0.12) && !options.bgTone && !options.bgColors;
+      (rng() < 0.7 || hexLuminance(colors.fur) < 0.12) && !hasValidBgTone && !hasCustomBg;
     const bgColor = pick(preferLight ? LIGHT_BG_COLORS : bgPool, rng);
     const config: PrimateConfig = {
       species: subject,
@@ -220,10 +227,12 @@ export function seedWithOverrides(
   if (outfitChance > 0 && rng() < outfitChance) {
     config.outfit = pick(NON_NONE_OUTFITS, rng);
   }
+  const effectiveSpecies = fixed.species ?? species;
+  const effectiveHeadwear = fixed.headwear ?? headwear;
   if (
     earringChance > 0 &&
-    speciesSupportsEarrings(species) &&
-    headwear !== "headphones" &&
+    speciesSupportsEarrings(effectiveSpecies) &&
+    effectiveHeadwear !== "headphones" &&
     rng() < earringChance
   ) {
     config.earring = pick(NON_NONE_EARRINGS, rng);

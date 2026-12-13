@@ -1,5 +1,5 @@
 import { isDarkColor } from "./palettes.js";
-import { INK } from "./species.js";
+import { f, INK } from "./species.js";
 import type {
   PrimateAccessoryId,
   PrimateEarringId,
@@ -22,10 +22,6 @@ export {
   PRIMATE_OUTFIT_OPTIONS,
   type FeatureMeta,
 } from "./features-meta.js";
-
-function f(n: number): number {
-  return Math.round(n * 10) / 10;
-}
 
 function singleEye(
   cx: number,
