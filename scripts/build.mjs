@@ -1,6 +1,16 @@
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
-import { HEX6_RE, ID_OPTIONAL_KEYS, ID_REQUIRED_KEYS, MAX_ID_LENGTH } from "../src/validate.ts";
+import {
+  BORDER_WIDTH_DEFAULT,
+  BORDER_WIDTH_MAX,
+  BORDER_WIDTH_MIN,
+  HEX6_RE,
+  ID_OPTIONAL_KEYS,
+  ID_REQUIRED_KEYS,
+  MAX_ID_LENGTH,
+  MAX_PNG_SIZE,
+  MAX_SVG_SIZE,
+} from "../src/validate.ts";
 
 const updatePreview = process.argv.includes("--preview");
 
@@ -14,41 +24,43 @@ const entrypoints = [
   "src/element.ts",
 ];
 
-execFileSync(
-  "bun",
-  [
-    "build",
-    ...entrypoints,
-    "--outdir",
-    "dist",
-    "--format",
-    "esm",
-    "--target",
-    "browser",
-    "--splitting",
-    "--minify",
-  ],
-  { stdio: "inherit" },
+function assertBuild(result, label) {
+  if (!result.success) {
+    for (const log of result.logs) {
+      console.error(log);
+    }
+    throw new Error(`Build failed for ${label}`);
+  }
+}
+
+assertBuild(
+  await Bun.build({
+    entrypoints,
+    outdir: "dist",
+    format: "esm",
+    target: "browser",
+    splitting: true,
+    minify: true,
+  }),
+  "ESM entrypoints",
 );
 
-for (const entry of entrypoints) {
-  const name = entry.replace(/^src\//, "").replace(/\.ts$/, "");
-  execFileSync(
-    "bun",
-    [
-      "build",
-      entry,
-      "--outfile",
-      `dist/${name}.cjs`,
-      "--format",
-      "cjs",
-      "--target",
-      "node",
-      "--minify",
-    ],
-    { stdio: "inherit" },
-  );
-}
+await Promise.all(
+  entrypoints.map(async (entry) => {
+    const name = entry.replace(/^src\//, "").replace(/\.ts$/, "");
+    assertBuild(
+      await Bun.build({
+        entrypoints: [entry],
+        outdir: "dist",
+        naming: `${name}.cjs`,
+        format: "cjs",
+        target: "node",
+        minify: true,
+      }),
+      `CJS ${name}`,
+    );
+  }),
+);
 
 execFileSync("bunx", ["tsc", "--emitDeclarationOnly"], { stdio: "inherit" });
 
@@ -90,7 +102,15 @@ const schema = {
   version: 1,
   prefix: pkg.PANGEN_PREFIX,
   maxIdLength: MAX_ID_LENGTH,
+  maxSize: MAX_SVG_SIZE,
+  maxPngSize: MAX_PNG_SIZE,
+  borderWidth: {
+    min: BORDER_WIDTH_MIN,
+    max: BORDER_WIDTH_MAX,
+    default: BORDER_WIDTH_DEFAULT,
+  },
   bgPattern: HEX6_RE.source,
+  defaults: { ...pkg.DEFAULT_PRIMATE_CONFIG },
   idKeys: {
     required: [...ID_REQUIRED_KEYS],
     optional: [...ID_OPTIONAL_KEYS],

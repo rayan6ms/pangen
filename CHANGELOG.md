@@ -2,6 +2,24 @@
 
 All notable changes to `pangen` are documented in this file.
 
+## [0.6.7] - 2026-12-13
+
+### Fixed
+- **Rendering, Data URI & palette hardening**:
+  - Used `darkEyes` (`eyeSurface`) instead of `darkFace` when outlining `round` and `monocle` glasses frames so rims contrast cleanly on species with contrasting eye patches/rings (`spider-monkey`, `tarsier`, `lemur`).
+  - Percent-encoded `\t` (`%09`), `\r` (`%0D`), and `\n` (`%0A`) in `svgToDataUri` instead of deleting `\r`/`\n` or leaving `\t` raw, keeping multiline titles and multi-line SVGs lossless and valid XML.
+  - Promoted inherited `bgStyle: "none"` to `"spotlight"` when an explicit hex `bgColor`/`bgHex` override is passed without an explicit `bgStyle`, and prevented an empty/invalid `bgHex` from shadowing a valid `bgColor`.
+  - Avoided scanning `title` twice for invalid XML characters and returned already-frozen `natural` species color maps directly in `resolveSpeciesColors` without redundant cloning.
+  - Consolidated canonical optional-field normalization and size/border constants in `validate.ts` across `render.ts`, `serialize.ts`, `png.ts`, `element.ts`, and `scripts/build.mjs`.
+- **Seeding, curation, roster, Web Component & CLI**:
+  - Ignored all-invalid `species` or `groups` arrays in `resolveSpeciesPool` so they no longer cancel the other active filter.
+  - Excluded pinned earrings hidden under pinned `headwear: "headphones"` from the curated 3-slot budget (while retaining the explicit earring in `config`), and removed tie-breaking bias from unused optional slots when requested `*Chance` slots already fill the remaining count.
+  - Guarded `createPrimateRoster` against non-convertible runtime seed values such as null-prototype objects.
+  - Fixed `<pangen-avatar title="">` skipping decorative `alt=""` writes (`#lastAlt` now initializes to `null`), upgraded pre-existing own reflected properties in a single `connectedCallback()` render, and trimmed/lowercased `seed-mode`.
+  - Handled stdout `EPIPE` cleanly in `bin/pangen.mjs` and rejected `--list=` and duplicate `--id`/`--preset` flags.
+- **Schema, build & CI**:
+  - Enriched `dist/schema.json` additively with `defaults`, `maxSize`, `maxPngSize`, and `borderWidth` constraints, switched `scripts/build.mjs` to in-process `Bun.build()`, declared `"engines": { "node": ">=18" }` in `package.json`, and added a Node.js ESM & CJS smoke check to CI.
+
 ## [0.6.6] - 2026-12-13
 
 ### Fixed

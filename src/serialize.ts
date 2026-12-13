@@ -1,21 +1,18 @@
 import { DEFAULT_PRIMATE_CONFIG } from "./defaults.js";
 import type {
   PrimateAccessoryId,
-  PrimateBackgroundStyle,
   PrimateConfig,
-  PrimateEarringId,
   PrimateEyeId,
-  PrimateFaceDetailId,
   PrimateGlassesId,
   PrimateHeadwearId,
   PrimateMouthId,
-  PrimateOutfitId,
   PrimatePaletteId,
   PrimateSpeciesId,
 } from "./types.js";
 import {
   ACCESSORY_SET,
   ALLOWED_ID_KEYS,
+  applyCanonicalOptionals,
   BG_STYLE_SET,
   EARRING_SET,
   EYE_SET,
@@ -23,13 +20,13 @@ import {
   GLASSES_SET,
   HEADWEAR_SET,
   HEX6_RE,
+  isTransparentBg,
   MAX_ID_LENGTH,
   MOUTH_SET,
   normalizeHex6,
   OUTFIT_SET,
   PALETTE_SET,
   SPECIES_SET,
-  UNSUPPORTED_EARRING_SPECIES,
   validOrFallback,
 } from "./validate.js";
 
@@ -40,60 +37,50 @@ export function isPrimateAvatarId(value: string): value is `pangen:v1:${string}`
 }
 
 export function serializePrimateConfig(cfg: PrimateConfig): `pangen:v1:${string}` {
-  const species = validOrFallback<PrimateSpeciesId>(
-    cfg?.species,
-    SPECIES_SET,
-    DEFAULT_PRIMATE_CONFIG.species,
+  const canonical = applyCanonicalOptionals(
+    {
+      species: validOrFallback<PrimateSpeciesId>(
+        cfg?.species,
+        SPECIES_SET,
+        DEFAULT_PRIMATE_CONFIG.species,
+      ),
+      palette: validOrFallback<PrimatePaletteId>(
+        cfg?.palette,
+        PALETTE_SET,
+        DEFAULT_PRIMATE_CONFIG.palette,
+      ),
+      eyes: validOrFallback<PrimateEyeId>(cfg?.eyes, EYE_SET, DEFAULT_PRIMATE_CONFIG.eyes),
+      mouth: validOrFallback<PrimateMouthId>(cfg?.mouth, MOUTH_SET, DEFAULT_PRIMATE_CONFIG.mouth),
+      headwear: validOrFallback<PrimateHeadwearId>(
+        cfg?.headwear,
+        HEADWEAR_SET,
+        DEFAULT_PRIMATE_CONFIG.headwear,
+      ),
+      glasses: validOrFallback<PrimateGlassesId>(
+        cfg?.glasses,
+        GLASSES_SET,
+        DEFAULT_PRIMATE_CONFIG.glasses,
+      ),
+      accessory: validOrFallback<PrimateAccessoryId>(
+        cfg?.accessory,
+        ACCESSORY_SET,
+        DEFAULT_PRIMATE_CONFIG.accessory,
+      ),
+      bgColor: normalizeHex6(cfg?.bgColor) ?? DEFAULT_PRIMATE_CONFIG.bgColor,
+    },
+    {
+      bgStyle: isTransparentBg(cfg?.bgColor) ? "none" : cfg?.bgStyle,
+      outfit: cfg?.outfit,
+      earring: cfg?.earring,
+      faceDetail: cfg?.faceDetail,
+    },
   );
-  const palette = validOrFallback<PrimatePaletteId>(
-    cfg?.palette,
-    PALETTE_SET,
-    DEFAULT_PRIMATE_CONFIG.palette,
-  );
-  const eyes = validOrFallback<PrimateEyeId>(cfg?.eyes, EYE_SET, DEFAULT_PRIMATE_CONFIG.eyes);
-  const mouth = validOrFallback<PrimateMouthId>(
-    cfg?.mouth,
-    MOUTH_SET,
-    DEFAULT_PRIMATE_CONFIG.mouth,
-  );
-  const headwear = validOrFallback<PrimateHeadwearId>(
-    cfg?.headwear,
-    HEADWEAR_SET,
-    DEFAULT_PRIMATE_CONFIG.headwear,
-  );
-  const glasses = validOrFallback<PrimateGlassesId>(
-    cfg?.glasses,
-    GLASSES_SET,
-    DEFAULT_PRIMATE_CONFIG.glasses,
-  );
-  const accessory = validOrFallback<PrimateAccessoryId>(
-    cfg?.accessory,
-    ACCESSORY_SET,
-    DEFAULT_PRIMATE_CONFIG.accessory,
-  );
-  const isTransparentAlias =
-    typeof cfg?.bgColor === "string" && cfg.bgColor.trim().toLowerCase() === "transparent";
-  const bg = normalizeHex6(cfg?.bgColor) ?? DEFAULT_PRIMATE_CONFIG.bgColor;
-  const bgStyle = isTransparentAlias ? "none" : cfg?.bgStyle;
 
-  let out = `${PANGEN_PREFIX}sp=${species}:p=${palette}:e=${eyes}:m=${mouth}:hw=${headwear}:g=${glasses}:ac=${accessory}:bg=${bg}`;
-  if (bgStyle && bgStyle !== "spotlight" && BG_STYLE_SET.has(bgStyle)) {
-    out += `:bs=${bgStyle}`;
-  }
-  if (cfg?.outfit && cfg.outfit !== "none" && OUTFIT_SET.has(cfg.outfit)) {
-    out += `:of=${cfg.outfit}`;
-  }
-  if (
-    cfg?.earring &&
-    cfg.earring !== "none" &&
-    EARRING_SET.has(cfg.earring) &&
-    !UNSUPPORTED_EARRING_SPECIES.has(species)
-  ) {
-    out += `:er=${cfg.earring}`;
-  }
-  if (cfg?.faceDetail && cfg.faceDetail !== "none" && FACE_DETAIL_SET.has(cfg.faceDetail)) {
-    out += `:fd=${cfg.faceDetail}`;
-  }
+  let out = `${PANGEN_PREFIX}sp=${canonical.species}:p=${canonical.palette}:e=${canonical.eyes}:m=${canonical.mouth}:hw=${canonical.headwear}:g=${canonical.glasses}:ac=${canonical.accessory}:bg=${canonical.bgColor}`;
+  if (canonical.bgStyle) out += `:bs=${canonical.bgStyle}`;
+  if (canonical.outfit) out += `:of=${canonical.outfit}`;
+  if (canonical.earring) out += `:er=${canonical.earring}`;
+  if (canonical.faceDetail) out += `:fd=${canonical.faceDetail}`;
   return out as `pangen:v1:${string}`;
 }
 
@@ -142,27 +129,17 @@ export function parsePrimateConfig(value: string): PrimateConfig | null {
     return null;
   }
 
-  const config: PrimateConfig = {
-    species: sp as PrimateSpeciesId,
-    palette: p as PrimatePaletteId,
-    eyes: e as PrimateEyeId,
-    mouth: m as PrimateMouthId,
-    headwear: hw as PrimateHeadwearId,
-    glasses: g as PrimateGlassesId,
-    accessory: ac as PrimateAccessoryId,
-    bgColor: bg,
-  };
-  if (bs && bs !== "spotlight") {
-    config.bgStyle = bs as PrimateBackgroundStyle;
-  }
-  if (of && of !== "none") {
-    config.outfit = of as PrimateOutfitId;
-  }
-  if (er && er !== "none" && !UNSUPPORTED_EARRING_SPECIES.has(sp)) {
-    config.earring = er as PrimateEarringId;
-  }
-  if (fd && fd !== "none") {
-    config.faceDetail = fd as PrimateFaceDetailId;
-  }
-  return config;
+  return applyCanonicalOptionals(
+    {
+      species: sp as PrimateSpeciesId,
+      palette: p as PrimatePaletteId,
+      eyes: e as PrimateEyeId,
+      mouth: m as PrimateMouthId,
+      headwear: hw as PrimateHeadwearId,
+      glasses: g as PrimateGlassesId,
+      accessory: ac as PrimateAccessoryId,
+      bgColor: bg,
+    },
+    { bgStyle: bs, outfit: of, earring: er, faceDetail: fd },
+  );
 }

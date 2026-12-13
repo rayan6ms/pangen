@@ -1,6 +1,7 @@
 import { createPrimateAvatar } from "./render.js";
 import { PRIMATE_SPECIES_MAP } from "./species-meta.js";
 import type { PrimateAvatarResult, PrimateCreateOptions } from "./types.js";
+import { MAX_SVG_SIZE } from "./validate.js";
 
 const OBSERVED_ATTRIBUTES = [
   "seed",
@@ -56,7 +57,31 @@ const BaseElement: PrimateElementBaseConstructor =
     ? (HTMLElement as unknown as PrimateElementBaseConstructor)
     : (class {} as unknown as PrimateElementBaseConstructor);
 
-const MAX_ELEMENT_SIZE = 16384;
+const REFLECTED_PROPERTIES = [
+  "seed",
+  "seedMode",
+  "avatarId",
+  "species",
+  "palette",
+  "eyes",
+  "mouth",
+  "headwear",
+  "glasses",
+  "accessory",
+  "outfit",
+  "earring",
+  "faceDetail",
+  "bgColor",
+  "bgStyle",
+  "shape",
+  "clipMode",
+  "size",
+  "border",
+  "borderWidth",
+  "accentColor",
+  "flip",
+  "animated",
+] as const;
 
 function hasBooleanAttr(
   el: Pick<PrimateElementBaseInstance, "hasAttribute" | "getAttribute">,
@@ -105,7 +130,8 @@ export class PangenAvatarElement extends BaseElement {
   #latest: PrimateAvatarResult | null = null;
   #lastStyle = "";
   #lastSvg = "";
-  #lastAlt = "";
+  #lastAlt: string | null = null;
+  #upgrading = false;
 
   constructor() {
     super();
@@ -300,12 +326,29 @@ export class PangenAvatarElement extends BaseElement {
     reflectBoolAttr(this, "animate", Boolean(value));
   }
 
+  #upgradeOwnProperties(): void {
+    const self = this as Record<string, unknown>;
+    this.#upgrading = true;
+    try {
+      for (const prop of REFLECTED_PROPERTIES) {
+        if (Object.hasOwn(self, prop)) {
+          const value = self[prop];
+          delete self[prop];
+          self[prop] = value;
+        }
+      }
+    } finally {
+      this.#upgrading = false;
+    }
+  }
+
   connectedCallback(): void {
+    this.#upgradeOwnProperties();
     this.render();
   }
 
   attributeChangedCallback(_name: string, oldValue: string | null, newValue: string | null): void {
-    if (oldValue === newValue || !this.isConnected) return;
+    if (this.#upgrading || oldValue === newValue || !this.isConnected) return;
     this.render();
   }
 
@@ -338,7 +381,8 @@ export class PangenAvatarElement extends BaseElement {
 
     if (id) opts.id = id;
     if (seed !== undefined) opts.seed = seed;
-    if (attr("seed-mode") === "unrestricted") opts.seedOptions = { mode: "unrestricted" };
+    if (attr("seed-mode")?.trim().toLowerCase() === "unrestricted")
+      opts.seedOptions = { mode: "unrestricted" };
     if (species) opts.species = species as PrimateCreateOptions["species"];
     if (palette) opts.palette = palette as PrimateCreateOptions["palette"];
     if (eyes) opts.eyes = eyes as PrimateCreateOptions["eyes"];
@@ -366,7 +410,7 @@ export class PangenAvatarElement extends BaseElement {
 
     const size = sizeRaw ? Number(sizeRaw) : undefined;
     if (size !== undefined && Number.isFinite(size) && size > 0) {
-      opts.size = Math.min(MAX_ELEMENT_SIZE, Math.max(1, Math.round(size)));
+      opts.size = Math.min(MAX_SVG_SIZE, Math.max(1, Math.round(size)));
     }
     const dimensions = opts.size ? `width:${opts.size}px;height:${opts.size}px` : "";
     const styleText = `:host{display:inline-block;line-height:0;aspect-ratio:1;${dimensions}}img{display:block;width:100%;height:100%}`;

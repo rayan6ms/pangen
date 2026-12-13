@@ -17,7 +17,7 @@ import { DEFAULT_PRIMATE_CONFIG } from "./defaults.js";
 import { seedWithOverrides } from "./seed.js";
 import { parsePrimateConfig, serializePrimateConfig } from "./serialize.js";
 import { buildSpeciesGeometry, INK } from "./species.js";
-import { PRIMATE_SPECIES_MAP, speciesSupportsEarrings } from "./species-meta.js";
+import { PRIMATE_SPECIES_MAP } from "./species-meta.js";
 import type {
   PrimateAvatarResult,
   PrimateBackgroundStyle,
@@ -31,13 +31,19 @@ import type {
 } from "./types.js";
 import {
   ACCESSORY_SET,
+  applyCanonicalOptionals,
   BG_STYLE_SET,
+  BORDER_WIDTH_DEFAULT,
+  BORDER_WIDTH_MAX,
+  BORDER_WIDTH_MIN,
   CLIP_MODE_SET,
   EARRING_SET,
   EYE_SET,
   FACE_DETAIL_SET,
   GLASSES_SET,
   HEADWEAR_SET,
+  isTransparentBg,
+  MAX_SVG_SIZE,
   MOUTH_SET,
   normalizeHex6,
   OUTFIT_SET,
@@ -75,8 +81,8 @@ function stripInvalidXmlChars(text: string): string {
   return start === 0 ? text : cleaned + text.slice(start);
 }
 
-function escapeXml(text: string): string {
-  return stripInvalidXmlChars(text)
+function escapeXmlEntities(text: string): string {
+  return text
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
@@ -84,9 +90,8 @@ function escapeXml(text: string): string {
     .replaceAll("'", "&#39;");
 }
 
-const MAX_SVG_SIZE = 16384;
-const DATA_URI_COMPACT_RE = /[%#<>"\\\r\n\f\u2028\u2029]/g;
-const DATA_URI_FALLBACK_RE = /[%#<>"'\\\r\n\f\u2028\u2029]/g;
+const DATA_URI_COMPACT_RE = /[%#<>"\\\t\r\n\f\u2028\u2029]/g;
+const DATA_URI_FALLBACK_RE = /[%#<>"'\\\t\r\n\f\u2028\u2029]/g;
 const DATA_URI_ESCAPE_MAP: Record<string, string> = {
   "%": "%25",
   "#": "%23",
@@ -95,8 +100,9 @@ const DATA_URI_ESCAPE_MAP: Record<string, string> = {
   '"': "'",
   "'": "%27",
   "\\": "%5C",
-  "\r": "",
-  "\n": "",
+  "\t": "%09",
+  "\r": "%0D",
+  "\n": "%0A",
   "\f": "%0C",
   "\u2028": "%E2%80%A8",
   "\u2029": "%E2%80%A9",
@@ -156,41 +162,29 @@ export function resolvePrimateConfig(options?: PrimateCreateOptions): PrimateCon
     faceDetail,
   } = { ...base, ...fixed };
 
-  const rawBg = typeof input.bgColor === "string" ? input.bgColor.trim().toLowerCase() : "";
-  const isTransparentAlias = rawBg === "transparent";
-  const bgColor = normalizeHex6(input.bgColor) ?? base.bgColor;
+  const isTransparentAlias = isTransparentBg(input.bgColor);
+  const explicitBgHex = isTransparentAlias ? null : normalizeHex6(input.bgColor);
+  const bgColor = explicitBgHex ?? base.bgColor;
+  const fallbackBgStyle: PrimateBackgroundStyle =
+    explicitBgHex && base.bgStyle === "none" ? "spotlight" : (base.bgStyle ?? "spotlight");
 
   const bgStyle = isTransparentAlias
     ? "none"
-    : validOrFallback<PrimateBackgroundStyle>(
-        input.bgStyle,
-        BG_STYLE_SET,
-        base.bgStyle ?? "spotlight",
-      );
+    : validOrFallback<PrimateBackgroundStyle>(input.bgStyle, BG_STYLE_SET, fallbackBgStyle);
 
-  const resolved: PrimateConfig = {
-    species,
-    palette,
-    eyes,
-    mouth,
-    headwear,
-    glasses,
-    accessory,
-    bgColor,
-  };
-  if (bgStyle !== "spotlight") {
-    resolved.bgStyle = bgStyle;
-  }
-  if (outfit && outfit !== "none") {
-    resolved.outfit = outfit;
-  }
-  if (earring && earring !== "none" && speciesSupportsEarrings(species)) {
-    resolved.earring = earring;
-  }
-  if (faceDetail && faceDetail !== "none") {
-    resolved.faceDetail = faceDetail;
-  }
-  return resolved;
+  return applyCanonicalOptionals(
+    {
+      species,
+      palette,
+      eyes,
+      mouth,
+      headwear,
+      glasses,
+      accessory,
+      bgColor,
+    },
+    { bgStyle, outfit, earring, faceDetail },
+  );
 }
 
 function fixedTraits(options: PrimateCreateOptions): Partial<PrimateConfig> {
@@ -276,11 +270,12 @@ function resolveBorder(border: PrimateBorderOption | undefined) {
   const hex = normalizeHex6(rawColor);
   if (!hex) return;
 
-  const rawWidth = typeof border === "string" ? 8 : (border.width ?? 8);
+  const rawWidth =
+    typeof border === "string" ? BORDER_WIDTH_DEFAULT : (border.width ?? BORDER_WIDTH_DEFAULT);
   const width =
     typeof rawWidth === "number" && Number.isFinite(rawWidth)
-      ? Math.round(Math.min(24, Math.max(1, rawWidth)) * 10) / 10
-      : 8;
+      ? Math.round(Math.min(BORDER_WIDTH_MAX, Math.max(BORDER_WIDTH_MIN, rawWidth)) * 10) / 10
+      : BORDER_WIDTH_DEFAULT;
   return { hex, width };
 }
 
@@ -388,7 +383,7 @@ function renderResolvedSvg(safe: PrimateConfig, opts?: PrimateRenderOptions): st
   let a11yAttr: string;
   let titleTag: string;
   if (cleanTitle.length > 0) {
-    const escapedTitle = escapeXml(cleanTitle);
+    const escapedTitle = escapeXmlEntities(cleanTitle);
     a11yAttr = ` role="img" aria-label="${escapedTitle}"`;
     titleTag = `<title>${escapedTitle}</title>`;
   } else {
@@ -431,15 +426,19 @@ function renderResolvedSvg(safe: PrimateConfig, opts?: PrimateRenderOptions): st
     isCheekAccessory,
     mouthProp,
   );
-  const rawBgOverride = renderOpts.bgHex ?? renderOpts.bgColor;
-  const rawBgHex = typeof rawBgOverride === "string" ? rawBgOverride.trim().toLowerCase() : "";
-  const isTransparentBgHex = rawBgHex === "transparent";
-  const bgHex = normalizeHex6(rawBgOverride) ?? safe.bgColor;
-  const fallbackBgStyle = validOrFallback<PrimateBackgroundStyle>(
+  const parseBgOverride = (raw: unknown): "transparent" | string | null =>
+    isTransparentBg(raw) ? "transparent" : normalizeHex6(raw);
+  const bgOverride = parseBgOverride(renderOpts.bgHex) ?? parseBgOverride(renderOpts.bgColor);
+  const isTransparentBgHex = bgOverride === "transparent";
+  const explicitBgHex = bgOverride && !isTransparentBgHex ? bgOverride : null;
+  const bgHex = explicitBgHex ?? safe.bgColor;
+  const baseBgStyle = validOrFallback<PrimateBackgroundStyle>(
     safe.bgStyle,
     BG_STYLE_SET,
     "spotlight",
   );
+  const fallbackBgStyle: PrimateBackgroundStyle =
+    explicitBgHex && baseBgStyle === "none" ? "spotlight" : baseBgStyle;
   const bgStyle = isTransparentBgHex
     ? "none"
     : validOrFallback<PrimateBackgroundStyle>(renderOpts.bgStyle, BG_STYLE_SET, fallbackBgStyle);
@@ -463,7 +462,7 @@ function renderResolvedSvg(safe: PrimateConfig, opts?: PrimateRenderOptions): st
     (safe.faceDetail === "sweat-drop" ? "" : faceDetailMarkup) +
     cheekAccessory +
     renderGlasses(safe.glasses, eyeY, headRx, eyeScale, accentCss, {
-      darkSurface: darkFace,
+      darkSurface: darkEyes,
       tintOpacity: eyeLuminance > 0.12 && eyeLuminance < 0.36 ? 0.18 : 0.35,
     }) +
     (safe.faceDetail === "sweat-drop" ? faceDetailMarkup : "") +

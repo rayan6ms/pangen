@@ -124,7 +124,7 @@ function dress(
     (slot) =>
       fixed[slot] &&
       fixed[slot] !== "none" &&
-      (slot !== "earring" || speciesSupportsEarrings(species)),
+      (slot !== "earring" || (speciesSupportsEarrings(species) && fixed.headwear !== "headphones")),
   );
   for (const slot of slots) {
     if (fixed[slot] !== undefined) {
@@ -162,7 +162,8 @@ function dress(
           ),
       );
       const priority = Math.min(count, available.filter((slot) => requested.has(slot)).length);
-      const score = priority * (count + 1) + Math.min(count, available.length);
+      const useful = Math.max(priority, Math.min(count, budget - pinned.length, available.length));
+      const score = priority * (count + 1) + useful;
       if (!score || score < best) continue;
       if (score > best) {
         found.length = 0;
@@ -277,7 +278,9 @@ export function curateV2(
   random: () => number,
 ) {
   const effectiveFixed =
-    fixed.earring && !speciesSupportsEarrings(species) ? { ...fixed, earring: undefined } : fixed;
+    fixed.earring && (!speciesSupportsEarrings(species) || fixed.headwear === "headphones")
+      ? { ...fixed, earring: undefined }
+      : fixed;
   const items = dress(species, options, effectiveFixed, random);
   const look = { ...items, ...effectiveFixed };
   const pool = eyePool(look);

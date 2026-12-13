@@ -141,6 +141,54 @@ describe("rendered facial details", () => {
     expect(raster(darkMonocleSvg).length).toBe(256 * 256 * 4);
   });
 
+  test("round and monocle frames outline against eyeSurface contrast on spider-monkey, tarsier, and lemur", () => {
+    const spiderBase = avatar({ species: "spider-monkey", palette: "golden" });
+    const spiderRoundSvg = createPrimateAvatar({
+      species: "spider-monkey",
+      palette: "golden",
+      glasses: "round",
+      bgStyle: "none",
+    }).svg;
+    expect(spiderRoundSvg).toContain('stroke="#1c171a" stroke-width="6.8"');
+    const spiderRound = raster(spiderRoundSvg);
+    expect(
+      contrast(luminance(spiderBase, 85, 120), luminance(spiderRound, 82, 120)),
+    ).toBeGreaterThan(3);
+
+    const tarsierFrostSvg = createPrimateAvatar({
+      species: "tarsier",
+      palette: "frost",
+      glasses: "round",
+      bgStyle: "none",
+    }).svg;
+    expect(tarsierFrostSvg).toContain('stroke="#f8fafc" stroke-width="6.8"');
+    const tarsierBase = avatar({ species: "tarsier", palette: "frost" });
+    const tarsierFrost = raster(tarsierFrostSvg);
+    expect(
+      contrast(luminance(tarsierBase, 78, 120), luminance(tarsierFrost, 75, 120)),
+    ).toBeGreaterThan(3);
+
+    const lemurRoundSvg = createPrimateAvatar({
+      species: "lemur",
+      glasses: "round",
+      accentColor: "#111827",
+      bgStyle: "none",
+    }).svg;
+    expect(lemurRoundSvg).toContain('stroke="#f8fafc" stroke-width="6.8"');
+    const lemurBase = avatar({ species: "lemur" });
+    const lemurRound = raster(lemurRoundSvg);
+    expect(contrast(luminance(lemurBase, 88, 120), luminance(lemurRound, 88, 120))).toBeGreaterThan(
+      3,
+    );
+
+    const lemurMonocleSvg = createPrimateAvatar({
+      species: "lemur",
+      glasses: "monocle",
+      accentColor: "#111827",
+    }).svg;
+    expect(lemurMonocleSvg).toContain('stroke="#f8fafc" stroke-width="6.4"');
+  });
+
   for (const species of PRIMATE_SPECIES_IDS) {
     const colors = PRIMATE_SPECIES_MAP[species].natural;
     const geometry = buildSpeciesGeometry(species, colors);

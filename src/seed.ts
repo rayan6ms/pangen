@@ -1,7 +1,7 @@
 import { curateV2 } from "./curate.js";
 import { PRIMATE_BG_OPTIONS } from "./palettes-meta.js";
 import { hexLuminance, resolveSpeciesColors } from "./palettes.js";
-import { normalizeHex6, PALETTE_SET, SPECIES_SET } from "./validate.js";
+import { GROUP_SET, normalizeHex6, PALETTE_SET, SPECIES_SET } from "./validate.js";
 import {
   PRIMATE_SPECIES_LIST,
   PRIMATE_SPECIES_MAP,
@@ -89,21 +89,25 @@ function clamp01(value: number | undefined, fallback: number): number {
 }
 
 export function resolveSpeciesPool(options?: SeedOptions): readonly PrimateSpeciesId[] {
-  const hasSpecies = Array.isArray(options?.species) && options.species.length > 0;
-  const hasGroups = Array.isArray(options?.groups) && options.groups.length > 0;
+  const validGroups = Array.isArray(options?.groups)
+    ? new Set(options.groups.filter((g) => GROUP_SET.has(g)))
+    : null;
+  const validSpecies = Array.isArray(options?.species)
+    ? new Set(options.species.filter((id) => SPECIES_SET.has(id)))
+    : null;
+  const hasGroups = validGroups !== null && validGroups.size > 0;
+  const hasSpecies = validSpecies !== null && validSpecies.size > 0;
   const hasExclude = Array.isArray(options?.excludeSpecies) && options.excludeSpecies.length > 0;
   if (!hasSpecies && !hasGroups && !hasExclude) {
     return PRIMATE_SPECIES_IDS;
   }
 
-  const allowedGroups = hasGroups ? new Set(options.groups) : null;
-  let pool: PrimateSpeciesId[] = allowedGroups
-    ? PRIMATE_SPECIES_LIST.filter((s) => allowedGroups.has(s.group)).map((s) => s.id)
+  let pool: PrimateSpeciesId[] = hasGroups
+    ? PRIMATE_SPECIES_LIST.filter((s) => validGroups.has(s.group)).map((s) => s.id)
     : [...PRIMATE_SPECIES_IDS];
 
   if (hasSpecies) {
-    const valid = new Set(options.species!.filter((id) => SPECIES_SET.has(id)));
-    pool = pool.filter((id) => valid.has(id));
+    pool = pool.filter((id) => validSpecies.has(id));
   }
 
   const basePool = pool.length > 0 ? pool : PRIMATE_SPECIES_IDS;

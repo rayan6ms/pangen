@@ -1,6 +1,5 @@
 import type { PrimatePngBlob } from "./types.js";
-
-const MAX_PNG_SIZE = 4096;
+import { MAX_PNG_SIZE } from "./validate.js";
 
 function prepareSvgForRasterization(svg: string, px: number): string {
   let clipDef: { id: string; shape: string } | null = null;

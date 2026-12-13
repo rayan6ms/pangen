@@ -2,6 +2,16 @@ import { createPrimateAvatar } from "./render.js";
 import { resolveSpeciesPool } from "./seed.js";
 import type { PrimateAvatarResult, PrimateRosterOptions, PrimateSpeciesId } from "./types.js";
 
+function coerceSeed(rawSeed: unknown): string {
+  if (typeof rawSeed === "string") return rawSeed;
+  if (rawSeed === null || rawSeed === undefined) return "";
+  try {
+    return String(rawSeed);
+  } catch {
+    return "";
+  }
+}
+
 /**
  * Deterministically generates avatars for a room, lobby, or team while avoiding
  * duplicate primate species (until the allowed species pool is exhausted, then
@@ -21,7 +31,7 @@ export function createPrimateRoster(
   const results: PrimateAvatarResult[] = [];
 
   for (const rawSeed of seeds) {
-    const seed = typeof rawSeed === "string" ? rawSeed : String(rawSeed ?? "");
+    const seed = coerceSeed(rawSeed);
     if (!uniqueSpecies) {
       results.push(createPrimateAvatar({ ...rest, seed, seedOptions }));
       continue;

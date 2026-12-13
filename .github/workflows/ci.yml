@@ -11,5 +11,30 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - run: bun install --frozen-lockfile
       - run: bun run verify
+      - name: Verify ESM & CJS dist bundles in Node.js
+        run: |
+          node --input-type=module -e '
+            import { createRequire } from "node:module";
+            import * as idx from "./dist/index.js";
+            import * as presets from "./dist/presets.js";
+            import * as meta from "./dist/meta.js";
+            import * as ser from "./dist/serialize.js";
+            import * as el from "./dist/element.js";
+            const req = createRequire(import.meta.url);
+            const cIdx = req("./dist/index.cjs");
+            const cPresets = req("./dist/presets.cjs");
+            const cMeta = req("./dist/meta.cjs");
+            const cSer = req("./dist/serialize.cjs");
+            const cEl = req("./dist/element.cjs");
+            const a = idx.createPrimateAvatar({ seed: "ci-node-smoke" });
+            if (cIdx.createPrimateAvatar({ seed: "ci-node-smoke" }).id !== a.id) process.exit(1);
+            if (!ser.parsePrimateConfig(a.id) || !cSer.parsePrimateConfig(a.id)) process.exit(1);
+            if (presets.PRIMATE_PRESETS.length !== 20 || cPresets.PRIMATE_PRESETS.length !== 20) process.exit(1);
+            if (meta.PRIMATE_SPECIES_LIST.length !== 20 || cMeta.PRIMATE_SPECIES_LIST.length !== 20) process.exit(1);
+            if (typeof el.PangenAvatarElement !== "function" || typeof cEl.PangenAvatarElement !== "function") process.exit(1);
+          '

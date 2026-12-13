@@ -158,7 +158,9 @@ export function resolveSpeciesColors(
 
   let resolved: SpeciesColors;
   if (safePalette === "natural") {
-    resolved = Object.freeze({ ...(isObj ? natural : {}) }) as SpeciesColors;
+    resolved = cacheable
+      ? natural
+      : (Object.freeze({ ...(isObj ? natural : {}) }) as SpeciesColors);
   } else {
     const theme = SEMANTIC_THEMES[safePalette];
     const naturalFaceDark = hexLuminance(natural?.face) < 0.26;

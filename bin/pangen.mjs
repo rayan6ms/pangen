@@ -104,6 +104,13 @@ const LISTS = Object.assign(Object.create(null), {
 const HEX6_RE = /^#?[0-9a-f]{6}$/i;
 const PRESET_MAP = new Map(PRIMATE_PRESETS.map((p) => [p.id, p]));
 
+process.stdout.on("error", (err) => {
+  if (err && err.code === "EPIPE") {
+    process.exit(0);
+  }
+  throw err;
+});
+
 function fail(message) {
   process.stderr.write(`${message}\n`);
   process.exit(1);
@@ -225,9 +232,12 @@ function main(argv) {
         process.stdout.write(`${readVersion()}\n`);
         return;
       case "--list": {
+        if (inlineValue === "") {
+          fail(`Missing value for ${arg}. Valid: ${Object.keys(LISTS).join(", ")}`);
+        }
         const key =
           inlineValue !== null
-            ? inlineValue || "species"
+            ? inlineValue
             : argv[i + 1] && !argv[i + 1].startsWith("-")
               ? argv[++i]
               : "species";
@@ -259,6 +269,9 @@ function main(argv) {
         break;
       }
       case "--id": {
+        if (explicitId) {
+          fail("Duplicate --id option.");
+        }
         const value = next();
         if (!parsePrimateConfig(value)) {
           fail(`Invalid --id "${value}". Expected a valid pangen:v1:... ID.`);
@@ -268,6 +281,9 @@ function main(argv) {
         break;
       }
       case "--preset": {
+        if (presetId) {
+          fail("Duplicate --preset option.");
+        }
         const value = next();
         if (!PRESET_MAP.has(value)) {
           fail(`Invalid ${arg} "${value}". Run "pangen --list presets" to see valid values.`);

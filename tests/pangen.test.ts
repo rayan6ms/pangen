@@ -592,6 +592,15 @@ describe("pangen", () => {
     const lineSepUri = svgToDataUri("<svg><title>a\fb\u2028c\u2029d</title></svg>");
     expect(lineSepUri).not.toContain("\f");
     expect(lineSepUri).toContain("a%0Cb%E2%80%A8c%E2%80%A9d");
+    const wsUri = svgToDataUri(
+      '<svg\nxmlns="http://www.w3.org/2000/svg"><title>A\tB\r\nC</title></svg>',
+    );
+    expect(wsUri).not.toMatch(/[\t\r\n]/);
+    expect(wsUri).toContain("%0Axmlns=");
+    expect(wsUri).toContain("A%09B%0D%0AC");
+    expect(decodeURIComponent(wsUri.slice("data:image/svg+xml;charset=utf-8,".length))).toBe(
+      "<svg\nxmlns='http://www.w3.org/2000/svg'><title>A\tB\r\nC</title></svg>",
+    );
 
     // Seeding and roster APIs sanitize malformed runtime inputs without throwing
     expect(configFromSeed(null as never).species).toBeDefined();
@@ -605,9 +614,9 @@ describe("pangen", () => {
       }).species,
     ).toBeDefined();
     expect(createPrimateRoster(null as never)).toEqual([]);
-    const coercedRoster = createPrimateRoster([1, 2, 3] as never);
-    expect(coercedRoster).toHaveLength(3);
-    expect(new Set(coercedRoster.map((a) => a.config.species)).size).toBe(3);
+    const coercedRoster = createPrimateRoster([1, 2, 3, Object.create(null)] as never);
+    expect(coercedRoster).toHaveLength(4);
+    expect(new Set(coercedRoster.map((a) => a.config.species)).size).toBe(4);
 
     // Mutable custom natural color maps do not return stale cached colors after mutation
     const customNatural = { ...PRIMATE_SPECIES_MAP.gorilla.natural };
@@ -624,7 +633,7 @@ describe("pangen", () => {
       PRIMATE_SPECIES_MAP.gorilla.natural,
       "invalid" as never,
     );
-    expect(fallbackColors).toEqual(PRIMATE_SPECIES_MAP.gorilla.natural);
+    expect(fallbackColors).toBe(PRIMATE_SPECIES_MAP.gorilla.natural);
     expect(Object.isFrozen(fallbackColors)).toBe(true);
     expect(Object.isFrozen(resolveSpeciesColors(null as never, "midnight"))).toBe(true);
     expect(Object.isFrozen(resolveSpeciesColors(null as never, "natural"))).toBe(true);
@@ -660,6 +669,10 @@ describe("pangen", () => {
     expect(schema.groups).toEqual([...PRIMATE_GROUPS]);
     expect(schema.seedVersions).toEqual(PRIMATE_SEED_VERSIONS);
     expect(schema.maxIdLength).toBe(240);
+    expect(schema.maxSize).toBe(16384);
+    expect(schema.maxPngSize).toBe(4096);
+    expect(schema.borderWidth).toEqual({ min: 1, max: 24, default: 8 });
+    expect(schema.defaults).toEqual(DEFAULT_PRIMATE_CONFIG);
     expect(schema.bgPattern).toBe("^[0-9a-f]{6}$");
     expect(schema.idKeys).toEqual({
       required: ["sp", "p", "e", "m", "hw", "g", "ac", "bg"],
@@ -743,6 +756,21 @@ describe("pangen", () => {
     expect(renderPrimateSvg(PRIMATE_PRESETS[0]!.config, { bgColor: "#112233" })).toContain(
       'fill="#112233"',
     );
+    expect(
+      renderPrimateSvg(PRIMATE_PRESETS[0]!.config, { bgHex: "", bgColor: "#112233" }),
+    ).toContain('fill="#112233"');
+    const transparentAvatar = createPrimateAvatar({ species: "gorilla", bgColor: "transparent" });
+    expect(renderFromId(transparentAvatar.id, { bgHex: "#ff0000" })).toContain('fill="#ff0000"');
+    expect(renderPrimateSvg(transparentAvatar.config, { bgColor: "#ff0000" })).toContain(
+      'fill="#ff0000"',
+    );
+    expect(
+      renderPrimateSvg(transparentAvatar.config, { bgColor: "#ff0000", bgStyle: "none" }),
+    ).not.toContain('<rect width="256" height="256"');
+    const restoredWithBg = createPrimateAvatar({ id: transparentAvatar.id, bgColor: "#ff0000" });
+    expect(restoredWithBg.config.bgColor).toBe("ff0000");
+    expect(restoredWithBg.config.bgStyle).toBeUndefined();
+    expect(restoredWithBg.svg).toContain('fill="#ff0000"');
     const ringsCfg = resolvePrimateConfig({ species: "gorilla", bgStyle: "rings" });
     expect(renderPrimateSvg(ringsCfg, { bgStyle: "bogus" as never })).toContain('r="116"');
 
@@ -985,7 +1013,7 @@ describe("pangen", () => {
       expect(cfg.earring).toBe("pearl");
     }
 
-    // 10. Empty species: [] or groups: [] arrays do not wipe out the other active filter
+    // 10. Empty or invalid-only species/groups arrays do not wipe out the other active filter
     for (let i = 0; i < 20; i += 1) {
       expect(["lemur", "tarsier"]).toContain(
         configFromSeed(`empty-sp-${i}`, { groups: ["prosimian"], species: [] }).species,
@@ -993,7 +1021,49 @@ describe("pangen", () => {
       expect(["gorilla", "bonobo"]).toContain(
         configFromSeed(`empty-gr-${i}`, { groups: [], species: ["gorilla", "bonobo"] }).species,
       );
+      expect(["lemur", "tarsier"]).toContain(
+        configFromSeed(`bad-sp-${i}`, {
+          groups: ["prosimian"],
+          species: ["not-a-species" as never],
+        }).species,
+      );
+      expect(["gorilla", "bonobo"]).toContain(
+        configFromSeed(`bad-gr-${i}`, {
+          groups: ["not-a-group" as never],
+          species: ["gorilla", "bonobo"],
+        }).species,
+      );
     }
+
+    // 11. Pinned earring hidden under pinned headphones does not steal a visible extra slot
+    for (let i = 0; i < 30; i += 1) {
+      const cfg = resolvePrimateConfig({
+        seed: `hp-ear-${i}`,
+        species: "gorilla",
+        headwear: "headphones",
+        earring: "pearl",
+        seedOptions: { glassesChance: 1, outfitChance: 1 },
+      });
+      expect(cfg.earring).toBe("pearl");
+      expect(cfg.glasses).not.toBe("none");
+      expect(cfg.outfit).toBeDefined();
+    }
+
+    // 12. Tie-breaking when requested slots fill count does not exclude looks with fewer optional slots
+    let sawExplorerHawaiian = false;
+    for (let i = 0; i < 120; i += 1) {
+      const cfg = configFromSeed(`tarsier-tie-${i}`, {
+        species: ["tarsier"],
+        headwearChance: 1,
+        glassesChance: 1,
+        outfitChance: 1,
+      });
+      if (cfg.headwear === "explorer" && cfg.outfit === "hawaiian") {
+        sawExplorerHawaiian = true;
+        break;
+      }
+    }
+    expect(sawExplorerHawaiian).toBe(true);
   });
 
   test("createPrimateRoster avoids duplicate species and stays stable as players join", () => {
@@ -1519,6 +1589,101 @@ describe("pangen", () => {
       el.animated = false;
       expect(attrs.has("animate")).toBe(false);
 
+      // Empty title explicitly writes decorative alt="" on the shadow <img>
+      const emptyTitleAttrs = new Map<string, string>([["title", ""]]);
+      let emptyAltWrites = 0;
+      const emptyImg = {
+        _alt: null as string | null,
+        set alt(v: string) {
+          emptyAltWrites += 1;
+          this._alt = v;
+        },
+        get alt() {
+          return this._alt ?? "";
+        },
+        src: "",
+        setAttribute() {},
+      };
+      (globalThis as Record<string, unknown>).document = {
+        createElement: (tag: string) =>
+          tag === "img" ? emptyImg : { textContent: "", setAttribute() {} },
+      };
+      class EmptyTitleElement extends PangenAvatarElement {
+        isConnected = true;
+        attachShadow() {
+          return { append() {} } as unknown as ShadowRoot;
+        }
+        hasAttribute(name: string) {
+          return emptyTitleAttrs.has(name);
+        }
+        getAttribute(name: string) {
+          return emptyTitleAttrs.get(name) ?? null;
+        }
+        setAttribute(name: string, value: string) {
+          emptyTitleAttrs.set(name, value);
+        }
+        removeAttribute(name: string) {
+          emptyTitleAttrs.delete(name);
+        }
+      }
+      const decorative = new EmptyTitleElement();
+      decorative.connectedCallback();
+      expect(emptyAltWrites).toBe(1);
+      expect(emptyImg._alt).toBe("");
+
+      // Pre-upgrade own properties flush on connect in a single render and stay reactive
+      const upgradeAttrs = new Map<string, string>();
+      class UpgradeTestElement extends PangenAvatarElement {
+        isConnected = false;
+        renderCount = 0;
+        attachShadow() {
+          return { append() {} } as unknown as ShadowRoot;
+        }
+        hasAttribute(name: string) {
+          return upgradeAttrs.has(name);
+        }
+        getAttribute(name: string) {
+          return upgradeAttrs.get(name) ?? null;
+        }
+        setAttribute(name: string, value: string) {
+          const prev = upgradeAttrs.get(name) ?? null;
+          upgradeAttrs.set(name, value);
+          this.attributeChangedCallback(name, prev, value);
+        }
+        removeAttribute(name: string) {
+          const prev = upgradeAttrs.get(name) ?? null;
+          upgradeAttrs.delete(name);
+          this.attributeChangedCallback(name, prev, null);
+        }
+        override render() {
+          this.renderCount += 1;
+          super.render();
+        }
+      }
+      const upgraded = new UpgradeTestElement();
+      Object.defineProperty(upgraded, "seed", {
+        value: "hydrate-me",
+        writable: true,
+        configurable: true,
+      });
+      Object.defineProperty(upgraded, "seedMode", {
+        value: " UNRESTRICTED ",
+        writable: true,
+        configurable: true,
+      });
+      Object.defineProperty(upgraded, "flip", { value: true, writable: true, configurable: true });
+      upgraded.isConnected = true;
+      upgraded.connectedCallback();
+      expect(upgraded.renderCount).toBe(1);
+      expect(Object.hasOwn(upgraded, "seed")).toBe(false);
+      expect(upgraded.avatar?.id).toBe(
+        serializePrimateConfig(configFromSeed("hydrate-me", { mode: "unrestricted" })),
+      );
+      expect(upgraded.avatar?.svg).toContain("scale(-1 1)");
+      upgraded.flip = false;
+      expect(upgraded.renderCount).toBe(2);
+      expect(upgraded.avatar?.svg).not.toContain("scale(-1 1)");
+
       // Reuses an existing Declarative Shadow DOM root cleanly instead of throwing
       let replacedNodes = 0;
       let attachCalls = 0;
@@ -1692,8 +1857,11 @@ describe("pangen", () => {
     // CLI rejects invalid values, conflicting options, and prototype keys cleanly with non-zero exit code
     for (const badArgs of [
       ["--list", "toString"],
+      ["--list="],
       ["--species", "not-a-species"],
       ["--preset", "not-a-preset"],
+      ["--id", presetId, "--id", presetId],
+      ["--preset", "primate-tarsier", "--preset", "primate-gorilla"],
       ["--id", presetId, "--preset", "primate-tarsier"],
       ["--id", presetId, "seed-a"],
       ["--preset", "primate-tarsier", "--seed", "seed-a"],
