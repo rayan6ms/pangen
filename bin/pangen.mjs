@@ -428,6 +428,9 @@ function main(argv) {
   if (presetId) {
     options.id = serializePrimateConfig(PRESET_MAP.get(presetId).config);
   }
+  if (options.id !== undefined && options.seed !== undefined) {
+    fail("Cannot combine seed with --id or --preset.");
+  }
   if (hasSeedOptions) {
     if (options.id !== undefined) {
       fail("Seed constraint flags cannot be combined with --id or --preset.");

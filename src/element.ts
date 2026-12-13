@@ -109,14 +109,26 @@ export class PangenAvatarElement extends BaseElement {
 
   constructor() {
     super();
-    if (typeof this.attachShadow === "function") {
-      const shadow = this.attachShadow({ mode: "open" });
+    if (typeof document !== "undefined" && typeof this.attachShadow === "function") {
+      const existing = (
+        this as {
+          shadowRoot?: {
+            append(...nodes: unknown[]): void;
+            replaceChildren?(...nodes: unknown[]): void;
+          } | null;
+        }
+      ).shadowRoot;
+      const shadow = existing ?? this.attachShadow({ mode: "open" });
       this.#style = document.createElement("style");
       const img = document.createElement("img");
       img.setAttribute("part", "img");
       img.setAttribute("width", "256");
       img.setAttribute("height", "256");
-      shadow.append(this.#style, img);
+      if (existing && typeof shadow.replaceChildren === "function") {
+        shadow.replaceChildren(this.#style, img);
+      } else {
+        shadow.append(this.#style, img);
+      }
       this.#img = img;
     }
   }

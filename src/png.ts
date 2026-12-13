@@ -4,7 +4,7 @@ const MAX_PNG_SIZE = 4096;
 
 function prepareSvgForRasterization(svg: string, px: number): string {
   let clipDef: { id: string; shape: string } | null = null;
-  const sized = svg.replace(/<svg\b([^>]*)>/, (_match, attrs: string) => {
+  const sized = svg.replace(/<svg\b([^>]*?)(\/?)>/, (_match, attrs: string, selfClose: string) => {
     let cleaned = attrs
       .replace(/\s+width=(?:"[^"]*"|'[^']*')/g, "")
       .replace(/\s+height=(?:"[^"]*"|'[^']*')/g, "");
@@ -19,7 +19,7 @@ function prepareSvgForRasterization(svg: string, px: number): string {
           ? { id: "pg-png-clip-circle", shape: '<circle cx="128" cy="128" r="128"/>' }
           : { id: "pg-png-clip-rounded", shape: '<rect width="256" height="256" rx="48"/>' };
     }
-    return `<svg${cleaned} width="${px}" height="${px}">`;
+    return `<svg${cleaned} width="${px}" height="${px}"${selfClose}>`;
   });
 
   if (!clipDef) return sized;

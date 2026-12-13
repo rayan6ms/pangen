@@ -89,8 +89,8 @@ function clamp01(value: number | undefined, fallback: number): number {
 }
 
 export function resolveSpeciesPool(options?: SeedOptions): readonly PrimateSpeciesId[] {
-  const hasSpecies = Array.isArray(options?.species);
-  const hasGroups = Array.isArray(options?.groups);
+  const hasSpecies = Array.isArray(options?.species) && options.species.length > 0;
+  const hasGroups = Array.isArray(options?.groups) && options.groups.length > 0;
   const hasExclude = Array.isArray(options?.excludeSpecies) && options.excludeSpecies.length > 0;
   if (!hasSpecies && !hasGroups && !hasExclude) {
     return PRIMATE_SPECIES_IDS;

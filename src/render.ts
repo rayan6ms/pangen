@@ -52,8 +52,19 @@ function stripInvalidXmlChars(text: string): string {
   let start = 0;
   for (let i = 0; i < text.length; i += 1) {
     const code = text.charCodeAt(i);
+    if (code >= 0xd800 && code <= 0xdbff) {
+      const next = i + 1 < text.length ? text.charCodeAt(i + 1) : 0;
+      if (next >= 0xdc00 && next <= 0xdfff) {
+        i += 1;
+        continue;
+      }
+      cleaned += text.slice(start, i);
+      start = i + 1;
+      continue;
+    }
     const invalid =
       (code < 0x20 && code !== 0x09 && code !== 0x0a && code !== 0x0d) ||
+      (code >= 0xdc00 && code <= 0xdfff) ||
       code === 0xfffe ||
       code === 0xffff;
     if (invalid) {
@@ -102,17 +113,19 @@ export function svgToDataUri(svg: string): string {
   return `data:image/svg+xml;charset=utf-8,${svg.replace(DATA_URI_FALLBACK_RE, (ch) => (ch === '"' ? "%22" : (DATA_URI_ESCAPE_MAP[ch] ?? ch)))}`;
 }
 
+const TEXT_ENCODER = /*#__PURE__*/ new TextEncoder();
+
 /**
  * Encodes an SVG string into a Base64 Data URI (`data:image/svg+xml;base64,...`).
  * Works identically in browsers, Bun, Deno, and Node 16+ without Node-specific globals.
  */
 export function svgToBase64DataUri(svg: string): string {
-  const bytes = new TextEncoder().encode(svg);
-  let binary = "";
-  for (let i = 0; i < bytes.length; i += 1) {
-    binary += String.fromCharCode(bytes[i]!);
+  const bytes = TEXT_ENCODER.encode(svg);
+  const chunks: string[] = [];
+  for (let i = 0; i < bytes.length; i += 0x4000) {
+    chunks.push(String.fromCharCode(...bytes.subarray(i, i + 0x4000)));
   }
-  return `data:image/svg+xml;base64,${btoa(binary)}`;
+  return `data:image/svg+xml;base64,${btoa(chunks.join(""))}`;
 }
 
 /**
@@ -478,7 +491,23 @@ function renderResolvedSvg(safe: PrimateConfig, opts?: PrimateRenderOptions): st
 }
 
 export function renderPrimateSvg(config: PrimateConfig, opts: PrimateRenderOptions = {}): string {
-  return renderResolvedSvg(resolvePrimateConfig(config), opts);
+  const safe = config
+    ? resolvePrimateConfig({
+        species: config.species,
+        palette: config.palette,
+        eyes: config.eyes,
+        mouth: config.mouth,
+        headwear: config.headwear,
+        glasses: config.glasses,
+        accessory: config.accessory,
+        bgColor: config.bgColor,
+        bgStyle: config.bgStyle,
+        outfit: config.outfit,
+        earring: config.earring,
+        faceDetail: config.faceDetail,
+      })
+    : DEFAULT_PRIMATE_CONFIG;
+  return renderResolvedSvg(safe, opts);
 }
 
 /**

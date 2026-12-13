@@ -80,13 +80,15 @@ function allowsSlotValue(
   fixed: Partial<PrimateConfig>,
   mouthProp: boolean,
   chosen?: Look,
+  requestedEarring = false,
 ): boolean {
   if (!fits(species, slot, value)) return false;
   if (slot === "earring" && (fixed.headwear === "headphones" || chosen?.headwear === "headphones"))
     return false;
   if (
     value === "headphones" &&
-    ((fixed.earring && fixed.earring !== "none" && speciesSupportsEarrings(species)) ||
+    ((((fixed.earring && fixed.earring !== "none") || requestedEarring) &&
+      speciesSupportsEarrings(species)) ||
       (chosen?.earring && chosen.earring !== "none"))
   )
     return false;
@@ -138,6 +140,8 @@ function dress(
   const count = Math.min(limit - pinned.length, Math.max(budget - pinned.length, requested.size));
   if (count <= 0) return {};
 
+  const requestedEarring = requested.has("earring");
+
   const collect = (strict: boolean) => {
     let best = 0;
     let bestPriority = 0;
@@ -146,7 +150,16 @@ function dress(
       if (strict && pinned.some((slot) => look[slot] !== fixed[slot])) continue;
       const available = order.filter(
         (slot) =>
-          !disabled.has(slot) && allowsSlotValue(species, slot, look[slot]!, fixed, mouthProp),
+          !disabled.has(slot) &&
+          allowsSlotValue(
+            species,
+            slot,
+            look[slot]!,
+            fixed,
+            mouthProp,
+            undefined,
+            requestedEarring,
+          ),
       );
       const priority = Math.min(count, available.filter((slot) => requested.has(slot)).length);
       const score = priority * (count + 1) + Math.min(count, available.length);
@@ -197,7 +210,7 @@ function dress(
     while (Object.keys(chosen).length < count && missing.length > 0) {
       const slot = missing.splice(Math.floor(random() * missing.length), 1)[0]!;
       const pool = slotValues[slot].filter((value) =>
-        allowsSlotValue(species, slot, value, fixed, mouthProp, chosen),
+        allowsSlotValue(species, slot, value, fixed, mouthProp, chosen, requestedEarring),
       );
       if (pool.length > 0) {
         chosen[slot] = pool[Math.floor(random() * pool.length)] as never;

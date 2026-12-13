@@ -149,7 +149,8 @@ export function resolveSpeciesColors(
 ): SpeciesColors {
   const safePalette: PrimatePaletteId =
     palette === "natural" || !Object.hasOwn(SEMANTIC_THEMES, palette) ? "natural" : palette;
-  const cacheable = Object.isFrozen(natural);
+  const isObj = typeof natural === "object" && natural !== null;
+  const cacheable = isObj && Object.isFrozen(natural);
 
   let perSpecies = cacheable ? RESOLVED_COLOR_CACHE.get(natural) : undefined;
   const cached = perSpecies?.[safePalette];
@@ -157,13 +158,13 @@ export function resolveSpeciesColors(
 
   let resolved: SpeciesColors;
   if (safePalette === "natural") {
-    resolved = Object.freeze({ ...natural });
+    resolved = Object.freeze({ ...(isObj ? natural : {}) }) as SpeciesColors;
   } else {
     const theme = SEMANTIC_THEMES[safePalette];
-    const naturalFaceDark = hexLuminance(natural.face) < 0.26;
-    const naturalAccentLum = hexLuminance(natural.accent);
-    const naturalManeBright = hexLuminance(natural.mane) > 0.65;
-    const naturalNoseLight = hexLuminance(natural.nose) > 0.22;
+    const naturalFaceDark = hexLuminance(natural?.face) < 0.26;
+    const naturalAccentLum = hexLuminance(natural?.accent);
+    const naturalManeBright = hexLuminance(natural?.mane) > 0.65;
+    const naturalNoseLight = hexLuminance(natural?.nose) > 0.22;
 
     const accent =
       naturalAccentLum > 0.65

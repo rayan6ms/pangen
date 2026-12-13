@@ -11,7 +11,9 @@ export function createPrimateRoster(
   seeds: readonly string[],
   options?: PrimateRosterOptions,
 ): PrimateAvatarResult[] {
-  if (!seeds || typeof seeds[Symbol.iterator] !== "function") return [];
+  if (typeof seeds === "string" || !seeds || typeof seeds[Symbol.iterator] !== "function") {
+    return [];
+  }
   const { uniqueSpecies = true, seedOptions, ...rawRest } = options ?? {};
   const rest = { ...rawRest, id: undefined, species: undefined, seed: undefined };
   const allowed = resolveSpeciesPool(seedOptions);

@@ -2,6 +2,20 @@
 
 All notable changes to `pangen` are documented in this file.
 
+## [0.6.6] - 2026-12-13
+
+### Fixed
+- **Rendering, XML & runtime hardening**:
+  - Isolated `renderPrimateSvg` to `PrimateConfig` fields so stray `seed` or `id` properties on config objects (e.g. database records) never inject unrelated seeded/parsed traits.
+  - Stripped unpaired UTF-16 surrogates (`U+D800–U+DFFF`) from `title` attributes while preserving valid emoji surrogate pairs, keeping generated SVGs strictly valid XML 1.0 and safe for `encodeURIComponent`.
+  - Reused a shared `TextEncoder` and chunked `String.fromCharCode` encoding in `svgToBase64DataUri`.
+  - Hardened `resolveSpeciesColors` against `null`/non-object `natural` inputs without throwing on `WeakMap` caching, guarded `createPrimateRoster` against plain string inputs, and preserved self-closing `<svg .../>` syntax in `svgToPngBlob`.
+- **Seeding, curation, Web Component & CLI**:
+  - Prevented curated mode (`curateV2`) from picking `headphones` when `earringChance` actively requests earrings on an earring-compatible species, ensuring 3-slot requests (such as `emperor-tamarin` with headwear + glasses + earring) succeed consistently.
+  - Treated empty `species: []` and `groups: []` arrays in `resolveSpeciesPool` as inactive filters consistently with `excludeSpecies: []`, preventing an empty array from cancelling the other active filter.
+  - Guarded `PangenAvatarElement` constructor against missing `document` and reused existing Declarative Shadow DOM roots instead of throwing `NotSupportedError`.
+  - Rejected conflicting `seed` + `--id`/`--preset` combinations cleanly in the CLI.
+
 ## [0.6.5] - 2026-12-13
 
 ### Fixed

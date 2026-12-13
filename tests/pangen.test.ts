@@ -510,12 +510,24 @@ describe("pangen", () => {
       /^<svg[^>]* width=/,
     );
 
-    // Illegal XML 1.0 control characters in title are stripped safely
+    // Illegal XML 1.0 control characters and unpaired surrogates in title are stripped while preserving emoji pairs
     const ctrlTitle = createPrimateAvatar({ species: "gorilla", title: "Hi\x00\x07\x0c\x1b!" });
     expect(ctrlTitle.svg).toContain("<title>Hi!</title>");
     const emptyCtrlTitle = createPrimateAvatar({ species: "gorilla", title: "\x00\x07" });
     expect(emptyCtrlTitle.svg).toContain('aria-hidden="true"');
     expect(emptyCtrlTitle.svg).not.toContain("<title>");
+    const surrogateTitle = createPrimateAvatar({
+      species: "gorilla",
+      title: "Hi\ud800\ud83d\udc12\udc00!",
+    });
+    expect(surrogateTitle.svg).toContain("<title>Hi🐒!</title>");
+    expect(() => encodeURIComponent(surrogateTitle.toDataUri())).not.toThrow();
+    const onlyLoneSurrogate = createPrimateAvatar({
+      species: "gorilla",
+      title: "\ud800\udc00".slice(0, 1),
+    });
+    expect(onlyLoneSurrogate.svg).toContain('aria-hidden="true"');
+    expect(onlyLoneSurrogate.svg).not.toContain("<title>");
   });
 
   test("sanitizes untrusted runtime inputs against crashes and SVG XSS injection", () => {
@@ -541,10 +553,26 @@ describe("pangen", () => {
     const directSvg = renderPrimateSvg({ species: "<evil>" } as never);
     assertBalancedSvgXml(directSvg);
     expect(directSvg).not.toContain("<evil>");
+    // renderPrimateSvg ignores stray seed/id properties on config objects (e.g. database rows)
+    const plainDefaultSvg = renderPrimateSvg(DEFAULT_PRIMATE_CONFIG);
+    expect(renderPrimateSvg({ ...DEFAULT_PRIMATE_CONFIG, seed: "hello" } as never)).toBe(
+      plainDefaultSvg,
+    );
+    const richId = createPrimateAvatar({
+      species: "gorilla",
+      outfit: "hoodie",
+      earring: "pearl",
+      faceDetail: "scar",
+      bgStyle: "rings",
+    }).id;
+    expect(renderPrimateSvg({ ...DEFAULT_PRIMATE_CONFIG, id: richId } as never)).toBe(
+      plainDefaultSvg,
+    );
     expect(resolvePrimateConfig(null as never)).toEqual(DEFAULT_PRIMATE_CONFIG);
     assertBalancedSvgXml(createPrimateAvatar(null as never).svg);
     assertBalancedSvgXml(renderPrimateSvg(null as never, null as never));
     expect(createPrimateRoster(["a"], null as never)).toHaveLength(1);
+    expect(createPrimateRoster("alice" as never)).toEqual([]);
 
     // svgToDataUri escapes unsafe URI characters cleanly and preserves valid XML on raw apostrophes & backslashes
     const uri = svgToDataUri('<svg><title>100% #1 "hi"</title></svg>');
@@ -598,6 +626,8 @@ describe("pangen", () => {
     );
     expect(fallbackColors).toEqual(PRIMATE_SPECIES_MAP.gorilla.natural);
     expect(Object.isFrozen(fallbackColors)).toBe(true);
+    expect(Object.isFrozen(resolveSpeciesColors(null as never, "midnight"))).toBe(true);
+    expect(Object.isFrozen(resolveSpeciesColors(null as never, "natural"))).toBe(true);
     expect(
       Object.isFrozen(resolveSpeciesColors(PRIMATE_SPECIES_MAP.gorilla.natural, "midnight")),
     ).toBe(true);
@@ -940,6 +970,30 @@ describe("pangen", () => {
     }
     expect(hwWins).toBeGreaterThan(0);
     expect(glWins).toBeGreaterThan(0);
+
+    // 9. Requested earringChance avoids picking headphones when no single look covers all 3 slots
+    for (let i = 0; i < 40; i += 1) {
+      const cfg = configFromSeed(`et-3slot-${i}`, {
+        species: ["emperor-tamarin"],
+        headwearChance: 1,
+        glassesChance: 1,
+        earringChance: 1,
+      });
+      expect(cfg.headwear).not.toBe("none");
+      expect(cfg.headwear).not.toBe("headphones");
+      expect(cfg.glasses).not.toBe("none");
+      expect(cfg.earring).toBe("pearl");
+    }
+
+    // 10. Empty species: [] or groups: [] arrays do not wipe out the other active filter
+    for (let i = 0; i < 20; i += 1) {
+      expect(["lemur", "tarsier"]).toContain(
+        configFromSeed(`empty-sp-${i}`, { groups: ["prosimian"], species: [] }).species,
+      );
+      expect(["gorilla", "bonobo"]).toContain(
+        configFromSeed(`empty-gr-${i}`, { groups: [], species: ["gorilla", "bonobo"] }).species,
+      );
+    }
   });
 
   test("createPrimateRoster avoids duplicate species and stays stable as players join", () => {
@@ -1323,17 +1377,22 @@ describe("pangen", () => {
       expect(clipText).toContain('<defs><clipPath id="pg-png-clip-circle">');
       expect(clipText).not.toContain('clip-path="circle(50%)"');
 
-      // SVGs with leading XML declarations still wrap clipPath inside <svg>
+      // SVGs with leading XML declarations still wrap clipPath inside <svg>, and self-closing <svg/> stays valid
       await svgToPngBlob(`<?xml version="1.0"?>${cssCircle}`, 256);
       const xmlDeclText = await capturedBlob!.text();
       expect(xmlDeclText.startsWith('<?xml version="1.0"?><svg')).toBe(true);
       expect(xmlDeclText).toContain('<defs><clipPath id="pg-png-clip-circle">');
 
+      await svgToPngBlob(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"/>`, 128);
+      expect(await capturedBlob!.text()).toBe(
+        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="128" height="128"/>`,
+      );
+
       await expect(svgToPngBlob(null as never, 256)).rejects.toThrow("SVG string");
 
       failDecode = true;
       await expect(svgToPngBlob(viewBoxOnly, 256)).rejects.toThrow("Failed to decode SVG");
-      expect(revokedCount).toBe(6);
+      expect(revokedCount).toBe(7);
     } finally {
       (globalThis as Record<string, unknown>).document = origDocument;
       (globalThis as Record<string, unknown>).Image = origImage;
@@ -1459,6 +1518,28 @@ describe("pangen", () => {
       expect(el.animated).toBe(true);
       el.animated = false;
       expect(attrs.has("animate")).toBe(false);
+
+      // Reuses an existing Declarative Shadow DOM root cleanly instead of throwing
+      let replacedNodes = 0;
+      let attachCalls = 0;
+      const existingRoot = {
+        append: () => {},
+        replaceChildren: (...nodes: unknown[]) => {
+          replacedNodes = nodes.length;
+        },
+      } as unknown as ShadowRoot;
+      class DeclarativeTestElement extends PangenAvatarElement {
+        get shadowRoot() {
+          return existingRoot;
+        }
+        attachShadow() {
+          attachCalls += 1;
+          return existingRoot;
+        }
+      }
+      new DeclarativeTestElement();
+      expect(attachCalls).toBe(0);
+      expect(replacedNodes).toBe(2);
     } finally {
       (globalThis as Record<string, unknown>).document = origDocument;
     }
@@ -1614,6 +1695,8 @@ describe("pangen", () => {
       ["--species", "not-a-species"],
       ["--preset", "not-a-preset"],
       ["--id", presetId, "--preset", "primate-tarsier"],
+      ["--id", presetId, "seed-a"],
+      ["--preset", "primate-tarsier", "--seed", "seed-a"],
       ["--id", "bad-id"],
       ["--size", "abc"],
       ["--bg", "not-hex"],
