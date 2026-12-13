@@ -29,13 +29,66 @@ const OBSERVED_ATTRIBUTES = [
   "animate",
 ] as const;
 
-const BaseElement: typeof HTMLElement =
-  typeof HTMLElement !== "undefined" ? HTMLElement : (class {} as unknown as typeof HTMLElement);
+type PrimateElementBaseInstance = typeof globalThis extends {
+  HTMLElement: abstract new (...args: never[]) => infer E;
+}
+  ? E
+  : {
+      readonly isConnected: boolean;
+      hasAttribute(name: string): boolean;
+      getAttribute(name: string): string | null;
+      setAttribute(name: string, value: string): void;
+      removeAttribute(name: string): void;
+      attachShadow?(init: { mode: "open" | "closed" }): { append(...nodes: unknown[]): void };
+    };
 
-function hasBooleanAttr(el: HTMLElement, name: string): boolean {
+type PrimateElementBaseConstructor = typeof globalThis extends {
+  HTMLElement: infer C extends abstract new (...args: never[]) => unknown;
+}
+  ? C
+  : {
+      new (): PrimateElementBaseInstance;
+      prototype: PrimateElementBaseInstance;
+    };
+
+const BaseElement: PrimateElementBaseConstructor =
+  typeof HTMLElement !== "undefined"
+    ? (HTMLElement as unknown as PrimateElementBaseConstructor)
+    : (class {} as unknown as PrimateElementBaseConstructor);
+
+const MAX_ELEMENT_SIZE = 16384;
+
+function hasBooleanAttr(
+  el: Pick<PrimateElementBaseInstance, "hasAttribute" | "getAttribute">,
+  name: string,
+): boolean {
   if (!el.hasAttribute(name)) return false;
-  const val = el.getAttribute(name);
+  const val = el.getAttribute(name)?.trim().toLowerCase();
   return val !== "false" && val !== "0";
+}
+
+function reflectStringAttr(
+  el: Pick<PrimateElementBaseInstance, "setAttribute" | "removeAttribute">,
+  name: string,
+  value: string | number | null | undefined,
+): void {
+  if (value === null || value === undefined) {
+    el.removeAttribute(name);
+  } else {
+    el.setAttribute(name, String(value));
+  }
+}
+
+function reflectBoolAttr(
+  el: Pick<PrimateElementBaseInstance, "setAttribute" | "removeAttribute">,
+  name: string,
+  value: boolean,
+): void {
+  if (value) {
+    el.setAttribute(name, "");
+  } else {
+    el.removeAttribute(name);
+  }
 }
 
 /**
@@ -61,6 +114,8 @@ export class PangenAvatarElement extends BaseElement {
       this.#style = document.createElement("style");
       const img = document.createElement("img");
       img.setAttribute("part", "img");
+      img.setAttribute("width", "256");
+      img.setAttribute("height", "256");
       shadow.append(this.#style, img);
       this.#img = img;
     }
@@ -69,6 +124,168 @@ export class PangenAvatarElement extends BaseElement {
   /** Latest generated `PrimateAvatarResult`, or `null` before first render. */
   get avatar(): PrimateAvatarResult | null {
     return this.#latest;
+  }
+
+  get seed(): string | null {
+    return this.getAttribute("seed");
+  }
+  set seed(value: string | null | undefined) {
+    reflectStringAttr(this, "seed", value);
+  }
+
+  get seedMode(): string | null {
+    return this.getAttribute("seed-mode");
+  }
+  set seedMode(value: string | null | undefined) {
+    reflectStringAttr(this, "seed-mode", value);
+  }
+
+  get avatarId(): string | null {
+    return this.getAttribute("avatar-id");
+  }
+  set avatarId(value: string | null | undefined) {
+    reflectStringAttr(this, "avatar-id", value);
+  }
+
+  get species(): string | null {
+    return this.getAttribute("species");
+  }
+  set species(value: string | null | undefined) {
+    reflectStringAttr(this, "species", value);
+  }
+
+  get palette(): string | null {
+    return this.getAttribute("palette");
+  }
+  set palette(value: string | null | undefined) {
+    reflectStringAttr(this, "palette", value);
+  }
+
+  get eyes(): string | null {
+    return this.getAttribute("eyes");
+  }
+  set eyes(value: string | null | undefined) {
+    reflectStringAttr(this, "eyes", value);
+  }
+
+  get mouth(): string | null {
+    return this.getAttribute("mouth");
+  }
+  set mouth(value: string | null | undefined) {
+    reflectStringAttr(this, "mouth", value);
+  }
+
+  get headwear(): string | null {
+    return this.getAttribute("headwear");
+  }
+  set headwear(value: string | null | undefined) {
+    reflectStringAttr(this, "headwear", value);
+  }
+
+  get glasses(): string | null {
+    return this.getAttribute("glasses");
+  }
+  set glasses(value: string | null | undefined) {
+    reflectStringAttr(this, "glasses", value);
+  }
+
+  get accessory(): string | null {
+    return this.getAttribute("accessory");
+  }
+  set accessory(value: string | null | undefined) {
+    reflectStringAttr(this, "accessory", value);
+  }
+
+  get outfit(): string | null {
+    return this.getAttribute("outfit");
+  }
+  set outfit(value: string | null | undefined) {
+    reflectStringAttr(this, "outfit", value);
+  }
+
+  get earring(): string | null {
+    return this.getAttribute("earring");
+  }
+  set earring(value: string | null | undefined) {
+    reflectStringAttr(this, "earring", value);
+  }
+
+  get faceDetail(): string | null {
+    return this.getAttribute("face-detail");
+  }
+  set faceDetail(value: string | null | undefined) {
+    reflectStringAttr(this, "face-detail", value);
+  }
+
+  get bgColor(): string | null {
+    return this.getAttribute("bg-color");
+  }
+  set bgColor(value: string | null | undefined) {
+    reflectStringAttr(this, "bg-color", value);
+  }
+
+  get bgStyle(): string | null {
+    return this.getAttribute("bg-style");
+  }
+  set bgStyle(value: string | null | undefined) {
+    reflectStringAttr(this, "bg-style", value);
+  }
+
+  get shape(): string | null {
+    return this.getAttribute("shape");
+  }
+  set shape(value: string | null | undefined) {
+    reflectStringAttr(this, "shape", value);
+  }
+
+  get clipMode(): string | null {
+    return this.getAttribute("clip-mode");
+  }
+  set clipMode(value: string | null | undefined) {
+    reflectStringAttr(this, "clip-mode", value);
+  }
+
+  get size(): string | null {
+    return this.getAttribute("size");
+  }
+  set size(value: string | number | null | undefined) {
+    reflectStringAttr(this, "size", value);
+  }
+
+  get border(): string | null {
+    return this.getAttribute("border");
+  }
+  set border(value: string | null | undefined) {
+    reflectStringAttr(this, "border", value);
+  }
+
+  get borderWidth(): string | null {
+    return this.getAttribute("border-width");
+  }
+  set borderWidth(value: string | number | null | undefined) {
+    reflectStringAttr(this, "border-width", value);
+  }
+
+  get accentColor(): string | null {
+    return this.getAttribute("accent-color");
+  }
+  set accentColor(value: string | null | undefined) {
+    reflectStringAttr(this, "accent-color", value);
+  }
+
+  get flip(): boolean {
+    return hasBooleanAttr(this, "flip");
+  }
+  set flip(value: boolean) {
+    reflectBoolAttr(this, "flip", Boolean(value));
+  }
+
+  /** Reflects the `animate` boolean attribute without shadowing `Element.prototype.animate()`. */
+  get animated(): boolean {
+    return hasBooleanAttr(this, "animate");
+  }
+  set animated(value: boolean) {
+    reflectBoolAttr(this, "animate", Boolean(value));
   }
 
   connectedCallback(): void {
@@ -101,10 +318,10 @@ export class PangenAvatarElement extends BaseElement {
     const bgStyle = attr("bg-style");
     const shape = attr("shape");
     const clipMode = attr("clip-mode");
-    const sizeRaw = attr("size");
+    const sizeRaw = attr("size")?.trim();
     const title = attr("title");
     const borderColor = attr("border");
-    const borderWidthRaw = attr("border-width");
+    const borderWidthRaw = attr("border-width")?.trim();
     const accentColor = attr("accent-color");
 
     if (id) opts.id = id;
@@ -137,10 +354,10 @@ export class PangenAvatarElement extends BaseElement {
 
     const size = sizeRaw ? Number(sizeRaw) : undefined;
     if (size !== undefined && Number.isFinite(size) && size > 0) {
-      opts.size = Math.max(1, Math.round(size));
+      opts.size = Math.min(MAX_ELEMENT_SIZE, Math.max(1, Math.round(size)));
     }
     const dimensions = opts.size ? `width:${opts.size}px;height:${opts.size}px` : "";
-    const styleText = `:host{display:inline-block;line-height:0;${dimensions}}img{display:block;width:100%;height:100%}`;
+    const styleText = `:host{display:inline-block;line-height:0;aspect-ratio:1;${dimensions}}img{display:block;width:100%;height:100%}`;
     if (styleText !== this.#lastStyle) {
       this.#lastStyle = styleText;
       this.#style.textContent = styleText;

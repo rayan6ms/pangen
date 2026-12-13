@@ -11,13 +11,15 @@ export function createPrimateRoster(
   seeds: readonly string[],
   options?: PrimateRosterOptions,
 ): PrimateAvatarResult[] {
+  if (!seeds || typeof seeds[Symbol.iterator] !== "function") return [];
   const { uniqueSpecies = true, seedOptions, ...rawRest } = options ?? {};
   const rest = { ...rawRest, id: undefined, species: undefined, seed: undefined };
   const allowed = resolveSpeciesPool(seedOptions);
   const used = new Set<PrimateSpeciesId>();
   const results: PrimateAvatarResult[] = [];
 
-  for (const seed of seeds) {
+  for (const rawSeed of seeds) {
+    const seed = typeof rawSeed === "string" ? rawSeed : String(rawSeed ?? "");
     if (!uniqueSpecies) {
       results.push(createPrimateAvatar({ ...rest, seed, seedOptions }));
       continue;

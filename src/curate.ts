@@ -66,6 +66,46 @@ function fits(species: PrimateSpeciesId, slot: Slot, value: string): boolean {
 
 const wardrobes = looks.map((look) => ({ look, order: Object.keys(look) as Slot[] }));
 
+const slotValues = Object.fromEntries(
+  slots.map((slot) => [
+    slot,
+    [...new Set(looks.map((look) => look[slot]).filter((v): v is NonNullable<typeof v> => !!v))],
+  ]),
+) as unknown as Record<Slot, readonly string[]>;
+
+function allowsSlotValue(
+  species: PrimateSpeciesId,
+  slot: Slot,
+  value: string,
+  fixed: Partial<PrimateConfig>,
+  mouthProp: boolean,
+  chosen?: Look,
+): boolean {
+  if (!fits(species, slot, value)) return false;
+  if (slot === "earring" && (fixed.headwear === "headphones" || chosen?.headwear === "headphones"))
+    return false;
+  if (
+    value === "headphones" &&
+    ((fixed.earring && fixed.earring !== "none" && speciesSupportsEarrings(species)) ||
+      (chosen?.earring && chosen.earring !== "none"))
+  )
+    return false;
+  if (
+    fixed.eyes === "tears" &&
+    (slot === "glasses" || slot === "faceDetail" || value === "bandaid")
+  )
+    return false;
+  if (value === "pixel" || value === "shades") {
+    if (fixed.eyes && !opaqueEyes.includes(fixed.eyes)) return false;
+    if (fixed.mouth && !opaqueEyes.some((eye) => expressions[eye].includes(fixed.mouth!)))
+      return false;
+  }
+  if (mouthProp) {
+    return value !== "monocle" && value !== "bandaid" && slot !== "faceDetail";
+  }
+  return true;
+}
+
 function dress(
   species: PrimateSpeciesId,
   options: SeedOptions,
@@ -104,32 +144,11 @@ function dress(
     const found: { look: Look; available: Slot[] }[] = [];
     for (const { look, order } of wardrobes) {
       if (strict && pinned.some((slot) => look[slot] !== fixed[slot])) continue;
-      const available = order.filter((slot) => {
-        if (disabled.has(slot) || !fits(species, slot, look[slot]!)) return false;
-        if (slot === "earring" && fixed.headwear === "headphones") return false;
-        if (
-          look[slot] === "headphones" &&
-          fixed.earring &&
-          fixed.earring !== "none" &&
-          speciesSupportsEarrings(species)
-        )
-          return false;
-        if (
-          fixed.eyes === "tears" &&
-          (slot === "glasses" || slot === "faceDetail" || look[slot] === "bandaid")
-        )
-          return false;
-        if (look[slot] === "pixel" || look[slot] === "shades") {
-          if (fixed.eyes && !opaqueEyes.includes(fixed.eyes)) return false;
-          if (fixed.mouth && !opaqueEyes.some((eye) => expressions[eye].includes(fixed.mouth!)))
-            return false;
-        }
-        if (mouthProp) {
-          return look[slot] !== "monocle" && look[slot] !== "bandaid" && slot !== "faceDetail";
-        }
-        return true;
-      });
-      const priority = available.filter((slot) => requested.has(slot)).length;
+      const available = order.filter(
+        (slot) =>
+          !disabled.has(slot) && allowsSlotValue(species, slot, look[slot]!, fixed, mouthProp),
+      );
+      const priority = Math.min(count, available.filter((slot) => requested.has(slot)).length);
       const score = priority * (count + 1) + Math.min(count, available.length);
       if (!score || score < best) continue;
       if (score > best) {
@@ -149,14 +168,52 @@ function dress(
       candidates = relaxed.found;
     }
   }
-  if (!candidates.length) return {};
-  const { look, available } = candidates[Math.floor(random() * candidates.length)]!;
-  const selected = available.filter((slot) => requested.has(slot));
-  const optional = available.filter((slot) => !requested.has(slot));
-  while (selected.length < budget - pinned.length && optional.length) {
-    selected.push(...optional.splice(Math.floor(random() * optional.length), 1));
+
+  const chosen: Look = {};
+  let optional: Slot[] = [];
+  let baseLook: Look = {};
+
+  if (candidates.length > 0) {
+    const picked = candidates[Math.floor(random() * candidates.length)]!;
+    baseLook = picked.look;
+    const selected = picked.available.filter((slot) => requested.has(slot));
+    optional = picked.available.filter((slot) => !requested.has(slot));
+    if (selected.length > count) {
+      const pool = [...selected];
+      for (let i = 0; i < count && pool.length > 0; i += 1) {
+        const slot = pool.splice(Math.floor(random() * pool.length), 1)[0]!;
+        chosen[slot] = baseLook[slot] as never;
+      }
+    } else {
+      for (const slot of selected) {
+        chosen[slot] = baseLook[slot] as never;
+      }
+    }
   }
-  return Object.fromEntries(selected.slice(0, count).map((slot) => [slot, look[slot]]));
+
+  // Top up any requested slots not covered by the chosen coordinated look.
+  if (requested.size > 0) {
+    const missing = [...requested].filter((slot) => chosen[slot] === undefined);
+    while (Object.keys(chosen).length < count && missing.length > 0) {
+      const slot = missing.splice(Math.floor(random() * missing.length), 1)[0]!;
+      const pool = slotValues[slot].filter((value) =>
+        allowsSlotValue(species, slot, value, fixed, mouthProp, chosen),
+      );
+      if (pool.length > 0) {
+        chosen[slot] = pool[Math.floor(random() * pool.length)] as never;
+      }
+    }
+  }
+
+  while (Object.keys(chosen).length < budget - pinned.length && optional.length > 0) {
+    const slot = optional.splice(Math.floor(random() * optional.length), 1)[0]!;
+    if (chosen[slot] !== undefined) continue;
+    const value = baseLook[slot];
+    if (value && allowsSlotValue(species, slot, value, fixed, mouthProp, chosen)) {
+      chosen[slot] = value as never;
+    }
+  }
+  return chosen;
 }
 
 const expressions: Record<PrimateEyeId, readonly PrimateMouthId[]> = {
@@ -220,8 +277,11 @@ export function curateV2(
       eyes = matching;
     } else {
       const fallback = PRIMATE_EYE_IDS.filter(matchesMouth);
-      const hidesEyes = look.glasses === "pixel" || look.glasses === "shades";
-      const nonTears = hidesEyes ? fallback.filter((eye) => eye !== "tears") : fallback;
+      const blocksTears =
+        (look.glasses && look.glasses !== "none") ||
+        (look.faceDetail && look.faceDetail !== "none") ||
+        look.accessory === "bandaid";
+      const nonTears = blocksTears ? fallback.filter((eye) => eye !== "tears") : fallback;
       eyes = nonTears.length ? nonTears : fallback;
     }
   }

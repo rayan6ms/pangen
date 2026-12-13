@@ -210,41 +210,41 @@ export type PrimateBorderOption =
       /** 6-digit hex color (with or without `#`). */
       color: string;
       /** Stroke width in viewBox units (clamped to `[1, 24]`, default `8`). */
-      width?: number;
+      width?: number | undefined;
     };
 
 export const PRIMATE_SEED_VERSIONS = { curated: 2, unrestricted: 1 } as const;
 
 export type SeedOptions = {
-  mode?: keyof typeof PRIMATE_SEED_VERSIONS;
+  mode?: keyof typeof PRIMATE_SEED_VERSIONS | undefined;
   /** Restrict species selection to a subset of species IDs. */
-  species?: readonly PrimateSpeciesId[];
+  species?: readonly PrimateSpeciesId[] | undefined;
   /** Exclude species IDs already assigned (useful for incremental room/lobby joins). */
-  excludeSpecies?: readonly PrimateSpeciesId[];
+  excludeSpecies?: readonly PrimateSpeciesId[] | undefined;
   /** Restrict species selection to one or more taxonomic groups. */
-  groups?: readonly PrimateGroup[];
+  groups?: readonly PrimateGroup[] | undefined;
   /** Restrict palettes to a subset of palette IDs. */
-  palettes?: readonly PrimatePaletteId[];
+  palettes?: readonly PrimatePaletteId[] | undefined;
   /** Probability in [0, 1] of choosing `"natural"` palette when available (default `0.72`). */
-  naturalWeight?: number;
+  naturalWeight?: number | undefined;
   /** Headwear chance; 0 disables, 1 requests it subject to fit. Unrestricted default: 0.45. */
-  headwearChance?: number;
+  headwearChance?: number | undefined;
   /** Glasses chance; 0 disables, 1 requests it subject to fit. Unrestricted default: 0.28. */
-  glassesChance?: number;
+  glassesChance?: number | undefined;
   /** Accessory chance; 0 disables, 1 requests it subject to fit. Unrestricted default: 0.35. */
-  accessoryChance?: number;
+  accessoryChance?: number | undefined;
   /** Outfit chance subject to fit. Unrestricted default: 0. */
-  outfitChance?: number;
+  outfitChance?: number | undefined;
   /** Earring chance on compatible species without headphones. Unrestricted default: 0. */
-  earringChance?: number;
+  earringChance?: number | undefined;
   /** Face detail chance subject to fit. Unrestricted default: 0. */
-  faceDetailChance?: number;
+  faceDetailChance?: number | undefined;
   /** Explicit pool of 6-digit hex background colors. */
-  bgColors?: readonly string[];
+  bgColors?: readonly string[] | undefined;
   /** Filter built-in backgrounds by tone. Omit for automatic contrast in curated mode. */
-  bgTone?: "all" | "light" | "dark";
+  bgTone?: "all" | "light" | "dark" | undefined;
   /** Probability in [0, 1] of selecting a non-spotlight `bgStyle` (default `0`). */
-  bgStyleChance?: number;
+  bgStyleChance?: number | undefined;
 };
 
 export type PrimateConfig = {
@@ -256,69 +256,73 @@ export type PrimateConfig = {
   glasses: PrimateGlassesId;
   accessory: PrimateAccessoryId;
   bgColor: PrimateBgColor | (string & {});
-  bgStyle?: PrimateBackgroundStyle;
-  outfit?: PrimateOutfitId;
-  earring?: PrimateEarringId;
-  faceDetail?: PrimateFaceDetailId;
+  bgStyle?: PrimateBackgroundStyle | undefined;
+  outfit?: PrimateOutfitId | undefined;
+  earring?: PrimateEarringId | undefined;
+  faceDetail?: PrimateFaceDetailId | undefined;
 };
 
 export type PrimateRenderOptions = {
   /** Optional explicit width/height attributes on the root <svg>. Defaults to scalable viewBox-only SVG. */
-  size?: number;
+  size?: number | undefined;
   /** Accessible <title> and aria-label inside the SVG. */
-  title?: string;
+  title?: string | undefined;
   /** Override background style at render time. */
-  bgStyle?: PrimateBackgroundStyle;
-  /** Override background hex color at render time. */
-  bgHex?: string;
+  bgStyle?: PrimateBackgroundStyle | undefined;
+  /** Override background hex color (or `"transparent"`) at render time. */
+  bgHex?: string | undefined;
+  /** Alias for `bgHex` matching `PrimateCreateOptions.bgColor`. */
+  bgColor?: PrimateBgColor | "transparent" | (string & {}) | undefined;
   /** Horizontally mirrors the primate portrait. */
-  flip?: boolean;
+  flip?: boolean | undefined;
   /** Outer clipping shape (`"square"` | `"rounded"` | `"circle"`). Defaults to `"square"`. */
-  shape?: PrimateShape;
+  shape?: PrimateShape | undefined;
   /** Clipping strategy for non-square shapes: `"css"` (default, zero `<defs>` IDs for browsers) or `"defs"` (`<clipPath>` for `resvg`, Sharp, Inkscape). */
-  clipMode?: PrimateClipMode;
+  clipMode?: PrimateClipMode | undefined;
   /** Optional outer ring/border matching `shape` (hex color or `{ color, width }`). */
-  border?: PrimateBorderOption;
+  border?: PrimateBorderOption | undefined;
   /** Optional 6-digit hex color to tint themeable headwear, glasses, outfits, face details, and accessories. */
-  accentColor?: string;
+  accentColor?: string | undefined;
   /** Optional per-token hex color overrides merged onto the resolved species palette. */
-  colors?: Partial<SpeciesColors>;
+  colors?: Partial<SpeciesColors> | undefined;
   /** Opt-in subtle idle CSS animations (eye blink & floating halo), respecting `prefers-reduced-motion`. */
-  animate?: boolean;
+  animate?: boolean | undefined;
 };
 
-export type PrimateCreateOptions = Partial<Omit<PrimateConfig, "bgColor">> & {
+export type PrimateCreateOptions = {
+  [K in keyof Omit<PrimateConfig, "bgColor">]?: PrimateConfig[K] | undefined;
+} & {
   /** Background hex color (preset token, any valid 6-digit hex with or without `#`, or `"transparent"`). */
-  bgColor?: PrimateBgColor | "transparent" | (string & {});
+  bgColor?: PrimateBgColor | "transparent" | (string & {}) | undefined;
   /** Optional serialized `pangen:v1:...` ID used as base config (explicit traits override it). */
-  id?: string;
+  id?: string | undefined;
   /** Optional deterministic seed string; fills any omitted trait deterministically. */
-  seed?: string;
+  seed?: string | undefined;
   /** Optional constraints applied when generating from `seed`. */
-  seedOptions?: SeedOptions;
+  seedOptions?: SeedOptions | undefined;
   /** Optional explicit width/height attributes on the root <svg>. Defaults to scalable viewBox-only SVG. */
-  size?: number;
+  size?: number | undefined;
   /** Accessible <title> and aria-label inside the SVG. */
-  title?: string;
+  title?: string | undefined;
   /** Horizontally mirrors the primate portrait. */
-  flip?: boolean;
+  flip?: boolean | undefined;
   /** Outer clipping shape (`"square"` | `"rounded"` | `"circle"`). Defaults to `"square"`. */
-  shape?: PrimateShape;
+  shape?: PrimateShape | undefined;
   /** Clipping strategy for non-square shapes: `"css"` (default, zero `<defs>` IDs for browsers) or `"defs"` (`<clipPath>` for `resvg`, Sharp, Inkscape). */
-  clipMode?: PrimateClipMode;
+  clipMode?: PrimateClipMode | undefined;
   /** Optional outer ring/border matching `shape` (hex color or `{ color, width }`). */
-  border?: PrimateBorderOption;
+  border?: PrimateBorderOption | undefined;
   /** Optional 6-digit hex color to tint themeable headwear, glasses, outfits, face details, and accessories. */
-  accentColor?: string;
+  accentColor?: string | undefined;
   /** Optional per-token hex color overrides merged onto the resolved species palette. */
-  colors?: Partial<SpeciesColors>;
+  colors?: Partial<SpeciesColors> | undefined;
   /** Opt-in subtle idle CSS animations (eye blink & floating halo), respecting `prefers-reduced-motion`. */
-  animate?: boolean;
+  animate?: boolean | undefined;
 };
 
 export type PrimateRosterOptions = Omit<PrimateCreateOptions, "seed" | "id" | "species"> & {
   /** Guarantee distinct species across entries until the allowed pool is exhausted (default `true`). */
-  uniqueSpecies?: boolean;
+  uniqueSpecies?: boolean | undefined;
 };
 
 /**

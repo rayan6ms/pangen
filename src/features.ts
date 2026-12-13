@@ -580,7 +580,13 @@ export function renderGlasses(
       const frame = accentColor ?? (eyeScale > 1.1 ? "#0f766e" : "#f59e0b");
       const anchor = 128 + Math.round(headRx * 0.7);
       const chain = `M${center + radius - 1} ${eyeY + 6} Q${center + radius + 12} ${eyeY + 30} ${anchor} ${eyeY + 44}`;
+      const edge = darkSurface ? "#f8fafc" : INK;
+      const outline =
+        isDarkColor(frame) === darkSurface
+          ? `<circle cx="${center}" cy="${eyeY}" r="${radius}" stroke="${edge}" stroke-width="6.4"/>`
+          : "";
       return (
+        outline +
         `<circle cx="${center}" cy="${eyeY}" r="${radius}" fill="#fef9c3" fill-opacity="0.22" stroke="${frame}" stroke-width="4"/>` +
         `<path d="${chain}" stroke="${INK}" stroke-width="4"/>` +
         `<path d="${chain}" stroke="${frame}" stroke-width="2.5" stroke-dasharray="3 3"/>` +

@@ -47,8 +47,25 @@ import {
   validOrFallback,
 } from "./validate.js";
 
+function stripInvalidXmlChars(text: string): string {
+  let cleaned = "";
+  let start = 0;
+  for (let i = 0; i < text.length; i += 1) {
+    const code = text.charCodeAt(i);
+    const invalid =
+      (code < 0x20 && code !== 0x09 && code !== 0x0a && code !== 0x0d) ||
+      code === 0xfffe ||
+      code === 0xffff;
+    if (invalid) {
+      cleaned += text.slice(start, i);
+      start = i + 1;
+    }
+  }
+  return start === 0 ? text : cleaned + text.slice(start);
+}
+
 function escapeXml(text: string): string {
-  return text
+  return stripInvalidXmlChars(text)
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
@@ -56,8 +73,9 @@ function escapeXml(text: string): string {
     .replaceAll("'", "&#39;");
 }
 
-const DATA_URI_COMPACT_RE = /[%#<>"\\\r\n]/g;
-const DATA_URI_FALLBACK_RE = /[%#<>"'\\\r\n]/g;
+const MAX_SVG_SIZE = 16384;
+const DATA_URI_COMPACT_RE = /[%#<>"\\\r\n\f\u2028\u2029]/g;
+const DATA_URI_FALLBACK_RE = /[%#<>"'\\\r\n\f\u2028\u2029]/g;
 const DATA_URI_ESCAPE_MAP: Record<string, string> = {
   "%": "%25",
   "#": "%23",
@@ -68,6 +86,9 @@ const DATA_URI_ESCAPE_MAP: Record<string, string> = {
   "\\": "%5C",
   "\r": "",
   "\n": "",
+  "\f": "%0C",
+  "\u2028": "%E2%80%A8",
+  "\u2029": "%E2%80%A9",
 };
 
 /**
@@ -345,14 +366,16 @@ function renderResolvedSvg(safe: PrimateConfig, opts?: PrimateRenderOptions): st
 
   const size =
     typeof renderOpts.size === "number" && Number.isFinite(renderOpts.size) && renderOpts.size > 0
-      ? Math.max(1, Math.round(renderOpts.size))
+      ? Math.min(MAX_SVG_SIZE, Math.max(1, Math.round(renderOpts.size)))
       : undefined;
   const sizeAttr = size ? ` width="${size}" height="${size}"` : "";
 
+  const cleanTitle =
+    typeof renderOpts.title === "string" ? stripInvalidXmlChars(renderOpts.title) : "";
   let a11yAttr: string;
   let titleTag: string;
-  if (typeof renderOpts.title === "string" && renderOpts.title.length > 0) {
-    const escapedTitle = escapeXml(renderOpts.title);
+  if (cleanTitle.length > 0) {
+    const escapedTitle = escapeXml(cleanTitle);
     a11yAttr = ` role="img" aria-label="${escapedTitle}"`;
     titleTag = `<title>${escapedTitle}</title>`;
   } else {
@@ -395,17 +418,18 @@ function renderResolvedSvg(safe: PrimateConfig, opts?: PrimateRenderOptions): st
     isCheekAccessory,
     mouthProp,
   );
-  const rawBgHex =
-    typeof renderOpts.bgHex === "string" ? renderOpts.bgHex.trim().toLowerCase() : "";
+  const rawBgOverride = renderOpts.bgHex ?? renderOpts.bgColor;
+  const rawBgHex = typeof rawBgOverride === "string" ? rawBgOverride.trim().toLowerCase() : "";
   const isTransparentBgHex = rawBgHex === "transparent";
-  const bgHex = normalizeHex6(renderOpts.bgHex) ?? safe.bgColor;
+  const bgHex = normalizeHex6(rawBgOverride) ?? safe.bgColor;
+  const fallbackBgStyle = validOrFallback<PrimateBackgroundStyle>(
+    safe.bgStyle,
+    BG_STYLE_SET,
+    "spotlight",
+  );
   const bgStyle = isTransparentBgHex
     ? "none"
-    : validOrFallback<PrimateBackgroundStyle>(
-        renderOpts.bgStyle ?? safe.bgStyle,
-        BG_STYLE_SET,
-        "spotlight",
-      );
+    : validOrFallback<PrimateBackgroundStyle>(renderOpts.bgStyle, BG_STYLE_SET, fallbackBgStyle);
 
   const character =
     (geom.tail ?? "") +
@@ -472,8 +496,6 @@ export function createPrimateAvatar(options?: PrimateCreateOptions): PrimateAvat
   const svg = renderResolvedSvg(config, {
     size: input.size,
     title: input.title,
-    bgStyle: config.bgStyle,
-    bgHex: config.bgColor,
     flip: input.flip,
     shape: input.shape,
     clipMode: input.clipMode,

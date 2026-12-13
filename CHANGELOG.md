@@ -2,6 +2,25 @@
 
 All notable changes to `pangen` are documented in this file.
 
+## [0.6.5] - 2026-12-13
+
+### Fixed
+- **XML, Data URI, serialization, and runtime hardening**:
+  - Stripped illegal XML 1.0 control characters (`U+0000–U+0008`, `U+000B`, `U+000C`, `U+000E–U+001F`, `U+FFFE`, `U+FFFF`) from `title` attributes so strict SVG parsers (`resvg`, browsers) never fail on control-character titles, and escaped `\f`, `\u2028`, and `\u2029` in `svgToDataUri`.
+  - Aligned `serializePrimateConfig` with `resolvePrimateConfig`/`renderPrimateSvg` so `bgColor: "transparent"` emits `:bs=none`.
+  - Clamped `size` to `16384` in `renderResolvedSvg` and `<pangen-avatar>` to prevent scientific-notation dimensions, added `bgColor` as an alias for `bgHex` in `PrimateRenderOptions`, and preserved `safe.bgStyle` when `renderOpts.bgStyle` is invalid.
+  - Guarded `hashSeed`, `configFromSeed`, `resolveSpeciesPool`, `createPrimateRoster`, and `svgToPngBlob` against `null`/non-array/non-string runtime inputs, avoided caching mutable external `SpeciesColors` objects in `resolveSpeciesColors`, and located the `<svg>` opening tag properly in `svgToPngBlob` when an XML declaration precedes it.
+  - Added dark/light contrast outlining on `monocle` frames matching `round` glasses.
+- **Curated generation (`curateV2`)**:
+  - Excluded `eyes: "tears"` from mouth-matching fallback when `glasses`, `faceDetail`, or `bandaid` is present.
+  - Capped look `priority` at the remaining slot budget and randomized tie-breaking when requested slots exceed available slots so no slot is starved by key order.
+  - Topped up requested `*Chance` slots from species-compatible per-slot pools when no single coordinated look covers all requested slots (e.g., `glassesChance: 1` + `faceDetailChance: 1`).
+- **TypeScript declarations, backend schema, Web Component & CLI**:
+  - Made `dist/element.d.ts` / `.d.cts` DOM-lib-independent for strict non-DOM SSR builds (`skipLibCheck: false`) and added `| undefined` to optional input option properties for `exactOptionalPropertyTypes: true` compatibility.
+  - Enriched `dist/schema.json` with additive `idKeyFields`, `canonicalDefaults`, `speciesGroups`, and `bgTones` metadata for non-JS backend validators, and XML-escaped preview labels in `scripts/build.mjs`.
+  - Fixed `<pangen-avatar>` whitespace `border-width`, case-insensitive boolean attribute parsing, intrinsic `256×256` / `aspect-ratio:1` sizing when `size` is omitted, and reflected JS properties (with `animated` reflecting `animate` without shadowing `Element.prototype.animate()`).
+  - Added `--flag=value` parsing and `--list seed-modes` / `--list bg-tones` to the CLI, and rejected `-o ""`, conflicting output mode flags, boolean flag values, and duplicate `--seed` cleanly.
+
 ## [0.6.4] - 2026-12-13
 
 ### Fixed

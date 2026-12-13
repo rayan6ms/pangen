@@ -24,12 +24,15 @@ function prepareSvgForRasterization(svg: string, px: number): string {
 
   if (!clipDef) return sized;
   const { id, shape } = clipDef;
-  const openEnd = sized.indexOf(">");
+  const openMatch = sized.match(/<svg\b[^>]*>/);
   const closeStart = sized.lastIndexOf("</svg>");
-  if (openEnd === -1 || closeStart <= openEnd) return sized;
-  const openTag = sized.slice(0, openEnd + 1);
-  const inner = sized.slice(openEnd + 1, closeStart);
-  return `${openTag}<defs><clipPath id="${id}">${shape}</clipPath></defs><g clip-path="url(#${id})">${inner}</g></svg>`;
+  if (!openMatch || openMatch.index === undefined) return sized;
+  const openEnd = openMatch.index + openMatch[0].length;
+  if (closeStart < openEnd) return sized;
+  const prefix = sized.slice(0, openEnd);
+  const inner = sized.slice(openEnd, closeStart);
+  const suffix = sized.slice(closeStart);
+  return `${prefix}<defs><clipPath id="${id}">${shape}</clipPath></defs><g clip-path="url(#${id})">${inner}</g>${suffix}`;
 }
 
 /**
@@ -37,6 +40,9 @@ function prepareSvgForRasterization(svg: string, px: number): string {
  * Only intended for browser environments with `document` and `Image`.
  */
 export async function svgToPngBlob(svg: string, size = 512): Promise<PrimatePngBlob> {
+  if (typeof svg !== "string") {
+    throw new TypeError("svgToPngBlob expects an SVG string.");
+  }
   if (
     typeof document === "undefined" ||
     typeof Image === "undefined" ||

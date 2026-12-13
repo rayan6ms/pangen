@@ -95,8 +95,29 @@ const schema = {
     required: [...ID_REQUIRED_KEYS],
     optional: [...ID_OPTIONAL_KEYS],
   },
+  idKeyFields: {
+    sp: "species",
+    p: "palettes",
+    e: "eyes",
+    m: "mouths",
+    hw: "headwear",
+    g: "glasses",
+    ac: "accessories",
+    bg: "bgPattern",
+    bs: "bgStyles",
+    of: "outfits",
+    er: "earrings",
+    fd: "faceDetails",
+  },
+  canonicalDefaults: {
+    bgStyle: "spotlight",
+    outfit: "none",
+    earring: "none",
+    faceDetail: "none",
+  },
   seedVersions: { ...pkg.PRIMATE_SEED_VERSIONS },
   groups: [...pkg.PRIMATE_GROUPS],
+  speciesGroups: Object.fromEntries(pkg.PRIMATE_SPECIES_LIST.map((s) => [s.id, s.group])),
   presets: pkg.PRIMATE_PRESETS.map((p) => p.id),
   species: [...pkg.PRIMATE_SPECIES_IDS],
   palettes: [...pkg.PRIMATE_PALETTE_IDS],
@@ -112,11 +133,19 @@ const schema = {
     (s) => s.id,
   ),
   bgColors: [...pkg.PRIMATE_BG_COLORS],
+  bgTones: {
+    light: pkg.PRIMATE_BG_OPTIONS.filter((b) => b.tone === "light").map((b) => b.id),
+    dark: pkg.PRIMATE_BG_OPTIONS.filter((b) => b.tone === "dark").map((b) => b.id),
+  },
   bgStyles: [...pkg.PRIMATE_BG_STYLES],
   shapes: [...pkg.PRIMATE_SHAPES],
   clipModes: [...pkg.PRIMATE_CLIP_MODES],
 };
 writeFileSync("dist/schema.json", `${JSON.stringify(schema, null, 2)}\n`);
+
+function escapeXmlText(text) {
+  return String(text).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+}
 
 if (updatePreview) {
   // Refresh README preview SVG sheet
@@ -126,7 +155,7 @@ if (updatePreview) {
     const x = (i % 5) * 196;
     const y = Math.floor(i / 5) * 218;
     const inner = svg.replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "");
-    return `<g transform="translate(${x + 16} ${y + 12})"><defs><clipPath id="pg${i}"><circle cx="86" cy="86" r="82"/></clipPath></defs><g clip-path="url(#pg${i})"><g transform="translate(4 4) scale(${164 / 256})">${inner}</g></g><circle cx="86" cy="86" r="82" fill="none" stroke="#2f374a" stroke-width="3"/><text x="86" y="192" text-anchor="middle" fill="#f4f3ee" font-family="system-ui,-apple-system,sans-serif" font-size="13.5" font-weight="700">${p.labelEn}</text></g>`;
+    return `<g transform="translate(${x + 16} ${y + 12})"><defs><clipPath id="pg${i}"><circle cx="86" cy="86" r="82"/></clipPath></defs><g clip-path="url(#pg${i})"><g transform="translate(4 4) scale(${164 / 256})">${inner}</g></g><circle cx="86" cy="86" r="82" fill="none" stroke="#2f374a" stroke-width="3"/><text x="86" y="192" text-anchor="middle" fill="#f4f3ee" font-family="system-ui,-apple-system,sans-serif" font-size="13.5" font-weight="700">${escapeXmlText(p.labelEn)}</text></g>`;
   }).join("");
   const previewSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="988" height="888" viewBox="0 0 988 888" fill="none"><rect width="988" height="888" rx="20" fill="#0d0f14"/>${cells}</svg>`;
   writeFileSync("assets/preview.svg", previewSvg);

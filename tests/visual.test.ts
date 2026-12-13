@@ -125,6 +125,22 @@ describe("rendered facial details", () => {
     ).toBeGreaterThan(3);
   });
 
+  test("control-character titles render cleanly in resvg and dark monocles outline on dark faces", () => {
+    const ctrlSvg = createPrimateAvatar({
+      species: "gorilla",
+      title: "Gorilla\x00\x07\x0c\x1b",
+    }).svg;
+    expect(raster(ctrlSvg).length).toBe(256 * 256 * 4);
+
+    const darkMonocleSvg = createPrimateAvatar({
+      species: "gorilla",
+      glasses: "monocle",
+      accentColor: "#111827",
+    }).svg;
+    expect(darkMonocleSvg).toContain('stroke="#f8fafc" stroke-width="6.4"');
+    expect(raster(darkMonocleSvg).length).toBe(256 * 256 * 4);
+  });
+
   for (const species of PRIMATE_SPECIES_IDS) {
     const colors = PRIMATE_SPECIES_MAP[species].natural;
     const geometry = buildSpeciesGeometry(species, colors);

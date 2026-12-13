@@ -149,8 +149,9 @@ export function resolveSpeciesColors(
 ): SpeciesColors {
   const safePalette: PrimatePaletteId =
     palette === "natural" || !Object.hasOwn(SEMANTIC_THEMES, palette) ? "natural" : palette;
+  const cacheable = Object.isFrozen(natural);
 
-  let perSpecies = RESOLVED_COLOR_CACHE.get(natural);
+  let perSpecies = cacheable ? RESOLVED_COLOR_CACHE.get(natural) : undefined;
   const cached = perSpecies?.[safePalette];
   if (cached) return cached;
 
@@ -185,10 +186,12 @@ export function resolveSpeciesColors(
     });
   }
 
-  if (!perSpecies) {
-    perSpecies = {};
-    RESOLVED_COLOR_CACHE.set(natural, perSpecies);
+  if (cacheable) {
+    if (!perSpecies) {
+      perSpecies = {};
+      RESOLVED_COLOR_CACHE.set(natural, perSpecies);
+    }
+    perSpecies[safePalette] = resolved;
   }
-  perSpecies[safePalette] = resolved;
   return resolved;
 }

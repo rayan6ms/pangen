@@ -71,11 +71,14 @@ export function serializePrimateConfig(cfg: PrimateConfig): `pangen:v1:${string}
     ACCESSORY_SET,
     DEFAULT_PRIMATE_CONFIG.accessory,
   );
+  const isTransparentAlias =
+    typeof cfg?.bgColor === "string" && cfg.bgColor.trim().toLowerCase() === "transparent";
   const bg = normalizeHex6(cfg?.bgColor) ?? DEFAULT_PRIMATE_CONFIG.bgColor;
+  const bgStyle = isTransparentAlias ? "none" : cfg?.bgStyle;
 
   let out = `${PANGEN_PREFIX}sp=${species}:p=${palette}:e=${eyes}:m=${mouth}:hw=${headwear}:g=${glasses}:ac=${accessory}:bg=${bg}`;
-  if (cfg?.bgStyle && cfg.bgStyle !== "spotlight" && BG_STYLE_SET.has(cfg.bgStyle)) {
-    out += `:bs=${cfg.bgStyle}`;
+  if (bgStyle && bgStyle !== "spotlight" && BG_STYLE_SET.has(bgStyle)) {
+    out += `:bs=${bgStyle}`;
   }
   if (cfg?.outfit && cfg.outfit !== "none" && OUTFIT_SET.has(cfg.outfit)) {
     out += `:of=${cfg.outfit}`;

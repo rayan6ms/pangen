@@ -17,6 +17,7 @@ import {
   PRIMATE_OUTFIT_IDS,
   PRIMATE_PALETTE_IDS,
   PRIMATE_PRESETS,
+  PRIMATE_SEED_VERSIONS,
   PRIMATE_SHAPES,
   PRIMATE_SPECIES_IDS,
   serializePrimateConfig,
@@ -72,11 +73,13 @@ Output Modes:
   -o, --out <file>       Write output to a file instead of stdout
   --list [trait]         List valid IDs (species, palettes, eyes, mouths, headwear, glasses,
                          accessories, outfits, earrings, face-details, groups, bg, bg-styles,
-                         shapes, clip-modes, presets)
+                         bg-tones, shapes, clip-modes, seed-modes, presets)
   -v, --version          Print version
   -h, --help             Show this help message
 `;
 
+const BG_TONES = ["all", "light", "dark"];
+const SEED_MODES = Object.keys(PRIMATE_SEED_VERSIONS);
 const LISTS = Object.assign(Object.create(null), {
   species: PRIMATE_SPECIES_IDS,
   palettes: PRIMATE_PALETTE_IDS,
@@ -91,13 +94,14 @@ const LISTS = Object.assign(Object.create(null), {
   groups: PRIMATE_GROUPS,
   bg: PRIMATE_BG_COLORS,
   "bg-styles": PRIMATE_BG_STYLES,
+  "bg-tones": BG_TONES,
   shapes: PRIMATE_SHAPES,
   "clip-modes": PRIMATE_CLIP_MODES,
+  "seed-modes": SEED_MODES,
   presets: PRIMATE_PRESETS.map((p) => p.id),
 });
 
 const HEX6_RE = /^#?[0-9a-f]{6}$/i;
-const BG_TONES = ["all", "light", "dark"];
 const PRESET_MAP = new Map(PRIMATE_PRESETS.map((p) => [p.id, p]));
 
 function fail(message) {
@@ -154,13 +158,51 @@ function main(argv) {
   let borderWidth = undefined;
   let presetId = null;
   let explicitId = false;
+  let seedSource = null;
   let outFile = null;
-  let mode = "svg";
+  let mode = null;
   let positionalOnly = false;
 
+  const setMode = (nextMode) => {
+    if (mode !== null && mode !== nextMode) {
+      fail("Cannot combine output mode flags (--data-uri, --base64, --print-id).");
+    }
+    mode = nextMode;
+  };
+
   for (let i = 0; i < argv.length; i += 1) {
-    const arg = argv[i];
+    const rawArg = argv[i];
+
+    if (positionalOnly) {
+      if (options.seed === undefined) {
+        options.seed = rawArg;
+        seedSource = "positional";
+      } else {
+        fail(`Unexpected positional argument: ${rawArg}`);
+      }
+      continue;
+    }
+
+    let arg = rawArg;
+    let inlineValue = null;
+    if (rawArg.startsWith("--") && rawArg.length > 2) {
+      const eq = rawArg.indexOf("=");
+      if (eq !== -1) {
+        arg = rawArg.slice(0, eq);
+        inlineValue = rawArg.slice(eq + 1);
+      }
+    }
+
+    const noValue = () => {
+      if (inlineValue !== null) {
+        fail(`Option ${arg} does not take a value.`);
+      }
+    };
+
     const next = () => {
+      if (inlineValue !== null) {
+        return inlineValue;
+      }
       if (i + 1 >= argv.length) {
         fail(`Missing value for ${arg}`);
       }
@@ -168,29 +210,27 @@ function main(argv) {
       return argv[i];
     };
 
-    if (positionalOnly) {
-      if (options.seed === undefined) {
-        options.seed = arg;
-      } else {
-        fail(`Unexpected positional argument: ${arg}`);
-      }
-      continue;
-    }
-
     switch (arg) {
       case "--":
         positionalOnly = true;
         break;
       case "-h":
       case "--help":
+        noValue();
         process.stdout.write(HELP);
         return;
       case "-v":
       case "--version":
+        noValue();
         process.stdout.write(`${readVersion()}\n`);
         return;
       case "--list": {
-        const key = argv[i + 1] && !argv[i + 1].startsWith("-") ? argv[++i] : "species";
+        const key =
+          inlineValue !== null
+            ? inlineValue || "species"
+            : argv[i + 1] && !argv[i + 1].startsWith("-")
+              ? argv[++i]
+              : "species";
         const items = Object.hasOwn(LISTS, key) ? LISTS[key] : undefined;
         if (!items) {
           fail(`Unknown list "${key}". Valid: ${Object.keys(LISTS).join(", ")}`);
@@ -200,14 +240,19 @@ function main(argv) {
       }
       case "--seed":
         if (options.seed !== undefined) {
-          fail("Specify seed either positionally or with --seed, not both.");
+          fail(
+            seedSource === "flag"
+              ? "Duplicate --seed option."
+              : "Specify seed either positionally or with --seed, not both.",
+          );
         }
         options.seed = next();
+        seedSource = "flag";
         break;
       case "--seed-mode": {
         const value = next();
-        if (value !== "curated" && value !== "unrestricted") {
-          fail("Expected --seed-mode curated or unrestricted");
+        if (!SEED_MODES.includes(value)) {
+          fail(`Invalid ${arg} "${value}". Run "pangen --list seed-modes" to see valid values.`);
         }
         seedOptions.mode = value;
         hasSeedOptions = true;
@@ -283,6 +328,7 @@ function main(argv) {
         options.accentColor = validateHex(arg, next());
         break;
       case "--animate":
+        noValue();
         options.animate = true;
         break;
       case "--size":
@@ -292,6 +338,7 @@ function main(argv) {
         options.title = next();
         break;
       case "--flip":
+        noValue();
         options.flip = true;
         break;
       case "--group":
@@ -302,58 +349,74 @@ function main(argv) {
         hasSeedOptions = true;
         break;
       case "--bg-tone":
-        seedOptions.bgTone = validateEnum(arg, next(), BG_TONES);
+        seedOptions.bgTone = validateEnum(arg, next(), BG_TONES, "bg-tones");
         hasSeedOptions = true;
         break;
       case "--natural-only":
+        noValue();
         seedOptions.naturalWeight = 1;
         hasSeedOptions = true;
         break;
       case "--no-headwear":
+        noValue();
         seedOptions.headwearChance = 0;
         hasSeedOptions = true;
         break;
       case "--no-glasses":
+        noValue();
         seedOptions.glassesChance = 0;
         hasSeedOptions = true;
         break;
       case "--no-accessory":
+        noValue();
         seedOptions.accessoryChance = 0;
         hasSeedOptions = true;
         break;
       case "--no-outfit":
+        noValue();
         seedOptions.outfitChance = 0;
         hasSeedOptions = true;
         break;
       case "--no-earring":
+        noValue();
         seedOptions.earringChance = 0;
         hasSeedOptions = true;
         break;
       case "--no-face-detail":
+        noValue();
         seedOptions.faceDetailChance = 0;
         hasSeedOptions = true;
         break;
       case "--data-uri":
-        mode = "data-uri";
+        noValue();
+        setMode("data-uri");
         break;
       case "--base64":
-        mode = "base64";
+        noValue();
+        setMode("base64");
         break;
       case "--print-id":
-        mode = "id";
+        noValue();
+        setMode("id");
         break;
       case "-o":
-      case "--out":
-        outFile = next();
+      case "--out": {
+        const value = next();
+        if (!value) {
+          fail(`Invalid ${arg} "". Expected a file path.`);
+        }
+        outFile = value;
         break;
+      }
       default:
-        if (arg.startsWith("-")) {
-          fail(`Unknown option: ${arg}\nRun "pangen --help" for usage.`);
+        if (rawArg.startsWith("-")) {
+          fail(`Unknown option: ${rawArg}\nRun "pangen --help" for usage.`);
         }
         if (options.seed === undefined) {
-          options.seed = arg;
+          options.seed = rawArg;
+          seedSource = "positional";
         } else {
-          fail(`Unexpected positional argument: ${arg}`);
+          fail(`Unexpected positional argument: ${rawArg}`);
         }
         break;
     }

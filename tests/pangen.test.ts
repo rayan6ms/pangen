@@ -1,7 +1,17 @@
 import { describe, expect, test } from "bun:test";
 import { execFileSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import {
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import {
   configFromSeed,
   createPrimateAvatar,
@@ -452,6 +462,12 @@ describe("pangen", () => {
       }),
     ).not.toContain(":er=");
 
+    // serializePrimateConfig treats bgColor: "transparent" consistently with resolvePrimateConfig / renderPrimateSvg
+    const transparentCfg = { ...DEFAULT_PRIMATE_CONFIG, bgColor: "transparent" };
+    const transparentAliasId = serializePrimateConfig(transparentCfg);
+    expect(transparentAliasId).toContain(":bs=none");
+    expect(renderFromId(transparentAliasId)).toBe(renderPrimateSvg(transparentCfg));
+
     // serializePrimateConfig sanitizes invalid/missing required fields identically to DEFAULT_PRIMATE_CONFIG
     const sanitizedId = serializePrimateConfig({ species: "evil" } as never);
     expect(parsePrimateConfig(sanitizedId)).not.toBeNull();
@@ -484,12 +500,22 @@ describe("pangen", () => {
     // Size sanitization (check root <svg> tag)
     expect(createPrimateAvatar({ size: 64.6 }).svg).toMatch(/^<svg[^>]* width="65" height="65"/);
     expect(createPrimateAvatar({ size: 0.1 }).svg).toMatch(/^<svg[^>]* width="1" height="1"/);
+    expect(createPrimateAvatar({ size: 1e30 }).svg).toMatch(
+      /^<svg[^>]* width="16384" height="16384"/,
+    );
     expect(createPrimateAvatar({ size: 0 }).svg).not.toMatch(/^<svg[^>]* width=/);
     expect(createPrimateAvatar({ size: -32 }).svg).not.toMatch(/^<svg[^>]* width=/);
     expect(createPrimateAvatar({ size: Number.NaN }).svg).not.toMatch(/^<svg[^>]* width=/);
     expect(createPrimateAvatar({ size: Number.POSITIVE_INFINITY }).svg).not.toMatch(
       /^<svg[^>]* width=/,
     );
+
+    // Illegal XML 1.0 control characters in title are stripped safely
+    const ctrlTitle = createPrimateAvatar({ species: "gorilla", title: "Hi\x00\x07\x0c\x1b!" });
+    expect(ctrlTitle.svg).toContain("<title>Hi!</title>");
+    const emptyCtrlTitle = createPrimateAvatar({ species: "gorilla", title: "\x00\x07" });
+    expect(emptyCtrlTitle.svg).toContain('aria-hidden="true"');
+    expect(emptyCtrlTitle.svg).not.toContain("<title>");
   });
 
   test("sanitizes untrusted runtime inputs against crashes and SVG XSS injection", () => {
@@ -535,6 +561,31 @@ describe("pangen", () => {
     const backslashUri = createPrimateAvatar({ species: "gorilla", title: "foo\\bar" }).toDataUri();
     expect(backslashUri).not.toContain("\\");
     expect(backslashUri).toContain("foo%5Cbar");
+    const lineSepUri = svgToDataUri("<svg><title>a\fb\u2028c\u2029d</title></svg>");
+    expect(lineSepUri).not.toContain("\f");
+    expect(lineSepUri).toContain("a%0Cb%E2%80%A8c%E2%80%A9d");
+
+    // Seeding and roster APIs sanitize malformed runtime inputs without throwing
+    expect(configFromSeed(null as never).species).toBeDefined();
+    expect(
+      configFromSeed("a", {
+        species: "gorilla" as never,
+        groups: "great-ape" as never,
+        excludeSpecies: "gorilla" as never,
+        palettes: "frost" as never,
+        bgColors: "#ffffff" as never,
+      }).species,
+    ).toBeDefined();
+    expect(createPrimateRoster(null as never)).toEqual([]);
+    const coercedRoster = createPrimateRoster([1, 2, 3] as never);
+    expect(coercedRoster).toHaveLength(3);
+    expect(new Set(coercedRoster.map((a) => a.config.species)).size).toBe(3);
+
+    // Mutable custom natural color maps do not return stale cached colors after mutation
+    const customNatural = { ...PRIMATE_SPECIES_MAP.gorilla.natural };
+    expect(resolveSpeciesColors(customNatural, "natural").fur).toBe("#2f333b");
+    customNatural.fur = "#112233";
+    expect(resolveSpeciesColors(customNatural, "natural").fur).toBe("#112233");
 
     // hexLuminance and resolveSpeciesColors handle malformed runtime inputs safely and freeze cached objects
     expect(hexLuminance("-f0000")).toBe(0.5);
@@ -584,6 +635,30 @@ describe("pangen", () => {
       required: ["sp", "p", "e", "m", "hw", "g", "ac", "bg"],
       optional: ["bs", "of", "er", "fd"],
     });
+    expect(schema.idKeyFields).toEqual({
+      sp: "species",
+      p: "palettes",
+      e: "eyes",
+      m: "mouths",
+      hw: "headwear",
+      g: "glasses",
+      ac: "accessories",
+      bg: "bgPattern",
+      bs: "bgStyles",
+      of: "outfits",
+      er: "earrings",
+      fd: "faceDetails",
+    });
+    expect(schema.canonicalDefaults).toEqual({
+      bgStyle: "spotlight",
+      outfit: "none",
+      earring: "none",
+      faceDetail: "none",
+    });
+    expect(Object.keys(schema.speciesGroups).length).toBe(20);
+    expect(schema.speciesGroups.tarsier).toBe("prosimian");
+    expect(schema.bgTones.light.length).toBe(12);
+    expect(schema.bgTones.dark.length).toBe(6);
     expect(schema.presets).toEqual(PRIMATE_PRESETS.map((p) => p.id));
 
     // .d.cts files never leak ESM .js specifiers and internal modules are pruned
@@ -631,10 +706,15 @@ describe("pangen", () => {
     expect(defsRounded.svg).toContain('<defs><clipPath id="pg-clip-rounded">');
     assertBalancedSvgXml(defsRounded.svg);
 
-    // bgHex: "transparent" renders with no background rect in renderPrimateSvg/renderFromId
+    // bgHex / bgColor overrides and invalid bgStyle preservation in renderPrimateSvg / renderFromId
     expect(renderPrimateSvg(PRIMATE_PRESETS[0]!.config, { bgHex: "transparent" })).not.toContain(
       '<rect width="256" height="256"',
     );
+    expect(renderPrimateSvg(PRIMATE_PRESETS[0]!.config, { bgColor: "#112233" })).toContain(
+      'fill="#112233"',
+    );
+    const ringsCfg = resolvePrimateConfig({ species: "gorilla", bgStyle: "rings" });
+    expect(renderPrimateSvg(ringsCfg, { bgStyle: "bogus" as never })).toContain('r="116"');
 
     // Dark & light background presets and adaptive canopy shading
     const lightBgs = PRIMATE_BG_OPTIONS.filter((b) => b.tone === "light");
@@ -819,7 +899,47 @@ describe("pangen", () => {
         faceDetail: "war-paint",
       });
       expect(pinnedFaceDetail.mouth).not.toBe("bubblegum");
+
+      // 7. Curated mode satisfies cross-look 2-slot requests and avoids tears with pinned faceDetail
+      const glassesAndDetail = configFromSeed(`gd-${i}`, {
+        species: ["chimpanzee"],
+        glassesChance: 1,
+        faceDetailChance: 1,
+      });
+      expect(glassesAndDetail.glasses).not.toBe("none");
+      expect(glassesAndDetail.faceDetail).toBeDefined();
+
+      const goldenPair = configFromSeed(`gp-${i}`, {
+        species: ["golden-tamarin"],
+        headwearChance: 1,
+        glassesChance: 1,
+      });
+      expect(["halo", "flower", "crown"]).toContain(goldenPair.headwear);
+      expect(goldenPair.glasses).not.toBe("none");
+
+      const sweatOpen = resolvePrimateConfig({
+        seed: `so-${i}`,
+        faceDetail: "sweat-drop",
+        mouth: "open",
+      });
+      expect(sweatOpen.eyes).not.toBe("tears");
     }
+
+    // 8. When requested slots exceed count (e.g. mouth prop limit=1), no slot is deterministically starved
+    let hwWins = 0;
+    let glWins = 0;
+    for (let i = 0; i < 60; i += 1) {
+      const cfg = resolvePrimateConfig({
+        seed: `fair-${i}`,
+        species: "chimpanzee",
+        mouth: "bubblegum",
+        seedOptions: { headwearChance: 1, glassesChance: 1 },
+      });
+      if (cfg.headwear !== "none") hwWins += 1;
+      if (cfg.glasses !== "none") glWins += 1;
+    }
+    expect(hwWins).toBeGreaterThan(0);
+    expect(glWins).toBeGreaterThan(0);
   });
 
   test("createPrimateRoster avoids duplicate species and stays stable as players join", () => {
@@ -1203,9 +1323,17 @@ describe("pangen", () => {
       expect(clipText).toContain('<defs><clipPath id="pg-png-clip-circle">');
       expect(clipText).not.toContain('clip-path="circle(50%)"');
 
+      // SVGs with leading XML declarations still wrap clipPath inside <svg>
+      await svgToPngBlob(`<?xml version="1.0"?>${cssCircle}`, 256);
+      const xmlDeclText = await capturedBlob!.text();
+      expect(xmlDeclText.startsWith('<?xml version="1.0"?><svg')).toBe(true);
+      expect(xmlDeclText).toContain('<defs><clipPath id="pg-png-clip-circle">');
+
+      await expect(svgToPngBlob(null as never, 256)).rejects.toThrow("SVG string");
+
       failDecode = true;
       await expect(svgToPngBlob(viewBoxOnly, 256)).rejects.toThrow("Failed to decode SVG");
-      expect(revokedCount).toBe(5);
+      expect(revokedCount).toBe(6);
     } finally {
       (globalThis as Record<string, unknown>).document = origDocument;
       (globalThis as Record<string, unknown>).Image = origImage;
@@ -1262,6 +1390,16 @@ describe("pangen", () => {
         getAttribute(name: string) {
           return attrs.get(name) ?? null;
         }
+        setAttribute(name: string, value: string) {
+          const prev = attrs.get(name) ?? null;
+          attrs.set(name, value);
+          this.attributeChangedCallback(name, prev, value);
+        }
+        removeAttribute(name: string) {
+          const prev = attrs.get(name) ?? null;
+          attrs.delete(name);
+          this.attributeChangedCallback(name, prev, null);
+        }
         override render() {
           this.renderCount += 1;
           super.render();
@@ -1269,20 +1407,23 @@ describe("pangen", () => {
       }
 
       const el = new TestElement();
+      expect(imgEl.attrs.get("width")).toBe("256");
+      expect(imgEl.attrs.get("height")).toBe("256");
       attrs.set("species", "golden-tamarin");
       el.attributeChangedCallback("species", null, "golden-tamarin");
       attrs.set("shape", "circle");
       el.attributeChangedCallback("shape", null, "circle");
       attrs.set("clip-mode", "defs");
       el.attributeChangedCallback("clip-mode", null, "defs");
-      attrs.set("flip", "false");
-      el.attributeChangedCallback("flip", null, "false");
+      attrs.set("flip", " FALSE ");
+      el.attributeChangedCallback("flip", null, " FALSE ");
       expect(el.renderCount).toBe(0);
 
       el.isConnected = true;
       el.connectedCallback();
       expect(el.renderCount).toBe(1);
       expect(imgEl.alt).toBe("Golden Tamarin avatar");
+      expect(styleEl._text).toContain("aspect-ratio:1");
       expect(el.avatar?.svg).toContain('clip-path="url(#pg-clip-circle)"');
       expect(el.avatar?.svg).not.toContain("scale(-1 1)");
 
@@ -1291,18 +1432,33 @@ describe("pangen", () => {
       expect(el.renderCount).toBe(1);
 
       attrs.set("flip", "");
-      el.attributeChangedCallback("flip", "false", "");
+      el.attributeChangedCallback("flip", " FALSE ", "");
       expect(el.renderCount).toBe(2);
       expect(el.avatar?.svg).toContain("scale(-1 1)");
       expect(srcWrites).toBe(2);
       expect(styleWrites).toBe(1);
 
       // Attribute change that produces identical SVG & style skips redundant DOM writes
-      attrs.set("border-width", "12");
-      el.attributeChangedCallback("border-width", null, "12");
+      attrs.set("border-width", "   ");
+      el.attributeChangedCallback("border-width", null, "   ");
       expect(el.renderCount).toBe(3);
       expect(srcWrites).toBe(2);
       expect(styleWrites).toBe(1);
+
+      // Whitespace border-width falls back to default 8 (not clamped 1)
+      el.border = "#ffffff";
+      expect(el.avatar?.svg).toContain('stroke="#ffffff" stroke-width="8"');
+
+      // Reflected JS properties sync attributes & re-render without shadowing Element.prototype.animate
+      el.bgColor = "#112233";
+      expect(attrs.get("bg-color")).toBe("#112233");
+      expect(el.bgColor).toBe("#112233");
+      expect(el.avatar?.config.bgColor).toBe("112233");
+      el.animated = true;
+      expect(attrs.has("animate")).toBe(true);
+      expect(el.animated).toBe(true);
+      el.animated = false;
+      expect(attrs.has("animate")).toBe(false);
     } finally {
       (globalThis as Record<string, unknown>).document = origDocument;
     }
@@ -1438,6 +1594,20 @@ describe("pangen", () => {
       headwear: "wizard",
     });
 
+    const equalsId = execFileSync(
+      "node",
+      [cliPath, "--species=tarsier", "--headwear=wizard", "--print-id"],
+      { encoding: "utf8" },
+    ).trim();
+    expect(equalsId).toContain("sp=tarsier");
+    expect(equalsId).toContain("hw=wizard");
+    expect(
+      execFileSync("node", [cliPath, "--list=seed-modes"], { encoding: "utf8" }).trim().split("\n"),
+    ).toEqual(["curated", "unrestricted"]);
+    expect(
+      execFileSync("node", [cliPath, "--list=bg-tones"], { encoding: "utf8" }).trim().split("\n"),
+    ).toEqual(["all", "light", "dark"]);
+
     // CLI rejects invalid values, conflicting options, and prototype keys cleanly with non-zero exit code
     for (const badArgs of [
       ["--list", "toString"],
@@ -1452,6 +1622,10 @@ describe("pangen", () => {
       ["--group", "prosimian"],
       ["--id", presetId, "--natural-only"],
       ["seed-a", "--seed", "seed-b"],
+      ["--seed", "seed-a", "--seed", "seed-b"],
+      ["player-42", "--print-id", "--base64"],
+      ["player-42", "--flip=true"],
+      ["player-42", "-o", ""],
       ["seed-a", "-o", "/nonexistent-pangen-dir/out.svg"],
     ]) {
       expect(() => execFileSync("node", [cliPath, ...badArgs], { stdio: "pipe" })).toThrow();
@@ -1507,5 +1681,72 @@ describe("pangen", () => {
     const serializeCjsBytes = statSync(new URL("../dist/serialize.cjs", import.meta.url)).size;
     expect(metaCjsBytes).toBeLessThan(15_000);
     expect(serializeCjsBytes).toBeLessThan(6_000);
+
+    // Ensure ESM subpath entrypoints + reachable chunks also stay decoupled from the SVG renderer
+    const esmGraphBytes = (entry: string) => {
+      const visited = new Set<string>();
+      const queue = [entry];
+      let total = 0;
+      while (queue.length > 0) {
+        const file = queue.pop()!;
+        if (visited.has(file)) continue;
+        visited.add(file);
+        const url = new URL(`../dist/${file}`, import.meta.url);
+        const content = readFileSync(url, "utf8");
+        total += statSync(url).size;
+        for (const match of content.matchAll(/from\s*["']\.\/([^"']+\.js)["']/g)) {
+          queue.push(match[1]!);
+        }
+      }
+      return total;
+    };
+    expect(esmGraphBytes("meta.js")).toBeLessThan(15_000);
+    expect(esmGraphBytes("serialize.js")).toBeLessThan(6_000);
+
+    // Strict non-DOM consumer typecheck (NodeNext, exactOptionalPropertyTypes, skipLibCheck: false)
+    const checkDir = mkdtempSync(join(tmpdir(), "pangen-dts-check-"));
+    try {
+      const distRoot = new URL("../dist", import.meta.url).pathname;
+      writeFileSync(join(checkDir, "package.json"), JSON.stringify({ type: "module" }));
+      writeFileSync(
+        join(checkDir, "tsconfig.json"),
+        JSON.stringify({
+          compilerOptions: {
+            target: "ES2022",
+            module: "NodeNext",
+            moduleResolution: "NodeNext",
+            lib: ["ES2022"],
+            strict: true,
+            exactOptionalPropertyTypes: true,
+            skipLibCheck: false,
+            noEmit: true,
+            types: [],
+          },
+          include: ["esm.ts", "cjs.cts"],
+        }),
+      );
+      writeFileSync(
+        join(checkDir, "esm.ts"),
+        [
+          `import { createPrimateAvatar, renderFromId } from "${distRoot}/index.js";`,
+          `import { PangenAvatarElement, definePangenElement } from "${distRoot}/element.js";`,
+          `const av = createPrimateAvatar({ species: "gorilla", size: undefined, title: undefined });`,
+          `const svg = renderFromId(av.id, { shape: undefined, bgColor: "#112233" });`,
+          `void [svg, PangenAvatarElement, definePangenElement];`,
+        ].join("\n"),
+      );
+      writeFileSync(
+        join(checkDir, "cjs.cts"),
+        [
+          `import pangen = require("${distRoot}/index.cjs");`,
+          `import el = require("${distRoot}/element.cjs");`,
+          `const av = pangen.createPrimateAvatar({ species: "gorilla", size: undefined });`,
+          `void [av, el.PangenAvatarElement];`,
+        ].join("\n"),
+      );
+      execFileSync("bunx", ["tsc", "-p", join(checkDir, "tsconfig.json")], { stdio: "pipe" });
+    } finally {
+      rmSync(checkDir, { recursive: true, force: true });
+    }
   });
 });

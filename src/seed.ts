@@ -51,9 +51,10 @@ const DARK_BG_COLORS = /*#__PURE__*/ PRIMATE_BG_OPTIONS.filter((b) => b.tone ===
 
 /** FNV-1a 32-bit hash followed by a Murmur3 fmix32 avalanche finalizer. */
 export function hashSeed(seed: string): number {
+  const input = typeof seed === "string" ? seed : "";
   let h = 0x811c9dc5;
-  for (let i = 0; i < seed.length; i += 1) {
-    h ^= seed.charCodeAt(i);
+  for (let i = 0; i < input.length; i += 1) {
+    h ^= input.charCodeAt(i);
     h = Math.imul(h, 0x01000193);
   }
   // Murmur3 fmix32 avalanche so sequential seeds ("user1", "user2", "user3") scatter evenly
@@ -88,23 +89,26 @@ function clamp01(value: number | undefined, fallback: number): number {
 }
 
 export function resolveSpeciesPool(options?: SeedOptions): readonly PrimateSpeciesId[] {
-  if (!options?.species && !options?.groups && !options?.excludeSpecies) {
+  const hasSpecies = Array.isArray(options?.species);
+  const hasGroups = Array.isArray(options?.groups);
+  const hasExclude = Array.isArray(options?.excludeSpecies) && options.excludeSpecies.length > 0;
+  if (!hasSpecies && !hasGroups && !hasExclude) {
     return PRIMATE_SPECIES_IDS;
   }
 
-  const allowedGroups = options.groups ? new Set(options.groups) : null;
+  const allowedGroups = hasGroups ? new Set(options.groups) : null;
   let pool: PrimateSpeciesId[] = allowedGroups
     ? PRIMATE_SPECIES_LIST.filter((s) => allowedGroups.has(s.group)).map((s) => s.id)
     : [...PRIMATE_SPECIES_IDS];
 
-  if (options.species) {
-    const valid = new Set(options.species.filter((id) => SPECIES_SET.has(id)));
+  if (hasSpecies) {
+    const valid = new Set(options.species!.filter((id) => SPECIES_SET.has(id)));
     pool = pool.filter((id) => valid.has(id));
   }
 
   const basePool = pool.length > 0 ? pool : PRIMATE_SPECIES_IDS;
 
-  if (options.excludeSpecies && options.excludeSpecies.length > 0) {
+  if (hasExclude) {
     const excluded = new Set<string>(options.excludeSpecies);
     const remaining = basePool.filter((id) => !excluded.has(id));
     if (remaining.length > 0) return remaining;
@@ -114,7 +118,7 @@ export function resolveSpeciesPool(options?: SeedOptions): readonly PrimateSpeci
 }
 
 function resolvePalettePool(options?: SeedOptions): readonly PrimatePaletteId[] {
-  if (!options?.palettes) return PRIMATE_PALETTE_IDS;
+  if (!Array.isArray(options?.palettes)) return PRIMATE_PALETTE_IDS;
   const filtered = [...new Set(options.palettes.filter((p) => PALETTE_SET.has(p)))];
   return filtered.length > 0 ? filtered : PRIMATE_PALETTE_IDS;
 }
@@ -123,7 +127,7 @@ function resolveBgPool(options?: SeedOptions): {
   pool: readonly string[];
   hasCustomBg: boolean;
 } {
-  if (options?.bgColors) {
+  if (Array.isArray(options?.bgColors)) {
     const normalized = [
       ...new Set(
         options.bgColors.map((c) => normalizeHex6(c)).filter((c): c is string => c !== null),
