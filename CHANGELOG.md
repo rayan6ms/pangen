@@ -2,6 +2,14 @@
 
 All notable changes to `pangen` are documented in this file.
 
+## [0.6.8] - 2026-12-14
+
+### Fixed
+- **Border & clipping anti-aliasing bleed**:
+  - Isolated SVG layers before clipping via `filter="opacity(1)"` on the root `<svg>` (for `clipMode: "css"` and external CSS `border-radius`/`clip-path` clipping) and on the clipped `<g>` (for `clipMode: "defs"`, `svgToPngBlob`, and `assets/preview.svg`), eliminating background color bleed along curved silhouette edges in Chromium/Skia across all avatar sizes while preserving zero-`<defs>` inline SVGs.
+  - Overdrew `circle` and `rounded` `border` strokes 4 SVG units outward while keeping their inner edge unchanged so backgrounds no longer anti-alias behind the outer edge of dark borders in browsers or `resvg`.
+  - Refreshed `assets/icon.svg` and `assets/preview.svg` with the isolated clipping output.
+
 ## [0.6.7] - 2026-12-13
 
 ### Fixed

@@ -279,15 +279,27 @@ function resolveBorder(border: PrimateBorderOption | undefined) {
   return { hex, width };
 }
 
+const BORDER_OVERDRAW = 4;
+
+function roundCoord(n: number): number {
+  return Math.round(n * 100) / 100;
+}
+
 function renderBorder(hex: string, width: number, shape: PrimateShape): string {
   const half = width / 2;
 
   if (shape === "circle") {
-    return `<circle cx="128" cy="128" r="${128 - half}" stroke="#${hex}" stroke-width="${width}"/>`;
+    const shift = BORDER_OVERDRAW / 2;
+    const strokeWidth = roundCoord(width + BORDER_OVERDRAW);
+    return `<circle cx="128" cy="128" r="${roundCoord(128 - half + shift)}" stroke="#${hex}" stroke-width="${strokeWidth}"/>`;
   }
   if (shape === "rounded") {
-    const rx = Math.max(0, 48 - half);
-    return `<rect x="${half}" y="${half}" width="${256 - width}" height="${256 - width}" rx="${rx}" stroke="#${hex}" stroke-width="${width}"/>`;
+    const shift = BORDER_OVERDRAW / 2;
+    const strokeWidth = roundCoord(width + BORDER_OVERDRAW);
+    const pos = roundCoord(half - shift);
+    const dim = roundCoord(256 - width + BORDER_OVERDRAW);
+    const rx = roundCoord(Math.max(0, 48 - half + shift));
+    return `<rect x="${pos}" y="${pos}" width="${dim}" height="${dim}" rx="${rx}" stroke="#${hex}" stroke-width="${strokeWidth}"/>`;
   }
   return `<rect x="${half}" y="${half}" width="${256 - width}" height="${256 - width}" stroke="#${hex}" stroke-width="${width}"/>`;
 }
@@ -483,10 +495,11 @@ function renderResolvedSvg(safe: PrimateConfig, opts?: PrimateRenderOptions): st
   const borderMarkup = border ? renderBorder(border.hex, border.width, safeShape) : "";
   const content = `${bg}${wrapped}${borderMarkup}`;
   const body = defsClip
-    ? `${defsClip.defs}<g clip-path="url(#${defsClip.id})">${content}</g>`
+    ? `${defsClip.defs}<g clip-path="url(#${defsClip.id})" filter="opacity(1)">${content}</g>`
     : content;
+  const isolateAttr = defsClip ? "" : ' filter="opacity(1)"';
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none"${sizeAttr}${clipAttr}${a11yAttr}>${titleTag}${styleTag}${body}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none"${sizeAttr}${isolateAttr}${clipAttr}${a11yAttr}>${titleTag}${styleTag}${body}</svg>`;
 }
 
 export function renderPrimateSvg(config: PrimateConfig, opts: PrimateRenderOptions = {}): string {

@@ -12,7 +12,9 @@ function prepareSvgForRasterization(svg: string, px: number): string {
     );
     if (cssClipMatch) {
       const val = cssClipMatch[1] ?? cssClipMatch[2];
-      cleaned = cleaned.replace(cssClipMatch[0], "");
+      cleaned = cleaned
+        .replace(cssClipMatch[0], "")
+        .replace(/\s+filter=(?:"opacity\(1\)"|'opacity\(1\)')/g, "");
       clipDef =
         val === "circle(50%)"
           ? { id: "pg-png-clip-circle", shape: '<circle cx="128" cy="128" r="128"/>' }
@@ -31,7 +33,7 @@ function prepareSvgForRasterization(svg: string, px: number): string {
   const prefix = sized.slice(0, openEnd);
   const inner = sized.slice(openEnd, closeStart);
   const suffix = sized.slice(closeStart);
-  return `${prefix}<defs><clipPath id="${id}">${shape}</clipPath></defs><g clip-path="url(#${id})">${inner}</g>${suffix}`;
+  return `${prefix}<defs><clipPath id="${id}">${shape}</clipPath></defs><g clip-path="url(#${id})" filter="opacity(1)">${inner}</g>${suffix}`;
 }
 
 /**

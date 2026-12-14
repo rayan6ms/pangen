@@ -101,6 +101,37 @@ describe("rendered facial details", () => {
     }
   });
 
+  test("clipped circle and rounded borders do not leak light backgrounds along outer edges", () => {
+    for (const shape of ["circle", "rounded"] as const) {
+      for (const size of [32, 256]) {
+        const pixels = raster(
+          createPrimateAvatar({
+            species: "orangutan",
+            shape,
+            clipMode: "defs",
+            bgColor: "ffedd5",
+            bgStyle: "spotlight",
+            border: { color: "#1c171a", width: 8 },
+            size,
+          }).svg,
+        );
+        // Check outermost visible pixel along the top edge never leaks the cream background (#ffedd5)
+        for (let x = Math.floor(size * 0.25); x <= Math.ceil(size * 0.75); x++) {
+          for (let y = 0; y < Math.ceil(size * 0.25); y++) {
+            const offset = (y * size + x) * 4;
+            if (pixels[offset + 3]! > 0) {
+              expect(
+                pixels[offset]!,
+                `${shape}/${size} outer red at (${x},${y})`,
+              ).toBeLessThanOrEqual(35);
+              break;
+            }
+          }
+        }
+      }
+    }
+  });
+
   test("a gibbon's yawn leaves space between the nose and chin ring", () => {
     const image = avatar({ species: "gibbon", mouth: "yawn" });
     for (const row of [147, 170]) expect(luminance(image, 128, row)).toBeLessThan(0.1);

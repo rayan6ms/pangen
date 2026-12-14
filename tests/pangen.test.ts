@@ -740,9 +740,12 @@ describe("pangen", () => {
     const invalidShape = createPrimateAvatar({ species: "gorilla", shape: "triangle" as never });
 
     expect(square.svg).not.toContain("clip-path=");
+    expect(square.svg).toContain('filter="opacity(1)"');
     expect(invalidShape.svg).not.toContain("clip-path=");
     expect(rounded.svg).toContain('clip-path="inset(0 round 18.75%)"');
+    expect(rounded.svg).toContain('filter="opacity(1)"');
     expect(circle.svg).toContain('clip-path="circle(50%)"');
+    expect(circle.svg).toContain('filter="opacity(1)"');
     expect(circle.svg).not.toContain("<defs");
     assertBalancedSvgXml(rounded.svg);
     assertBalancedSvgXml(circle.svg);
@@ -754,7 +757,8 @@ describe("pangen", () => {
       clipMode: "defs",
     });
     expect(defsCircle.svg).toContain('<defs><clipPath id="pg-clip-circle">');
-    expect(defsCircle.svg).toContain('clip-path="url(#pg-clip-circle)"');
+    expect(defsCircle.svg).toContain('clip-path="url(#pg-clip-circle)" filter="opacity(1)"');
+    expect(defsCircle.svg.slice(0, defsCircle.svg.indexOf(">"))).not.toContain("filter=");
     assertBalancedSvgXml(defsCircle.svg);
     const defsRounded = createPrimateAvatar({
       species: "gorilla",
@@ -762,6 +766,7 @@ describe("pangen", () => {
       clipMode: "defs",
     });
     expect(defsRounded.svg).toContain('<defs><clipPath id="pg-clip-rounded">');
+    expect(defsRounded.svg).toContain('clip-path="url(#pg-clip-rounded)" filter="opacity(1)"');
     assertBalancedSvgXml(defsRounded.svg);
 
     // bgHex / bgColor overrides and invalid bgStyle preservation in renderPrimateSvg / renderFromId
@@ -1130,7 +1135,7 @@ describe("pangen", () => {
       border: { color: "#f5b82e", width: 10 },
     });
     expect(circleBorder.svg).toContain(
-      '<circle cx="128" cy="128" r="123" stroke="#f5b82e" stroke-width="10"/>',
+      '<circle cx="128" cy="128" r="125" stroke="#f5b82e" stroke-width="14"/>',
     );
     assertBalancedSvgXml(circleBorder.svg);
 
@@ -1140,7 +1145,7 @@ describe("pangen", () => {
       border: "#38bdf8",
     });
     expect(roundedBorder.svg).toContain(
-      '<rect x="4" y="4" width="248" height="248" rx="44" stroke="#38bdf8" stroke-width="8"/>',
+      '<rect x="2" y="2" width="252" height="252" rx="46" stroke="#38bdf8" stroke-width="12"/>',
     );
 
     const squareBorder = createPrimateAvatar({
@@ -1460,6 +1465,8 @@ describe("pangen", () => {
       await svgToPngBlob(cssCircle, 256);
       const clipText = await capturedBlob!.text();
       expect(clipText).toContain('<defs><clipPath id="pg-png-clip-circle">');
+      expect(clipText).toContain('<g clip-path="url(#pg-png-clip-circle)" filter="opacity(1)">');
+      expect(clipText.slice(0, clipText.indexOf(">"))).not.toContain("filter=");
       expect(clipText).not.toContain('clip-path="circle(50%)"');
 
       // SVGs with leading XML declarations still wrap clipPath inside <svg>, and self-closing <svg/> stays valid
@@ -1589,9 +1596,12 @@ describe("pangen", () => {
       expect(srcWrites).toBe(2);
       expect(styleWrites).toBe(1);
 
-      // Whitespace border-width falls back to default 8 (not clamped 1)
+      // Whitespace border-width falls back to default 8 (not clamped 1); circle ring overdraws +4 outward
       el.border = "#ffffff";
-      expect(el.avatar?.svg).toContain('stroke="#ffffff" stroke-width="8"');
+      expect(el.avatar?.svg).toContain(
+        '<circle cx="128" cy="128" r="126" stroke="#ffffff" stroke-width="12"/>',
+      );
+      expect(el.avatar?.svg).toContain("translate(8 8)");
 
       // Reflected JS properties sync attributes & re-render without shadowing Element.prototype.animate
       el.bgColor = "#112233";
@@ -1790,7 +1800,10 @@ describe("pangen", () => {
       ],
       { encoding: "utf8" },
     );
-    expect(styledSvg).toContain('stroke="#f5b82e" stroke-width="12"');
+    expect(styledSvg).toContain(
+      '<circle cx="128" cy="128" r="124" stroke="#f5b82e" stroke-width="16"/>',
+    );
+    expect(styledSvg).toContain("translate(12 12)");
     expect(styledSvg).toContain('fill="#6366f1"');
     expect(styledSvg).toContain("prefers-reduced-motion:no-preference");
 
