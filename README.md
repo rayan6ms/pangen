@@ -1,10 +1,13 @@
-<p><img src="./assets/icon.svg" alt="pangen" width="84" height="84" /></p>
-
-# pangen
-
-Zero-dependency procedural SVG avatar generator with **20 primate species**, curated seeded looks, and fully customizable traits.
-
-**Interactive Playground:** [rayan6ms.github.io/pangen](https://rayan6ms.github.io/pangen/)
+<div align="center">
+  <img src="./assets/icon.svg" alt="pangen" width="96" height="96" />
+  <h1>pangen</h1>
+  <p>
+    Zero-dependency procedural SVG avatar generator with <strong>20 primate species</strong>, curated seeded looks, and fully customizable traits.
+  </p>
+  <p>
+    <strong>Interactive Playground:</strong> <a href="https://rayan6ms.github.io/pangen/">rayan6ms.github.io/pangen</a>
+  </p>
+</div>
 
 ![pangen 20 primate species gallery](./assets/preview.svg)
 

@@ -176,7 +176,6 @@ if (updatePreview) {
     ...chimpPreset.config,
     shape: "circle",
     clipMode: "defs",
-    border: { color: chimpPreset.ring, width: 10 },
     size: 256,
     title: "pangen",
   }).svg;

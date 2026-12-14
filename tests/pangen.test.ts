@@ -104,7 +104,6 @@ describe("pangen", () => {
       ...chimp!.config,
       shape: "circle",
       clipMode: "defs",
-      border: { color: chimp!.ring, width: 10 },
       size: 256,
       title: "pangen",
     }).svg;
