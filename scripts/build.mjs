@@ -168,8 +168,20 @@ function escapeXmlText(text) {
 }
 
 if (updatePreview) {
-  // Refresh README preview SVG sheet
+  // Refresh README preview SVG sheet and project icon
   mkdirSync("assets", { recursive: true });
+  const chimpPreset = pkg.PRIMATE_PRESETS.find((p) => p.id === "primate-chimpanzee");
+  if (!chimpPreset) throw new Error("Missing primate-chimpanzee preset");
+  const iconSvg = pkg.createPrimateAvatar({
+    ...chimpPreset.config,
+    shape: "circle",
+    clipMode: "defs",
+    border: { color: chimpPreset.ring, width: 10 },
+    size: 256,
+    title: "pangen",
+  }).svg;
+  writeFileSync("assets/icon.svg", iconSvg);
+
   const cells = pkg.PRIMATE_PRESETS.map((p, i) => {
     const svg = pkg.createPrimateAvatar(p.config).svg;
     const x = (i % 5) * 196;

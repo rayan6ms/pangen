@@ -1,3 +1,5 @@
+<p><img src="./assets/icon.svg" alt="pangen" width="84" height="84" /></p>
+
 # pangen
 
 Zero-dependency procedural SVG avatar generator with **20 primate species**, curated seeded looks, and fully customizable traits.

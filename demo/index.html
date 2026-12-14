@@ -3,7 +3,9 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0d0f14" />
     <title>pangen — Procedural Primate SVG Avatar Generator</title>
+    <link rel="icon" type="image/svg+xml" href="../assets/icon.svg" />
     <style>
       :root {
         color-scheme: dark;
@@ -30,6 +32,17 @@
         margin: 0 auto;
         display: grid;
         gap: 28px;
+      }
+      .brand-header {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+      .brand-icon {
+        width: 56px;
+        height: 56px;
+        flex: none;
+        display: block;
       }
       h1 {
         margin: 0 0 6px;
@@ -315,6 +328,10 @@
         }
       }
       @media (max-width: 500px) {
+        .brand-icon {
+          width: 48px;
+          height: 48px;
+        }
         main {
           gap: 20px;
         }
@@ -339,11 +356,14 @@
   </head>
   <body>
     <main>
-      <header>
-        <h1>pangen</h1>
-        <p class="sub">
-          Generate a look for any of 20 primate species, then customize every detail.
-        </p>
+      <header class="brand-header">
+        <img class="brand-icon" src="../assets/icon.svg" alt="" width="56" height="56" />
+        <div>
+          <h1>pangen</h1>
+          <p class="sub">
+            Generate a look for any of 20 primate species, then customize every detail.
+          </p>
+        </div>
       </header>
 
       <section class="studio">

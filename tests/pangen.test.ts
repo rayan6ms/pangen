@@ -96,6 +96,22 @@ describe("pangen", () => {
     }
   });
 
+  test("project icon matches the chimpanzee preset artwork", () => {
+    const icon = readFileSync(new URL("../assets/icon.svg", import.meta.url), "utf8");
+    const chimp = PRIMATE_PRESETS.find((p) => p.id === "primate-chimpanzee");
+    expect(chimp).toBeDefined();
+    const expected = createPrimateAvatar({
+      ...chimp!.config,
+      shape: "circle",
+      clipMode: "defs",
+      border: { color: chimp!.ring, width: 10 },
+      size: 256,
+      title: "pangen",
+    }).svg;
+    assertBalancedSvgXml(icon);
+    expect(icon).toBe(expected);
+  });
+
   test("renders well-formed, comment-free, compact SVG for every species and trait", () => {
     for (const species of PRIMATE_SPECIES_IDS) {
       const avatar = createPrimateAvatar({ species });
