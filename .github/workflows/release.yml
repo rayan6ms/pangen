@@ -17,8 +17,7 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
-          registry-url: "https://registry.npmjs.org"
+          node-version: 24
 
       - run: bun install --frozen-lockfile
       - name: Verify release tag matches package.json version
@@ -33,14 +32,16 @@ jobs:
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "${GITHUB_REF_NAME}" --generate-notes --title "${GITHUB_REF_NAME}"
-
-      - name: Publish to npm (when NPM_TOKEN is configured)
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
-          if [ -n "$NODE_AUTH_TOKEN" ]; then
-            npm publish --provenance --access public --ignore-scripts
+          if ! gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
+            gh release create "${GITHUB_REF_NAME}" --generate-notes --title "${GITHUB_REF_NAME}"
+          fi
+
+      - name: Publish to npm via Trusted Publishing (OIDC)
+        run: |
+          VERSION="$(node -p 'require("./package.json").version')"
+          if npm view "pangen@${VERSION}" version >/dev/null 2>&1; then
+            echo "pangen@${VERSION} is already published on npm; skipping publish."
           else
-            echo "Skipping npm publish: NPM_TOKEN secret is not configured."
+            npm publish --provenance --access public --ignore-scripts
           fi

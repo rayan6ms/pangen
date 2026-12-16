@@ -2,6 +2,14 @@
 
 All notable changes to `pangen` are documented in this file.
 
+## [0.6.9] - 2026-12-16
+
+### Changed
+- **npm packaging & release readiness**:
+  - Updated `README.md` artwork and repository links to absolute GitHub URLs so the project icon and 20-species gallery render cleanly on npmjs.com.
+  - Normalized `package.json` `repository.url` to `git+https://github.com/rayan6ms/pangen.git` for strict `publint` and npm provenance compliance.
+  - Upgraded `.github/workflows/release.yml` to Node 24 with npm Trusted Publishing (OIDC) and idempotent GitHub Release / npm version checks.
+
 ## [0.6.8] - 2026-12-14
 
 ### Fixed

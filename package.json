@@ -1,6 +1,6 @@
 {
   "name": "pangen",
-  "version": "0.6.8",
+  "version": "0.6.9",
   "description": "Zero-dependency procedural SVG primate avatar generator featuring 20 distinct monkey, ape, and prosimian species.",
   "type": "module",
   "engines": {
@@ -12,7 +12,7 @@
   "homepage": "https://github.com/rayan6ms/pangen#readme",
   "repository": {
     "type": "git",
-    "url": "https://github.com/rayan6ms/pangen.git"
+    "url": "git+https://github.com/rayan6ms/pangen.git"
   },
   "bugs": {
     "url": "https://github.com/rayan6ms/pangen/issues"

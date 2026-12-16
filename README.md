@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="./assets/icon.svg" alt="pangen" width="96" height="96" />
+  <img src="https://raw.githubusercontent.com/rayan6ms/pangen/main/assets/icon.svg" alt="pangen" width="96" height="96" />
   <h1>pangen</h1>
   <p>
     Zero-dependency procedural SVG avatar generator with <strong>20 primate species</strong>, curated seeded looks, and fully customizable traits.
@@ -9,7 +9,7 @@
   </p>
 </div>
 
-![pangen 20 primate species gallery](./assets/preview.svg)
+![pangen 20 primate species gallery](https://raw.githubusercontent.com/rayan6ms/pangen/main/assets/preview.svg)
 
 ## Why `pangen`?
 
@@ -227,8 +227,8 @@ bun install
 bun run verify
 ```
 
-Open [`demo/index.html`](./demo/index.html) over any local static server (e.g. `bunx serve .`) for the interactive Primate Studio playground.
+Open [`demo/index.html`](https://github.com/rayan6ms/pangen/blob/main/demo/index.html) over any local static server (e.g. `bunx serve .`) for the interactive Primate Studio playground.
 
 ## License
 
-[MIT](./LICENSE)
+[MIT](https://github.com/rayan6ms/pangen/blob/main/LICENSE)
