@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.7.2] - 2026-12-20
+
+### Fixed
+- Refined the gorilla brow ridge in the `natural`, `midnight`, and `berry` palettes with a palette-matched fur-light stroke while preserving the dark inner definition and existing avatar IDs.
+
 ## [0.7.1] - 2026-12-20
 
 ### Fixed

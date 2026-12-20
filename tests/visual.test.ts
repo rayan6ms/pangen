@@ -108,6 +108,24 @@ describe("rendered facial details", () => {
     expect(berry).not.toContain('stroke="#fff" stroke-width="5.8" opacity="0.65"');
   });
 
+  test("gorilla brow ridges use palette-matched contrast on dark coats", () => {
+    const natural = createPrimateAvatar({ species: "gorilla", palette: "natural" }).svg;
+    const midnight = createPrimateAvatar({ species: "gorilla", palette: "midnight" }).svg;
+    const berry = createPrimateAvatar({ species: "gorilla", palette: "berry" }).svg;
+    const golden = createPrimateAvatar({ species: "gorilla", palette: "golden" }).svg;
+
+    for (const [svg, light] of [
+      [natural, "#94a3b8"],
+      [midnight, "#6366f1"],
+      [berry, "#f472b6"],
+    ] as const) {
+      expect(svg).toContain(`stroke="${light}" stroke-width="7.5" opacity="0.55"`);
+      expect(svg).toContain('stroke="#1c171a" stroke-width="3.2"');
+    }
+    expect(golden).toContain('stroke="#78350f" stroke-width="7.5"');
+    expect(golden).not.toContain('stroke="#fbbf24" stroke-width="7.5" opacity="0.55"');
+  });
+
   test("the emperor tamarin's white moustache joins without a second mouth", () => {
     const image = avatar({ species: "emperor-tamarin", mouth: "smile" });
     for (let column = 104; column < 152; column++) {
