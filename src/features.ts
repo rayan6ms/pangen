@@ -18,11 +18,11 @@ function singleEye(
   kind: "normal" | "wide" | "sparkle",
 ): string {
   const rWhite = f((kind === "wide" ? 13 : 11) * scale);
-  const rPupil = f((kind === "wide" ? 6.2 : 6.4) * scale);
-  const rShine = f(2.6 * scale);
+  const rPupil = f((kind === "wide" ? 6.2 : kind === "sparkle" ? 8.2 : 6.4) * scale);
+  const rShine = f((kind === "sparkle" ? 3.4 : 2.6) * scale);
   const extra =
     kind === "sparkle"
-      ? `<circle cx="${f(cx + 3.2 * scale)}" cy="${f(cy + 3 * scale)}" r="${f(1.5 * scale)}" fill="#fff"/>`
+      ? `<circle cx="${f(cx + 3.6 * scale)}" cy="${f(cy + 3.4 * scale)}" r="${f(2.3 * scale)}" fill="#fff"/>`
       : "";
   return (
     `<circle cx="${cx}" cy="${cy}" r="${rWhite}" fill="#fff" stroke="${INK}" stroke-width="3.2"/>` +
@@ -56,6 +56,7 @@ export function fitForehead(
   eyeY: number,
   scale: number,
   hatY: number,
+  browDrop = 0,
 ) {
   const depth = brimDepth[headwear] ?? 0;
   const largeEyes = scale > 1.1;
@@ -65,7 +66,8 @@ export function fitForehead(
     return { hatY: Math.min(hatY, eyeY - eyeClearance - depth) };
   }
   const browHeight = eyes === "curious" ? 7 : 4;
-  const lowest = eyeY - eyeClearance - (eyes === "curious" ? 6 : 7);
+  const lowest =
+    eyeY - eyeClearance - (eyes === "curious" ? 6 : 7) + (glasses === "none" ? browDrop : 0);
   const top = Math.min(lowest, Math.max(lowest - 2, hatY + depth + browHeight));
   return { top, hatY: Math.min(hatY, top - depth - browHeight) };
 }
@@ -75,15 +77,17 @@ export function renderBrows(
   top: number | undefined,
   scale: number,
   darkFace: boolean,
+  inset = 0,
 ): string {
   if (top === undefined) return "";
   const left = leftEyeX(scale);
   const right = 256 - left;
   const stroke = darkFace ? "#f8fafc" : INK;
+  // Shorten the outer tips where the forehead curves away above large eyes.
   const path =
     eyes === "fierce"
-      ? `M${left - 11} ${top} l22 6 M${right + 11} ${top} l-22 6`
-      : `M${left - 10} ${top + 4} q10 -2 20 0 M${right - 10} ${top + 2} q10 -10 20 -2`;
+      ? `M${left - 11 + inset} ${top} q6 0 ${22 - inset} 6 M${right + 11 - inset} ${top} q-6 0 ${inset - 22} 6`
+      : `M${left - 10 + inset} ${top + 4} q${10 - inset / 2} -2 ${20 - inset} 0 M${right - 10} ${top + 2} q${10 - inset / 2} -8 ${20 - inset} 0`;
   const width = eyes === "fierce" ? 4.4 : 3.8;
   return (
     `<path d="${path}" stroke="${darkFace ? INK : "#fff"}" stroke-width="${width + 2}" opacity="0.65"/>` +
@@ -195,8 +199,8 @@ export function renderEyes(
       const glance = (cx: number) =>
         `<circle cx="${cx}" cy="${eyeY}" r="${rWhite}" fill="#fff" stroke="${INK}" stroke-width="3.2"/>` +
         `<circle cx="${f(cx + dx)}" cy="${eyeY}" r="${rPupil}" fill="${INK}"/>` +
-        `<circle cx="${f(cx + dx - 1.8 * scale)}" cy="${f(eyeY - 2.2 * scale)}" r="${f(2.1 * scale)}" fill="#fff"/>` +
-        `<path d="M${f(cx - rWhite)} ${f(eyeY - 4 * scale)} H${f(cx + rWhite)}" stroke="${INK}" stroke-width="3"/>`;
+        `<circle cx="${f(cx + dx - 1.8 * scale)}" cy="${eyeY}" r="${f(2.1 * scale)}" fill="#fff"/>` +
+        `<path d="M${f(cx - rWhite)} ${eyeY} a${rWhite} ${rWhite} 0 0 1 ${2 * rWhite} 0 q${-rWhite} ${f(-12 * scale)} ${-2 * rWhite} 0Z" fill="${eyelidFill}" stroke="${INK}" stroke-width="3.2"/>`;
       markup = `${glance(lx)}${glance(rx)}`;
       break;
     }
@@ -206,10 +210,10 @@ export function renderEyes(
       markup =
         `<path d="M${lx - 11} ${eyeY + 2} Q${lx} ${peak} ${lx + 11} ${eyeY + 2}" stroke="${stroke}" stroke-width="4.6"/>` +
         `<path d="M${rx - 11} ${eyeY + 2} Q${rx} ${peak} ${rx + 11} ${eyeY + 2}" stroke="${stroke}" stroke-width="4.6"/>` +
-        `<path d="M${lx - 12} ${eyeY + 4} C${lx - 21} ${eyeY + 8} ${lx - 24} ${eyeY + 18} ${lx - 16} ${eyeY + 19} C${lx - 10} ${eyeY + 20} ${lx - 8} ${eyeY + 12} ${lx - 12} ${eyeY + 4} Z" fill="#38bdf8" stroke="${INK}" stroke-width="2.4"/>` +
-        `<path d="M${rx + 12} ${eyeY + 4} C${rx + 21} ${eyeY + 8} ${rx + 24} ${eyeY + 18} ${rx + 16} ${eyeY + 19} C${rx + 10} ${eyeY + 20} ${rx + 8} ${eyeY + 12} ${rx + 12} ${eyeY + 4} Z" fill="#38bdf8" stroke="${INK}" stroke-width="2.4"/>` +
-        `<circle cx="${lx - 16}" cy="${eyeY + 13}" r="2" fill="#fff" opacity="0.85"/>` +
-        `<circle cx="${rx + 16}" cy="${eyeY + 13}" r="2" fill="#fff" opacity="0.85"/>`;
+        `<path d="M${lx - 12} ${eyeY + 4} C${lx - 18} ${eyeY + 8} ${lx - 20} ${eyeY + 15} ${lx - 14} ${eyeY + 16} C${lx - 10} ${eyeY + 17} ${lx - 8} ${eyeY + 12} ${lx - 12} ${eyeY + 4} Z" fill="#38bdf8" stroke="${INK}" stroke-width="2.4"/>` +
+        `<path d="M${rx + 12} ${eyeY + 4} C${rx + 18} ${eyeY + 8} ${rx + 20} ${eyeY + 15} ${rx + 14} ${eyeY + 16} C${rx + 10} ${eyeY + 17} ${rx + 8} ${eyeY + 12} ${rx + 12} ${eyeY + 4} Z" fill="#38bdf8" stroke="${INK}" stroke-width="2.4"/>` +
+        `<circle cx="${lx - 14}" cy="${eyeY + 11}" r="2" fill="#fff" opacity="0.85"/>` +
+        `<circle cx="${rx + 14}" cy="${eyeY + 11}" r="2" fill="#fff" opacity="0.85"/>`;
       break;
     }
   }
@@ -262,12 +266,11 @@ export function renderMouth(mouth: PrimateMouthId, y: number, darkFace = false):
     case "fang":
       return (
         `<path d="M110 ${y - 2} Q128 ${y + 11} 146 ${y - 2}" stroke="${stroke}" stroke-width="4.2"/>` +
-        `<path d="M115 ${y + 1} L118 ${y + 9} L122 ${y + 3} Z" fill="#fff" stroke="${INK}" stroke-width="2.4"/>` +
-        `<path d="M141 ${y + 1} L138 ${y + 9} L134 ${y + 3} Z" fill="#fff" stroke="${INK}" stroke-width="2.4"/>`
+        `<path d="M114 ${y} L118 ${y + 10} L124 ${y + 4} Z M142 ${y} L138 ${y + 10} L132 ${y + 4} Z" fill="#fff" stroke="${INK}" stroke-width="1.6"/>`
       );
 
     case "kiss":
-      return `<path d="M120 ${y - 2} C124 ${y - 6} 131 ${y - 4} 131 ${y + 1} C131 ${y + 6} 124 ${y + 8} 120 ${y + 4} M122 ${y + 1} L130 ${y + 1}" stroke="${stroke}" stroke-width="3.8"/>`;
+      return `<path d="M119 ${y + 1} Q124 ${y - 6} 128 ${y - 2} Q132 ${y - 6} 137 ${y + 1} Q128 ${y + 11} 119 ${y + 1}Z" stroke="${stroke}" stroke-width="3.6"/>`;
 
     case "bubblegum":
       return (

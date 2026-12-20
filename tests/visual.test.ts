@@ -1,10 +1,17 @@
 import { Resvg } from "@resvg/resvg-js";
 import { describe, expect, test } from "bun:test";
-import { fitForehead, renderBrows, renderGlasses, renderHeadwear } from "../src/features.js";
+import {
+  fitForehead,
+  renderBrows,
+  renderEyes,
+  renderGlasses,
+  renderHeadwear,
+} from "../src/features.js";
 import {
   createPrimateAvatar,
   hexLuminance,
   isDarkColor,
+  PRIMATE_EYE_IDS,
   PRIMATE_GLASSES_IDS,
   PRIMATE_HEADWEAR_IDS,
   PRIMATE_PALETTE_IDS,
@@ -46,6 +53,39 @@ function contrast(first: number, second: number) {
 }
 
 describe("rendered facial details", () => {
+  for (const species of ["capuchin", "mandrill", "baboon"] as const) {
+    test(`${species}: eyes and tears clear hair, cheek markings and brow ridges`, () => {
+      const geometry = buildSpeciesGeometry(species, PRIMATE_SPECIES_MAP[species].natural);
+      const { eyeY, eyeScale } = geometry.anchors;
+      for (const eyes of PRIMATE_EYE_IDS) {
+        const ridge = eyes === "curious" || eyes === "fierce" ? "" : (geometry.browRidge ?? "");
+        const foreground = layer(geometry.front + geometry.nose + ridge);
+        expect(overlap(foreground, layer(renderEyes(eyes, eyeY, eyeScale))), eyes).toBe(0);
+      }
+    });
+  }
+
+  for (const species of ["gibbon", "colobus", "tarsier"] as const) {
+    test(`${species}: bare brows stay inside the head and off the white markings`, () => {
+      const colors = PRIMATE_SPECIES_MAP[species].natural;
+      const geometry = buildSpeciesGeometry(species, colors);
+      const { eyeY, eyeScale, hatY, browInset, browDrop } = geometry.anchors;
+      const head = layer(geometry.head + geometry.front);
+      for (const eyes of ["fierce", "curious"] as const) {
+        const fit = fitForehead(eyes, "none", "none", eyeY, eyeScale, hatY, browDrop);
+        const brows = layer(
+          renderBrows(eyes, fit.top, eyeScale, isDarkColor(colors.face), browInset),
+        );
+        expect(overlap(head, brows), eyes).toBe(overlap(brows, brows));
+        if (species !== "tarsier") {
+          for (let i = 3; i < brows.length; i += 4) {
+            if (brows[i]! > 128) expect(head[i - 3]!, eyes).toBeLessThan(180);
+          }
+        }
+      }
+    });
+  }
+
   test("the emperor tamarin's white moustache joins without a second mouth", () => {
     const image = avatar({ species: "emperor-tamarin", mouth: "smile" });
     for (let column = 104; column < 152; column++) {
@@ -59,6 +99,26 @@ describe("rendered facial details", () => {
       expect(luminance(image, 128, row)).toBeLessThan(0.1);
     }
     expect(luminance(image, 128, 169)).toBeGreaterThan(0.8);
+  });
+
+  test("the tinted nose pad keeps dark nostrils readable across coats", () => {
+    for (const [species, x, y] of [
+      ["bonobo", 122, 142],
+      ["gibbon", 123, 138],
+      ["colobus", 122, 142],
+      ["golden-tamarin", 123, 142],
+      ["emperor-tamarin", 123, 139],
+      ["howler", 121, 141],
+      ["spider-monkey", 122, 142],
+    ] as const) {
+      for (const palette of PRIMATE_PALETTE_IDS) {
+        const image = avatar({ species, palette });
+        expect(
+          contrast(luminance(image, x, y), luminance(image, 128, y)),
+          `${species}/${palette}`,
+        ).toBeGreaterThan(3);
+      }
+    }
   });
 
   test("dark nostrils stand out against the gorilla, orangutan, and proboscis muzzles across palettes", () => {
@@ -226,6 +286,8 @@ describe("rendered facial details", () => {
     const {
       eyeY,
       eyeScale,
+      browInset,
+      browDrop,
       hatY,
       headRx,
       earX,
@@ -279,8 +341,8 @@ describe("rendered facial details", () => {
         );
         for (const eyes of ["curious", "fierce"] as const) {
           for (const headwear of PRIMATE_HEADWEAR_IDS) {
-            const fit = fitForehead(eyes, glasses, headwear, eyeY, eyeScale, hatY);
-            const brows = mask(renderBrows(eyes, fit.top, eyeScale, darkSurface));
+            const fit = fitForehead(eyes, glasses, headwear, eyeY, eyeScale, hatY, browDrop);
+            const brows = mask(renderBrows(eyes, fit.top, eyeScale, darkSurface, browInset));
             const hat = mask(
               renderHeadwear(headwear, fit.hatY, headRx, earX, undefined, { headphoneY }),
             );

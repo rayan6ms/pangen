@@ -1371,9 +1371,12 @@ describe("pangen", () => {
 
     // Layering invariants: outfits render before manes/ruffs, after lemur tail
     const goldenHoodie = createPrimateAvatar({ species: "golden-tamarin", outfit: "hoodie" }).svg;
-    expect(goldenHoodie.indexOf('fill="#6366f1"')).toBeLessThan(
-      goldenHoodie.indexOf("M128 42 L144 62"),
-    );
+    const mane = buildSpeciesGeometry(
+      "golden-tamarin",
+      PRIMATE_SPECIES_MAP["golden-tamarin"].natural,
+    ).back;
+    expect(goldenHoodie).toContain('fill="#6366f1"');
+    expect(goldenHoodie.indexOf(mane)).toBeGreaterThan(goldenHoodie.indexOf('fill="#6366f1"'));
     const lemurSweater = createPrimateAvatar({ species: "lemur", outfit: "sweater" }).svg;
     expect(lemurSweater.indexOf('stroke-dasharray="12 12"')).toBeLessThan(
       lemurSweater.indexOf('fill="#d97706"'),
@@ -1383,9 +1386,9 @@ describe("pangen", () => {
     const tarsierScar = createPrimateAvatar({ species: "tarsier", faceDetail: "scar" }).svg;
     expect(tarsierScar.indexOf('r="22"')).toBeLessThan(tarsierScar.indexOf('stroke="#881337"'));
     const bonoboSweat = createPrimateAvatar({ species: "bonobo", faceDetail: "sweat-drop" }).svg;
-    expect(bonoboSweat.indexOf("M184 110 C182 72")).toBeLessThan(
-      bonoboSweat.indexOf('fill="#38bdf8"'),
-    );
+    const bangs = buildSpeciesGeometry("bonobo", PRIMATE_SPECIES_MAP.bonobo.natural).front;
+    expect(bonoboSweat).toContain(bangs);
+    expect(bonoboSweat.indexOf(bangs)).toBeLessThan(bonoboSweat.indexOf('fill="#38bdf8"'));
   });
 
   test("svgToPngBlob and avatar.toPngBlob reject cleanly outside browser DOM environments", async () => {

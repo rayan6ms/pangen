@@ -1,5 +1,5 @@
 import { isDarkColor } from "./palettes.js";
-import type { PrimateSpeciesId, SpeciesColors } from "./types.js";
+import type { PrimateEyeId, PrimateSpeciesId, SpeciesColors } from "./types.js";
 
 export const INK = "#1c171a";
 
@@ -23,6 +23,9 @@ export type SpeciesGeometry = {
   anchors: {
     eyeY: number;
     eyeScale: number;
+    /** Shorten brows at the temples and lower them when there are no frames. */
+    browInset?: number;
+    browDrop?: number;
     mouthY: number;
     cheekY?: number;
     hatY: number;
@@ -52,11 +55,15 @@ export function f(n: number): number {
   return Math.round(n * 10) / 10;
 }
 
-function standardShoulders(fill: string, highlight: string): string {
+function standardShoulders(fill: string, highlight?: string): string {
+  // Long ruffs shade the chest themselves.
+  const chest = highlight
+    ? `<path d="M61 244 Q70 207 102 205 Q93 210 86 221 L88 215 Q73 224 61 244Z M195 244 Q186 207 154 205 Q163 210 170 221 L168 215 Q183 224 195 244Z" fill="${highlight}" opacity="0.26"/>`
+    : "";
   return (
     `<path d="M50 260 C54 210 86 194 128 194 C170 194 202 210 206 260 Z" fill="${fill}" stroke="${INK}" stroke-width="4.5"/>` +
-    `<path d="M96 204 Q128 220 160 204 Q152 238 128 242 Q104 238 96 204 Z" fill="${highlight}" opacity="0.42"/>` +
-    `<path d="M92 202 Q128 190 164 202 Q128 226 92 202Z" fill="#000" opacity="0.16"/>`
+    chest +
+    `<path d="M94 200 Q128 192 162 200 Q128 218 94 200Z" fill="#000" opacity="0.16"/>`
   );
 }
 
@@ -100,30 +107,34 @@ function crownSheen(y = 74): string {
 function standardNostrils(colors: SpeciesColors, width: number, y: number): string {
   const lx = f(128 - width * 0.42);
   const rx = f(128 + width * 0.42);
-  const highlight = isDarkColor(colors.face)
-    ? `<ellipse cx="128" cy="${y - 1}" rx="${width}" ry="8" fill="#fff" opacity="0.34"/>`
-    : "";
+  const dark = isDarkColor(colors.face);
+  // Let the underlying skin tint the highlight on dark muzzles.
+  const pad =
+    "M-16 0 C-16 -5 -5 -9 0 -9 C5 -9 16 -5 16 0 Q16 6 8 5 Q4 5 0 8 Q-4 5 -8 5 Q-16 6 -16 0Z";
   return (
-    `<ellipse cx="128" cy="${y}" rx="${width}" ry="9" fill="${colors.nose}" opacity="0.28"/>` +
-    highlight +
+    `<path transform="translate(128 ${y}) scale(${width / 16} 1)" d="${pad}" fill="${dark ? "#fff1df" : colors.nose}" opacity="${dark ? 0.36 : 0.26}"/>` +
     `<ellipse cx="${lx}" cy="${y}" rx="4.2" ry="3.2" fill="${INK}" transform="rotate(-14 ${lx} ${y})"/>` +
     `<ellipse cx="${rx}" cy="${y}" rx="4.2" ry="3.2" fill="${INK}" transform="rotate(14 ${rx} ${y})"/>`
   );
 }
 
-export function buildSpeciesGeometry(species: PrimateSpeciesId, c: SpeciesColors): SpeciesGeometry {
+export function buildSpeciesGeometry(
+  species: PrimateSpeciesId,
+  c: SpeciesColors,
+  eyes: PrimateEyeId = "bright",
+): SpeciesGeometry {
   switch (species) {
     case "gorilla":
       return {
         shoulders:
           `<path d="M36 260 C40 202 78 186 128 186 C178 186 216 202 220 260 Z" fill="${c.fur}" stroke="${INK}" stroke-width="4.5"/>` +
-          `<path d="M62 214 Q128 198 194 214 Q182 238 128 238 Q74 238 62 214 Z" fill="${c.furLight}" opacity="0.45"/>` +
+          `<path d="M49 239 Q65 197 113 203 Q95 206 83 219 L86 213 Q66 219 49 239Z M207 239 Q191 197 143 203 Q161 206 173 219 L170 213 Q190 219 207 239Z" fill="${c.furLight}" opacity="0.45"/>` +
           `<ellipse cx="128" cy="194" rx="48" ry="12" fill="#000" opacity="0.22"/>`,
         back: "",
         ears: roundEars(c.fur, c.earInner, 13, 15, 62, 128),
         head:
           `<path d="M66 134 C66 90 88 54 128 52 C168 54 190 90 190 134 C190 172 166 196 128 196 C90 196 66 172 66 134 Z" fill="${c.fur}" stroke="${INK}" stroke-width="4.5"/>` +
-          `<path d="M96 62 C110 54 146 54 160 62 C150 76 106 76 96 62 Z" fill="${c.furLight}" opacity="0.55"/>` +
+          `<path d="M84 82 Q113 40 163 70 Q142 64 127 70 L132 66 Q111 68 99 77 L102 72Z" fill="${c.furLight}" opacity="0.36"/>` +
           `<path d="M84 120 C84 102 100 96 128 96 C156 96 172 102 172 120 C176 152 162 184 128 184 C94 184 80 152 84 120 Z" fill="${c.face}" stroke="${INK}" stroke-width="3.2"/>` +
           `<path d="M88 156 C96 176 112 182 128 182 C144 182 160 176 168 156 C156 168 142 172 128 172 C114 172 100 168 88 156 Z" fill="${c.faceShadow}" opacity="0.45"/>`,
         nose:
@@ -151,17 +162,14 @@ export function buildSpeciesGeometry(species: PrimateSpeciesId, c: SpeciesColors
 
     case "orangutan":
       return {
-        shoulders: standardShoulders(c.fur, c.furLight),
+        shoulders: standardShoulders(c.fur),
         // Wide shaggy orangutan cheek flanges & long side fur
         back:
-          `<path d="M44 134 C42 94 70 68 128 66 C186 68 214 94 212 134 C214 166 196 196 168 198 L128 202 L88 198 C60 196 42 166 44 134 Z" fill="${c.mane}" stroke="${INK}" stroke-width="4.5"/>` +
-          `<path d="M52 134 C52 104 68 90 84 92 L84 174 C66 172 52 158 52 134 Z" fill="${c.furDark}" opacity="0.5"/>` +
-          `<path d="M204 134 C204 104 188 90 172 92 L172 174 C190 172 204 158 204 134 Z" fill="${c.furDark}" opacity="0.5"/>` +
-          `<path d="M54 114 Q42 132 50 156 M202 114 Q214 132 206 156" stroke="${c.furLight}" stroke-width="4.5"/>`,
+          `<path d="M70 89 Q75 65 112 62 Q123 54 141 54 L135 60 Q152 55 164 63 L158 65 Q179 71 186 89 C215 97 219 137 207 157 L207 148 Q199 181 171 190 L178 181 Q157 199 128 204 Q99 199 78 181 L85 190 Q57 181 49 148 L49 157 C37 137 41 97 70 89Z" fill="${c.fur}" stroke="${INK}" stroke-width="4.5"/>` +
+          `<path d="M89 91 C48 84 34 146 83 169 Q101 176 114 188 Q82 153 89 91Z M167 91 C208 84 222 146 173 169 Q155 176 142 188 Q174 153 167 91Z" fill="${c.mane}"/>` +
+          `<path d="M85 99 C55 89 39 138 81 161 Q69 147 70 130 Q70 111 85 99 M171 99 C201 89 217 138 175 161 Q187 147 186 130 Q186 111 171 99" fill="${c.furDark}" opacity="0.72"/>`,
         ears: "",
-        head:
-          `<ellipse cx="128" cy="128" rx="56" ry="59" fill="${c.fur}" stroke="${INK}" stroke-width="4.2"/>` +
-          `<path d="M84 114 C84 96 104 90 128 90 C152 90 172 96 172 114 C174 152 162 184 128 184 C94 184 82 152 84 114 Z" fill="${c.face}" stroke="${INK}" stroke-width="3.2"/>`,
+        head: `<path d="M84 114 C84 96 104 90 128 90 C152 90 172 96 172 114 C174 152 162 184 128 184 C94 184 82 152 84 114 Z" fill="${c.face}" stroke="${INK}" stroke-width="3.2"/>`,
         nose:
           `<ellipse cx="128" cy="143" rx="16" ry="9" fill="${c.faceShadow}"/>` +
           (isDarkColor(c.faceShadow)
@@ -170,9 +178,7 @@ export function buildSpeciesGeometry(species: PrimateSpeciesId, c: SpeciesColors
           `<ellipse cx="120" cy="143" rx="4.3" ry="3.2" fill="${INK}"/>` +
           `<ellipse cx="136" cy="143" rx="4.3" ry="3.2" fill="${INK}"/>`,
         // Wild shaggy ginger crown tufts
-        front:
-          `<path d="M86 80 Q96 50 112 68 Q124 44 136 66 Q150 48 164 76 Q146 82 128 76 Q106 82 86 80 Z" fill="${c.furLight}" stroke="${INK}" stroke-width="3.8"/>` +
-          `<path d="M62 162 Q62 177 75 185 M194 162 Q194 177 181 185" stroke="${c.furLight}" stroke-width="4.2"/>`,
+        front: `<path d="M76 94 Q95 63 135 66 L122 73 Q148 64 175 86 Q152 77 139 81 L145 77 Q127 79 114 85 L117 79 Q96 80 76 94Z" fill="${c.furLight}" opacity="0.85"/>`,
         anchors: { eyeY: 118, eyeScale: 0.96, mouthY: 166, hatY: 54, headRx: 58, earX: 78 },
       };
 
@@ -204,15 +210,13 @@ export function buildSpeciesGeometry(species: PrimateSpeciesId, c: SpeciesColors
         back: "",
         ears: roundEars(c.fur, c.earInner, 17, 18, 63, 126),
         head:
-          `<ellipse cx="128" cy="128" rx="58" ry="60" fill="${c.fur}" stroke="${INK}" stroke-width="4.5"/>` +
+          `<path d="M128 72 C99 60 70 85 70 127 C70 163 95 188 128 188 C161 188 186 163 186 127 C186 85 157 60 128 72Z" fill="${c.fur}" stroke="${INK}" stroke-width="4.5"/>` +
           `<path d="M86 116 C86 98 104 92 128 92 C152 92 170 98 170 116 C170 156 156 184 128 184 C100 184 86 156 86 116 Z" fill="${c.face}" stroke="${INK}" stroke-width="3.2"/>` +
           `<ellipse cx="98" cy="144" rx="8" ry="5" fill="${c.accent}" opacity="0.35"/>` +
           `<ellipse cx="158" cy="144" rx="8" ry="5" fill="${c.accent}" opacity="0.35"/>`,
         nose: standardNostrils(c, 14, 142),
         // Signature center-parted sleek bonobo bangs
-        front:
-          `<path d="M72 110 C74 72 104 62 128 74 C112 82 94 94 78 114 Z" fill="${c.fur}" stroke="${INK}" stroke-width="4"/>` +
-          `<path d="M184 110 C182 72 152 62 128 74 C144 82 162 94 178 114 Z" fill="${c.fur}" stroke="${INK}" stroke-width="4"/>`,
+        front: `<path d="M78 110 Q86 71 125 77 Q115 84 98 90 L103 85 Q90 91 78 110Z M178 110 Q170 71 131 77 Q141 84 158 90 L153 85 Q166 91 178 110Z" fill="${c.furLight}" opacity="0.84"/>`,
         anchors: {
           eyeY: 120,
           eyeScale: 1,
@@ -226,23 +230,22 @@ export function buildSpeciesGeometry(species: PrimateSpeciesId, c: SpeciesColors
 
     case "mandrill":
       return {
-        shoulders: standardShoulders(c.fur, c.mane),
+        shoulders: standardShoulders(c.fur),
         // Golden beard & cheek ruff
-        back: `<path d="M62 146 Q52 176 74 190 Q100 206 128 206 Q156 206 182 190 Q204 176 194 146 Z" fill="${c.mane}" stroke="${INK}" stroke-width="4.2"/>`,
+        back: `<path d="M69 133 Q56 161 69 181 L71 174 Q78 195 105 201 L100 195 Q112 206 128 210 Q144 206 156 195 L151 201 Q178 195 185 174 L187 181 Q200 161 187 133Z" fill="${c.mane}" stroke="${INK}" stroke-width="4.2"/>`,
         ears: roundEars(c.furDark, c.earInner, 14, 15, 62, 122),
         head:
-          `<path d="M68 128 C68 82 94 56 128 56 C162 56 188 82 188 128 C188 168 162 192 128 192 C94 192 68 168 68 128 Z" fill="${c.fur}" stroke="${INK}" stroke-width="4.5"/>` +
-          `<path d="M84 114 C84 96 102 90 128 90 C154 90 172 96 172 114 C172 154 156 184 128 184 C100 184 84 154 84 114 Z" fill="${c.face}" stroke="${INK}" stroke-width="3"/>`,
+          `<path d="M68 128 C68 90 86 63 116 57 Q120 48 135 45 L131 54 Q138 50 148 53 L144 58 C172 66 188 93 188 128 C188 168 162 192 128 192 C94 192 68 168 68 128Z" fill="${c.fur}" stroke="${INK}" stroke-width="4.5"/>` +
+          `<path d="M84 114 C84 96 102 90 128 90 C154 90 172 96 172 114 C172 156 156 187 128 187 C100 187 84 156 84 114 Z" fill="${c.face}" stroke="${INK}" stroke-width="3"/>`,
         // Iconic vibrant blue ribbed cheek flutes + scarlet bridge
         nose:
-          `<path d="M90 132 C86 144 96 156 114 156 L116 128 C102 126 94 128 90 132 Z" fill="${c.accent}" stroke="${INK}" stroke-width="3"/>` +
-          `<path d="M166 132 C170 144 160 156 142 156 L140 128 C154 126 162 128 166 132 Z" fill="${c.accent}" stroke="${INK}" stroke-width="3"/>` +
-          `<path d="M96 138 L112 138 M96 146 L112 146 M144 138 L160 138 M144 146 L160 146" stroke="${isDarkColor(c.accent) ? "#fff" : INK}" stroke-width="2.2" opacity="0.48"/>` +
+          `<path d="M89 139 Q89 132 116 134 L115 157 C100 158 89 150 89 139Z" fill="${c.accent}" stroke="${INK}" stroke-width="3"/>` +
+          `<path d="M167 139 Q167 132 140 134 L141 157 C156 158 167 150 167 139Z" fill="${c.accent}" stroke="${INK}" stroke-width="3"/>` +
+          `<path d="M95 140 Q102 138 111 140 M97 147 Q104 146 111 149 M161 140 Q154 138 145 140 M159 147 Q152 146 145 149" stroke="${isDarkColor(c.accent) ? "#fff" : INK}" stroke-width="2.2" opacity="0.48"/>` +
           `<path d="M118 122 C118 117 138 117 138 122 L142 146 C142 154 136 158 128 158 C120 158 114 154 114 146 Z" fill="${c.accentAlt}" stroke="${INK}" stroke-width="3.2"/>` +
           `<circle cx="122" cy="149" r="3" fill="${INK}"/>` +
           `<circle cx="134" cy="149" r="3" fill="${INK}"/>`,
-        // Crown crest
-        front: `<path d="M110 64 L120 44 L128 58 L136 44 L146 64 Z" fill="${c.furDark}" stroke="${INK}" stroke-width="3.8"/>`,
+        front: "",
         anchors: {
           eyeY: 115,
           eyeScale: 0.94,
@@ -257,15 +260,17 @@ export function buildSpeciesGeometry(species: PrimateSpeciesId, c: SpeciesColors
 
     case "proboscis":
       return {
-        shoulders: standardShoulders(c.mane, c.furLight),
-        back: `<path d="M68 176 Q128 214 188 176 Q178 214 128 218 Q78 214 68 176 Z" fill="${c.mane}" stroke="${INK}" stroke-width="4"/>`,
+        shoulders: standardShoulders(c.mane),
+        back:
+          `<path d="M74 140 Q54 162 64 183 L67 176 Q74 199 103 207 L99 201 Q115 213 128 216 Q141 213 157 201 L153 207 Q182 199 189 176 L192 183 Q202 162 182 140Z" fill="${c.mane}" stroke="${INK}" stroke-width="4"/>` +
+          `<path d="M73 156 Q75 188 110 197 L105 192 Q128 205 151 192 L146 197 Q181 188 183 156Z" fill="${c.furDark}" opacity="0.16"/>`,
         ears: roundEars(c.face, c.earInner, 16, 17, 62, 126),
         head:
           `<ellipse cx="128" cy="130" rx="59" ry="64" fill="${c.fur}" stroke="${INK}" stroke-width="4.5"/>` +
           `<path d="M84 112 C84 94 102 90 128 90 C154 90 172 94 172 112 C174 156 160 192 128 192 C96 192 82 156 84 112 Z" fill="${c.face}" stroke="${INK}" stroke-width="3.2"/>`,
         // Iconic big bulbous pear-shaped nose
         nose:
-          `<path d="M118 124 C114 136 108 146 111 155 C114 163 122 165 128 165 C134 165 142 163 145 155 C148 146 142 136 138 124 Z" fill="${c.nose}" stroke="${INK}" stroke-width="3.6"/>` +
+          `<path d="M121 120 Q128 113 135 120 C139 134 145 146 143 155 Q138 165 128 165 Q118 165 113 155 C111 146 117 134 121 120Z" fill="${c.nose}" stroke="${INK}" stroke-width="3.6"/>` +
           `<ellipse cx="123" cy="148" rx="4" ry="8" fill="#fff" opacity="0.22" transform="rotate(-10 123 148)"/>` +
           `<circle cx="121" cy="157" r="2.6" fill="${isDarkColor(c.nose) ? "#f8fafc" : INK}"/>` +
           `<circle cx="135" cy="157" r="2.6" fill="${isDarkColor(c.nose) ? "#f8fafc" : INK}"/>`,
@@ -286,13 +291,14 @@ export function buildSpeciesGeometry(species: PrimateSpeciesId, c: SpeciesColors
       return {
         shoulders: standardShoulders(c.fur, c.furLight),
         // Fluffy winter snow cheek mane
-        back: `<path d="M52 134 C46 104 68 72 128 66 C188 72 210 104 204 134 C210 162 186 196 128 196 C70 196 46 162 52 134 Z" fill="${c.mane}" stroke="${INK}" stroke-width="4.5"/>`,
+        back: `<path d="M54 138 C48 101 73 65 128 65 C183 65 208 101 202 138 Q208 148 203 162 L199 156 Q196 176 173 185 L177 179 Q160 196 128 196 Q96 196 79 179 L83 185 Q60 176 57 156 L53 162 Q48 148 54 138Z" fill="${c.mane}" stroke="${INK}" stroke-width="4.5"/>`,
         ears: roundEars(c.face, c.faceShadow, 14, 15, 65, 122),
         head:
-          `<ellipse cx="128" cy="126" rx="56" ry="58" fill="${c.fur}" stroke="${INK}" stroke-width="3.6"/>` +
+          `<path d="M70 131 C64 102 91 70 128 70 C165 70 192 102 186 131 Q182 165 157 178 L161 170 Q128 196 95 170 L99 178 Q74 165 70 131Z" fill="${c.fur}"/>` +
+          `<path d="M78 112 Q92 75 128 70 Q164 75 178 112 Q153 87 134 87 L138 91 Q121 83 98 91 L107 85 Q91 90 78 112Z" fill="${c.furLight}"/>` +
           classicPrimateMask(c.face, c.faceShadow),
         nose: standardNostrils(c, 15, 143),
-        front: `<path d="M98 76 Q112 62 128 70 Q144 62 158 76 Q144 84 128 80 Q112 84 98 76 Z" fill="${c.furLight}" stroke="${INK}" stroke-width="3.6"/>`,
+        front: `<path d="M61 147 Q69 169 90 173 Q75 164 72 151 L71 157Z M195 147 Q187 169 166 173 Q181 164 184 151 L185 157Z" fill="${c.furDark}" opacity="0.38"/>`,
         anchors: {
           eyeY: 118,
           eyeScale: 1,
@@ -306,22 +312,22 @@ export function buildSpeciesGeometry(species: PrimateSpeciesId, c: SpeciesColors
 
     case "baboon":
       return {
-        shoulders: standardShoulders(c.mane, c.accent),
+        shoulders: standardShoulders(c.mane),
         // Noble shaggy cape mane
         back: `<path d="M44 156 C44 92 78 62 128 62 C178 62 212 92 212 156 C206 184 188 206 166 204 L128 214 L90 204 C68 206 50 184 44 156 Z" fill="${c.mane}" stroke="${INK}" stroke-width="4.5"/>`,
         ears: roundEars(c.furDark, c.earInner, 13, 14, 60, 118),
         head:
           `<ellipse cx="128" cy="124" rx="54" ry="56" fill="${c.fur}" stroke="${INK}" stroke-width="4"/>` +
-          `<path d="M88 112 C88 94 106 88 128 88 C150 88 168 94 168 112 C168 152 154 186 128 186 C102 186 88 152 88 112 Z" fill="${c.face}" stroke="${INK}" stroke-width="3.2"/>`,
+          `<path d="M84 115 C84 91 106 85 128 85 C150 85 172 91 172 115 C172 138 160 146 158 164 C154 194 102 194 98 164 C96 146 84 138 84 115Z" fill="${c.face}" stroke="${INK}" stroke-width="3.2"/>`,
         nose:
-          `<path d="M110 132 L146 132 L142 152 C138 157 118 157 114 152 Z" fill="${c.faceShadow}" stroke="${INK}" stroke-width="3"/>` +
+          `<path d="M119 127 Q128 119 137 127 C139 134 148 137 146 146 C144 160 112 160 110 146 C108 137 117 134 119 127Z" fill="${c.faceShadow}" stroke="${INK}" stroke-width="3"/>` +
           (isDarkColor(c.faceShadow)
             ? `<ellipse cx="128" cy="145" rx="14" ry="8" fill="#fff" opacity="0.34"/>`
             : "") +
           `<circle cx="121" cy="145" r="3.4" fill="${INK}"/>` +
           `<circle cx="135" cy="145" r="3.4" fill="${INK}"/>`,
         front: "",
-        browRidge: `<path d="M88 104 Q128 96 168 104" stroke="${c.furDark}" stroke-width="5.5"/>`,
+        browRidge: `<path d="M96 97 Q107 92 119 97 M137 97 Q149 92 160 97" stroke="${c.furDark}" stroke-width="4.6"/>`,
         anchors: {
           eyeY: 116,
           eyeScale: 0.96,
@@ -343,14 +349,16 @@ export function buildSpeciesGeometry(species: PrimateSpeciesId, c: SpeciesColors
         head:
           `<ellipse cx="128" cy="126" rx="60" ry="60" fill="${c.fur}" stroke="${INK}" stroke-width="4.5"/>` +
           crownSheen(72) +
-          `<ellipse cx="128" cy="130" rx="50" ry="49" fill="${c.accent}" stroke="${INK}" stroke-width="3.6"/>` +
-          `<ellipse cx="128" cy="131" rx="42" ry="41" fill="${c.face}" stroke="${INK}" stroke-width="3"/>`,
+          `<path d="M128 81 C165 81 181 100 181 127 C181 157 160 179 128 179 C96 179 75 157 75 127 C75 100 91 81 128 81Z" fill="${c.accent}" stroke="${INK}" stroke-width="3.6"/>` +
+          `<path d="M128 89 C161 89 173 102 173 127 C173 152 155 172 128 172 C101 172 83 152 83 127 C83 102 95 89 128 89Z" fill="${c.face}" stroke="${INK}" stroke-width="3"/>`,
         nose: standardNostrils(c, 13, 138),
         front: "",
         anchors: {
           eyeY: 120,
           eyeScale: 1,
           mouthY: 157,
+          browInset: 9,
+          browDrop: 5,
           cheekY: 140,
           hatY: 62,
           headRx: 58,
@@ -362,16 +370,16 @@ export function buildSpeciesGeometry(species: PrimateSpeciesId, c: SpeciesColors
 
     case "colobus":
       return {
-        shoulders: standardShoulders(c.fur, c.mane),
+        shoulders: standardShoulders(c.fur),
         // Dramatic white flowing side whiskers & chin fringe
-        back: `<path d="M46 146 C44 108 66 78 128 74 C190 78 212 108 210 146 C206 182 184 204 156 198 Q128 212 100 198 C72 204 50 182 46 146 Z" fill="${c.mane}" stroke="${INK}" stroke-width="4.5"/>`,
+        back: `<path d="M46 153 C42 101 77 74 128 74 C179 74 214 101 210 153 L205 147 Q206 175 185 192 L186 182 Q165 203 128 209 Q91 203 70 182 L71 192 Q50 175 51 147Z" fill="${c.mane}" stroke="${INK}" stroke-width="4.5"/>`,
         ears: roundEars(c.fur, c.earInner, 12, 14, 62, 124),
         head:
           `<path d="M76 116 C76 78 98 62 128 62 C158 62 180 78 180 116 C180 156 158 184 128 184 C98 184 76 156 76 116 Z" fill="${c.fur}" stroke="${INK}" stroke-width="4.2"/>` +
-          `<path d="M88 118 C88 98 106 90 128 90 C150 90 168 98 168 118 C168 154 152 180 128 180 C104 180 88 154 88 118 Z" fill="${c.face}" stroke="${INK}" stroke-width="3"/>`,
+          `<path d="M84 118 C84 98 106 90 128 90 C150 90 172 98 172 118 C172 154 152 180 128 180 C104 180 84 154 84 118Z" fill="${c.face}" stroke="${INK}" stroke-width="3"/>`,
         nose: standardNostrils(c, 14, 142),
         // Crisp white brow band
-        front: `<path d="M82 96 Q128 82 174 96 Q168 106 128 100 Q88 106 82 96 Z" fill="${c.accent}" stroke="${INK}" stroke-width="2.6"/>`,
+        front: `<path d="M85 91 Q100 73 128 80 Q156 73 171 91 Q153 83 128 92 Q103 83 85 91Z" fill="${c.accent}" stroke="${INK}" stroke-width="2.6"/>`,
         anchors: {
           eyeY: 120,
           eyeScale: 0.98,
@@ -385,17 +393,19 @@ export function buildSpeciesGeometry(species: PrimateSpeciesId, c: SpeciesColors
 
     case "golden-tamarin":
       return {
-        shoulders: standardShoulders(c.furDark, c.furLight),
+        shoulders: standardShoulders(c.furDark),
         // Glorious radiating golden lion mane
         back:
-          `<path d="M128 42 L144 62 L168 48 L174 72 L202 70 L194 96 L218 110 L202 132 L218 156 L194 168 L196 194 L170 192 L156 212 L128 202 L100 212 L86 192 L60 194 L62 168 L38 156 L54 132 L38 110 L62 96 L54 70 L82 72 L88 48 L112 62 Z" fill="${c.mane}" stroke="${INK}" stroke-width="4.2"/>` +
-          `<circle cx="128" cy="128" r="62" fill="${c.furLight}" opacity="0.35"/>`,
+          `<path d="M114 54 Q130 43 154 49 L146 53 Q188 51 205 95 L194 87 Q218 110 216 144 L206 132 Q205 174 175 193 L179 181 Q159 204 126 211 Q98 207 78 181 L82 193 Q50 171 50 132 L40 144 Q39 109 65 84 L52 92 Q70 52 114 54Z" fill="${c.mane}" stroke="${INK}" stroke-width="4.2"/>` +
+          `<path d="M60 127 Q72 64 124 63 L115 69 Q164 52 193 108 Q179 91 161 89 L169 97 Q136 76 104 94 L111 86 Q81 93 60 127Z" fill="${c.furLight}" opacity="0.84"/>` +
+          `<path d="M72 118 Q68 155 99 176 L92 166 Q128 188 164 166 L157 176 Q188 155 184 118 Q198 154 166 181 L169 173 Q154 191 128 198 Q102 191 87 173 L90 181 Q58 154 72 118Z" fill="${c.furDark}" opacity="0.55"/>` +
+          `<path d="M83 100 Q59 124 76 158 Q69 135 83 122Z M177 110 Q194 123 188 154 Q201 127 180 95Z" fill="${c.furLight}" opacity="0.6"/>`,
         ears: "",
         head:
           `<ellipse cx="128" cy="130" rx="46" ry="50" fill="${c.face}" stroke="${INK}" stroke-width="3.8"/>` +
           `<ellipse cx="128" cy="140" rx="34" ry="32" fill="${c.faceShadow}" opacity="0.35"/>`,
         nose: standardNostrils(c, 13, 142),
-        front: `<path d="M98 86 Q128 74 158 86 Q146 98 128 94 Q110 98 98 86 Z" fill="${c.furLight}" stroke="${INK}" stroke-width="3"/>`,
+        front: `<path d="M91 90 Q119 69 151 80 L165 93 Q150 83 126 91 L134 84 Q115 83 91 90Z" fill="${c.mane}"/>`,
         anchors: {
           eyeY: 120,
           eyeScale: 0.98,
@@ -419,7 +429,7 @@ export function buildSpeciesGeometry(species: PrimateSpeciesId, c: SpeciesColors
           `<path d="M112 177 Q128 183 144 177 Q140 186 128 190 Q116 186 112 177 Z" fill="${c.accentAlt}" stroke="${INK}" stroke-width="3"/>`,
         nose: standardNostrils(c, 12, 139),
         // Sweeping snowy-white emperor mustache
-        front: `<path d="M128 146 C106 137 83 145 63 159 C64 152 57 148 52 154 C43 164 52 177 65 168 C85 153 110 144 128 152 C146 144 171 153 191 168 C204 177 213 164 204 154 C199 148 192 152 193 159 C173 145 150 137 128 146 Z" fill="${c.accent}" stroke="${INK}" stroke-width="3.6"/>`,
+        front: `<path d="M128 145 C100 134 75 149 61 165 Q55 172 48 173 Q63 177 76 167 Q102 145 128 152 Q154 145 180 167 Q193 177 208 173 Q201 172 195 165 C181 149 156 134 128 145Z" fill="${c.accent}" stroke="${INK}" stroke-width="3.3"/>`,
         anchors: {
           eyeY: 116,
           eyeScale: 0.98,
@@ -435,15 +445,13 @@ export function buildSpeciesGeometry(species: PrimateSpeciesId, c: SpeciesColors
 
     case "capuchin":
       return {
-        shoulders: standardShoulders(c.fur, c.face),
+        shoulders: standardShoulders(c.fur, c.furLight),
         back: "",
         ears: roundEars(c.face, c.earInner, 17, 17, 62, 126),
-        // Iconic dark brown friar cap & sideburns
-        head:
-          `<ellipse cx="128" cy="126" rx="58" ry="60" fill="${c.face}" stroke="${INK}" stroke-width="4.5"/>` +
-          `<path d="M72 126 C70 84 96 64 128 64 C160 64 186 84 184 126 C178 146 172 152 166 142 C164 114 156 96 144 96 C136 96 132 106 128 110 C124 106 120 96 112 96 C100 96 92 114 90 142 C84 152 78 146 72 126 Z" fill="${c.fur}" stroke="${INK}" stroke-width="3.8"/>`,
+        head: `<ellipse cx="128" cy="126" rx="58" ry="60" fill="${c.face}" stroke="${INK}" stroke-width="4.5"/>`,
         nose: standardNostrils(c, 15, 142),
-        front: "",
+        // Friar cap and sideburns frame the eyes.
+        front: `<path d="M71 125 C69 86 94 64 128 64 C162 64 187 86 185 125 Q184 138 178 146 C174 120 180 87 152 86 C137 86 133 99 128 103 C123 99 119 86 104 86 C76 87 82 120 78 146 Q72 138 71 125Z" fill="${c.fur}" stroke="${INK}" stroke-width="3.8"/>`,
         anchors: {
           eyeY: 120,
           eyeScale: 1,
@@ -460,29 +468,31 @@ export function buildSpeciesGeometry(species: PrimateSpeciesId, c: SpeciesColors
         shoulders: standardShoulders(c.fur, c.furLight),
         // Iconic fluffy pure-white ear tufts fanning out
         back:
-          `<path d="M76 112 Q42 94 34 114 Q46 122 34 134 Q48 142 44 154 Q66 152 78 138 Z" fill="${c.mane}" stroke="${INK}" stroke-width="4"/>` +
-          `<path d="M180 112 Q214 94 222 114 Q210 122 222 134 Q208 142 212 154 Q190 152 178 138 Z" fill="${c.mane}" stroke="${INK}" stroke-width="4"/>`,
-        ears: "",
+          `<path d="M81 113 Q76 85 37 90 L49 98 Q38 97 29 107 L39 108 Q30 117 37 135 L42 128 Q48 146 72 147 L81 136Z M175 113 Q180 85 219 90 L207 98 Q218 97 227 107 L217 108 Q226 117 219 135 L214 128 Q208 146 184 147 L175 136Z" fill="${c.mane}" stroke="${INK}" stroke-width="4"/>` +
+          `<path d="M45 108 Q69 105 77 124 L78 143 Q57 141 48 123 L60 131 Q56 118 43 116 L58 116Z M211 108 Q187 105 179 124 L178 143 Q199 141 208 123 L196 131 Q200 118 213 116 L198 116Z" fill="${c.furDark}" opacity="0.24"/>`,
+        ears: `<path d="M77 119 Q62 107 65 126 Q67 140 78 140 M179 119 Q194 107 191 126 Q189 140 178 140" fill="${c.earInner}" stroke="${INK}" stroke-width="3"/>`,
         head:
           `<ellipse cx="128" cy="128" rx="54" ry="56" fill="${c.fur}" stroke="${INK}" stroke-width="4.5"/>` +
           classicPrimateMask(c.face, c.faceShadow),
         nose: standardNostrils(c, 12, 142),
-        // White forehead diamond blaze
-        front: `<path d="M128 78 L136 98 L128 108 L120 98 Z" fill="${c.accent}" stroke="${INK}" stroke-width="2.6"/>`,
+        // Tapered white forehead blaze
+        front: `<path d="M114 80 Q128 74 142 80 Q135 84 135 94 L132 91 Q131 99 128 104 Q125 99 124 91 L121 94 Q121 84 114 80Z" fill="${c.accent}"/>`,
         anchors: { eyeY: 120, eyeScale: 1.02, mouthY: 164, hatY: 64, headRx: 52, earX: 74 },
       };
 
     case "howler":
       return {
-        shoulders: standardShoulders(c.fur, c.furLight),
+        shoulders: standardShoulders(c.fur),
         // Thick voluminous chestnut throat beard & hood
-        back: `<path d="M56 124 C56 78 86 58 128 58 C170 58 200 78 200 124 C202 172 176 212 128 214 C80 212 54 172 56 124 Z" fill="${c.mane}" stroke="${INK}" stroke-width="4.5"/>`,
+        back:
+          `<path d="M56 124 C56 78 86 58 128 58 C170 58 200 78 200 124 Q204 154 191 176 L191 167 Q180 199 151 211 L155 204 Q144 215 128 219 Q112 215 101 204 L105 211 Q76 199 65 167 L65 176 Q52 154 56 124Z" fill="${c.mane}" stroke="${INK}" stroke-width="4.5"/>` +
+          `<path d="M75 149 Q84 181 128 180 Q172 181 181 149 Q169 184 145 195 L149 189 Q128 210 107 189 L111 195 Q87 184 75 149Z" fill="${c.furDark}" opacity="0.64"/>`,
         ears: roundEars(c.furDark, c.earInner, 13, 14, 62, 122),
         head:
           `<ellipse cx="128" cy="124" rx="54" ry="56" fill="${c.fur}" stroke="${INK}" stroke-width="4"/>` +
-          `<path d="M88 112 C88 94 106 88 128 88 C150 88 168 94 168 112 C168 150 154 180 128 180 C102 180 88 150 88 112 Z" fill="${c.face}" stroke="${INK}" stroke-width="3.2"/>`,
+          `<path d="M84 112 C84 94 106 88 128 88 C150 88 172 94 172 112 C172 150 154 180 128 180 C102 180 84 150 84 112Z" fill="${c.face}" stroke="${INK}" stroke-width="3.2"/>`,
         nose: standardNostrils(c, 16, 141),
-        front: `<path d="M90 179 Q96 188 108 191 M166 179 Q160 188 148 191" stroke="${c.furLight}" stroke-width="4" opacity="0.65"/>`,
+        front: "",
         anchors: {
           eyeY: 118,
           eyeScale: 0.98,
@@ -497,15 +507,18 @@ export function buildSpeciesGeometry(species: PrimateSpeciesId, c: SpeciesColors
 
     case "uakari":
       return {
-        shoulders: standardShoulders(c.mane, c.accentAlt),
+        shoulders: standardShoulders(c.mane),
         // Fluffy shaggy pale ivory neck ruff contrasting scarlet head
-        back: `<path d="M54 166 Q66 146 86 160 Q128 182 170 160 Q190 146 202 166 Q198 206 166 214 Q128 224 90 214 Q58 206 54 166 Z" fill="${c.mane}" stroke="${INK}" stroke-width="4.5"/>`,
+        back:
+          `<path d="M74 114 C54 123 46 146 54 167 L57 161 Q57 185 84 200 Q104 208 128 213 Q152 208 172 200 Q199 185 199 161 L202 167 C210 146 202 123 182 114Z" fill="${c.mane}"/>` +
+          `<path d="M74 114 C54 123 46 146 54 167 L57 161 Q57 185 84 200 M172 200 Q199 185 199 161 L202 167 C210 146 202 123 182 114" fill="none" stroke="${INK}" stroke-width="4.5"/>` +
+          `<path d="M65 148 Q72 184 110 194 L102 188 Q128 202 154 188 L146 194 Q184 184 191 148 Q180 198 128 208 Q76 198 65 148Z" fill="${INK}" opacity="0.1"/>`,
         ears: roundEars(c.fur, c.furDark, 15, 16, 58, 124),
         // Iconic bald bright crimson-scarlet head
         head:
-          `<ellipse cx="128" cy="124" rx="56" ry="60" fill="${c.face}" stroke="${INK}" stroke-width="4.5"/>` +
+          `<path d="M72 116 C72 81 98 64 128 64 C158 64 184 81 184 116 L183 133 C181 159 157 186 128 186 C99 186 75 159 73 133Z" fill="${c.face}" stroke="${INK}" stroke-width="4.5"/>` +
           `<path d="M94 82 Q128 68 162 82" stroke="${c.furLight}" stroke-width="6" opacity="0.55"/>` +
-          `<path d="M86 154 C96 174 112 182 128 182 C144 182 160 174 170 154" stroke="${c.faceShadow}" stroke-width="4" opacity="0.45"/>`,
+          `<path d="M91 151 Q128 185 165 151 Q154 181 128 182 Q102 181 91 151Z" fill="${c.faceShadow}" opacity="0.32"/>`,
         nose: standardNostrils(c, 15, 142),
         front: "",
         anchors: {
@@ -522,7 +535,7 @@ export function buildSpeciesGeometry(species: PrimateSpeciesId, c: SpeciesColors
 
     case "squirrel-monkey":
       return {
-        shoulders: standardShoulders(c.fur, c.accentAlt),
+        shoulders: standardShoulders(c.fur, c.furLight),
         back: "",
         ears: roundEars(c.face, c.earInner, 16, 17, 60, 122),
         // White goggle-like facial mask + black muzzle mask
@@ -559,13 +572,12 @@ export function buildSpeciesGeometry(species: PrimateSpeciesId, c: SpeciesColors
         ears: roundEars(c.fur, c.earInner, 14, 15, 59, 126),
         // Pale spectacle eye rings
         head:
-          `<ellipse cx="128" cy="128" rx="55" ry="58" fill="${c.fur}" stroke="${INK}" stroke-width="4.5"/>` +
-          `<ellipse cx="128" cy="134" rx="44" ry="46" fill="${c.face}" stroke="${INK}" stroke-width="3.2"/>` +
-          `<circle cx="103" cy="120" r="17" fill="${c.accent}" opacity="0.88"/>` +
-          `<circle cx="153" cy="120" r="17" fill="${c.accent}" opacity="0.88"/>`,
+          `<path d="M73 128 Q73 86 106 74 Q114 60 137 50 L133 62 Q143 56 156 58 Q146 63 148 74 Q183 85 183 128 C183 160 159 186 128 186 C97 186 73 160 73 128Z" fill="${c.fur}" stroke="${INK}" stroke-width="4.5"/>` +
+          `<path d="M104 81 Q113 68 132 63 L126 71 Q133 68 144 69 L139 75 Q121 74 104 81Z" fill="${c.furLight}" opacity="0.72"/>` +
+          `<path d="M82 126 C82 99 103 88 128 88 C153 88 174 99 174 126 C174 160 154 180 128 180 C102 180 82 160 82 126Z" fill="${c.face}" stroke="${INK}" stroke-width="3.2"/>` +
+          `<path d="M86 113 Q94 99 107 103 Q121 107 120 125 Q118 139 103 137 Q86 135 86 113Z M170 113 Q162 99 149 103 Q135 107 136 125 Q138 139 153 137 Q170 135 170 113Z" fill="${c.accent}" opacity="0.88"/>`,
         nose: standardNostrils(c, 14, 142),
-        // Playful spiky tuft crest
-        front: `<path d="M104 76 L112 52 L124 68 L132 46 L142 68 L154 56 L154 78 Z" fill="${c.fur}" stroke="${INK}" stroke-width="4"/>`,
+        front: "",
         anchors: {
           eyeY: 120,
           eyeScale: 1,
@@ -588,7 +600,7 @@ export function buildSpeciesGeometry(species: PrimateSpeciesId, c: SpeciesColors
           `<path d="${tail}" stroke="${INK}" stroke-width="27"/>` +
           `<path d="${tail}" stroke="${c.face}" stroke-width="20"/>` +
           `<path d="${tail}" stroke="${c.accent}" stroke-width="20" stroke-dasharray="12 12" stroke-linecap="butt"/>`,
-        shoulders: standardShoulders(c.fur, c.face),
+        shoulders: standardShoulders(c.fur, c.furLight),
         back: "",
         // Pointed fox-like lemur ears
         ears:
@@ -621,7 +633,12 @@ export function buildSpeciesGeometry(species: PrimateSpeciesId, c: SpeciesColors
       };
     }
 
-    case "tarsier":
+    case "tarsier": {
+      const closed = eyes === "happy" || eyes === "tears" || eyes === "sleepy";
+      const iris = (cx: number, shut: boolean) =>
+        shut
+          ? `<ellipse cx="${cx}" cy="120" rx="21" ry="16" fill="${c.accent}" fill-opacity="${isDarkColor(c.accent) ? 1 : 0.62}" stroke="${INK}" stroke-width="3.2"/>`
+          : `<circle cx="${cx}" cy="120" r="22" fill="${c.accent}" stroke="${INK}" stroke-width="3.6"/>`;
       return {
         shoulders: standardShoulders(c.fur, c.furLight),
         back: "",
@@ -639,6 +656,8 @@ export function buildSpeciesGeometry(species: PrimateSpeciesId, c: SpeciesColors
         anchors: {
           eyeY: 120,
           eyeScale: 1.32,
+          browInset: 8,
+          browDrop: 2,
           eyeSurface: "accent",
           mouthY: 164,
           cheekY: 151,
@@ -646,10 +665,9 @@ export function buildSpeciesGeometry(species: PrimateSpeciesId, c: SpeciesColors
           headRx: 55,
           earX: 74,
           earLobe: [82, 148],
-          eyeBack:
-            `<circle cx="101" cy="120" r="22" fill="${c.accent}" stroke="${INK}" stroke-width="3.6"/>` +
-            `<circle cx="155" cy="120" r="22" fill="${c.accent}" stroke="${INK}" stroke-width="3.6"/>`,
+          eyeBack: iris(101, closed) + iris(155, closed || eyes === "wink"),
         },
       };
+    }
   }
 }

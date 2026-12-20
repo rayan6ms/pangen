@@ -346,7 +346,7 @@ function renderResolvedSvg(safe: PrimateConfig, opts?: PrimateRenderOptions): st
   const meta = PRIMATE_SPECIES_MAP[safe.species];
   const resolvedColors = resolveSpeciesColors(meta.natural, safe.palette);
   const colors = applyColorOverrides(resolvedColors, renderOpts.colors);
-  const geom = buildSpeciesGeometry(safe.species, colors);
+  const geom = buildSpeciesGeometry(safe.species, colors, safe.eyes);
   const {
     eyeY,
     eyeScale,
@@ -372,7 +372,15 @@ function renderResolvedSvg(safe: PrimateConfig, opts?: PrimateRenderOptions): st
   const darkMouth = mouthSurface === "face" ? darkFace : isDarkColor(colors.accent);
   const eyeLuminance =
     safe.glasses === "aviator" || safe.glasses === "visor" ? hexLuminance(eyeSurfaceHex) : 0;
-  const forehead = fitForehead(safe.eyes, safe.glasses, safe.headwear, eyeY, eyeScale, hatY);
+  const forehead = fitForehead(
+    safe.eyes,
+    safe.glasses,
+    safe.headwear,
+    eyeY,
+    eyeScale,
+    hatY,
+    geom.anchors.browDrop,
+  );
   const cheekY =
     safe.glasses === "none"
       ? naturalCheekY
@@ -470,7 +478,9 @@ function renderResolvedSvg(safe: PrimateConfig, opts?: PrimateRenderOptions): st
     renderMouth(safe.mouth, mouthY, darkMouth) +
     geom.nose +
     geom.front +
-    (renderBrows(safe.eyes, forehead.top, eyeScale, darkFace) || geom.browRidge || "") +
+    (renderBrows(safe.eyes, forehead.top, eyeScale, darkFace, geom.anchors.browInset) ||
+      geom.browRidge ||
+      "") +
     (safe.faceDetail === "sweat-drop" ? "" : faceDetailMarkup) +
     cheekAccessory +
     renderGlasses(safe.glasses, eyeY, headRx, eyeScale, accentCss, {
