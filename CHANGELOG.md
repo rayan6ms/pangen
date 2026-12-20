@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.3] - 2026-12-20
+
+### Fixed
+- Raised and fierce brows now use colours from the surrounding face or fur across all 20 species. The gorilla brow ridge also adapts to custom coat colours.
+- Adjusted the baboon's face mask and shortened the brow tips so the brows stay clear of the forehead outline when wearing round glasses.
+- Redrew the fangs as curved teeth tucked under the upper lip of an open smile. Existing avatar IDs are unchanged.
+
 ## [0.7.2] - 2026-12-20
 
 ### Fixed

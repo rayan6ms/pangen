@@ -368,16 +368,6 @@ function renderResolvedSvg(safe: PrimateConfig, opts?: PrimateRenderOptions): st
 
   const eyeSurfaceHex = eyeSurface === "accent" ? colors.accent : colors.face;
   const darkFace = isDarkColor(colors.face);
-  const tarsierDarkBrowSurface =
-    safe.species === "tarsier" && (safe.palette === "midnight" || safe.palette === "berry");
-  const gorillaSoftBrowRidge =
-    safe.species === "gorilla" &&
-    (safe.palette === "natural" || safe.palette === "midnight" || safe.palette === "berry")
-      ? geom.browRidge?.replace(
-          `stroke="${colors.furDark}" stroke-width="7.5"`,
-          `stroke="${colors.furLight}" stroke-width="7.5" opacity="0.55"`,
-        )
-      : geom.browRidge;
   const darkEyes = eyeSurface === "face" ? darkFace : isDarkColor(eyeSurfaceHex);
   const darkMouth = mouthSurface === "face" ? darkFace : isDarkColor(colors.accent);
   const eyeLuminance =
@@ -492,12 +482,11 @@ function renderResolvedSvg(safe: PrimateConfig, opts?: PrimateRenderOptions): st
       safe.eyes,
       forehead.top,
       eyeScale,
-      darkFace,
+      colors,
       geom.anchors.browInset,
-      tarsierDarkBrowSurface,
-      tarsierDarkBrowSurface ? colors.faceShadow : undefined,
+      geom.anchors.maskTop,
     ) ||
-      gorillaSoftBrowRidge ||
+      geom.browRidge ||
       "") +
     (safe.faceDetail === "sweat-drop" ? "" : faceDetailMarkup) +
     cheekAccessory +

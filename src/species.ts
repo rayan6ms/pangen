@@ -1,7 +1,13 @@
-import { isDarkColor } from "./palettes.js";
+import { hexLuminance, isDarkColor } from "./palettes.js";
 import type { PrimateEyeId, PrimateSpeciesId, SpeciesColors } from "./types.js";
 
 export const INK = "#1c171a";
+const MIN_BROW_BACKGROUND = 3 * (hexLuminance(INK) + 0.05) - 0.05;
+
+/** Use a highlight when the brow ink would have less than 3:1 contrast. */
+export function needsBrowHighlight(surface: string): boolean {
+  return hexLuminance(surface) < MIN_BROW_BACKGROUND;
+}
 
 export type SpeciesGeometry = {
   /** Optional far-background element behind shoulders (e.g. lemur striped tail). */
@@ -26,6 +32,8 @@ export type SpeciesGeometry = {
     /** Shorten brows at the temples and lower them when there are no frames. */
     browInset?: number;
     browDrop?: number;
+    /** Top of the face mask at the brow, where raised brows cross onto the coat. */
+    maskTop?: number;
     mouthY: number;
     cheekY?: number;
     hatY: number;
@@ -124,7 +132,8 @@ export function buildSpeciesGeometry(
   eyes: PrimateEyeId = "bright",
 ): SpeciesGeometry {
   switch (species) {
-    case "gorilla":
+    case "gorilla": {
+      const highlight = needsBrowHighlight(c.fur);
       return {
         shoulders:
           `<path d="M36 260 C40 202 78 186 128 186 C178 186 216 202 220 260 Z" fill="${c.fur}" stroke="${INK}" stroke-width="4.5"/>` +
@@ -146,9 +155,10 @@ export function buildSpeciesGeometry(
           `<ellipse cx="138" cy="144" rx="5.2" ry="3.8" fill="${INK}" transform="rotate(12 138 144)"/>`,
         front: "",
         browRidge:
-          `<path d="M82 104 Q104 94 128 100 Q152 94 174 104" stroke="${c.furDark}" stroke-width="7.5"/>` +
+          `<path d="M82 104 Q104 94 128 100 Q152 94 174 104" stroke="${highlight ? c.furLight : c.furDark}" stroke-width="7.5"${highlight ? ' opacity="0.55"' : ""}/>` +
           `<path d="M84 103 Q104 94 128 100 Q152 94 172 103" stroke="${INK}" stroke-width="3.2"/>`,
         anchors: {
+          maskTop: 96,
           eyeY: 120,
           eyeScale: 0.96,
           mouthY: 168,
@@ -159,7 +169,7 @@ export function buildSpeciesGeometry(
           wideShoulders: true,
         },
       };
-
+    }
     case "orangutan":
       return {
         shoulders: standardShoulders(c.fur),
@@ -194,6 +204,7 @@ export function buildSpeciesGeometry(
         nose: standardNostrils(c, 17, 142),
         front: `<path d="M112 66 Q124 52 134 64 Q142 54 148 68" fill="${c.fur}" stroke="${INK}" stroke-width="4"/>`,
         anchors: {
+          maskTop: 91,
           eyeY: 118,
           eyeScale: 1,
           mouthY: 164,
@@ -218,6 +229,7 @@ export function buildSpeciesGeometry(
         // Signature center-parted sleek bonobo bangs
         front: `<path d="M78 110 Q86 71 125 77 Q115 84 98 90 L103 85 Q90 91 78 110Z M178 110 Q170 71 131 77 Q141 84 158 90 L153 85 Q166 91 178 110Z" fill="${c.furLight}" opacity="0.84"/>`,
         anchors: {
+          maskTop: 93,
           eyeY: 120,
           eyeScale: 1,
           mouthY: 164,
@@ -247,6 +259,7 @@ export function buildSpeciesGeometry(
           `<circle cx="134" cy="149" r="3" fill="${INK}"/>`,
         front: "",
         anchors: {
+          maskTop: 91,
           eyeY: 115,
           eyeScale: 0.94,
           mouthY: 170,
@@ -276,6 +289,7 @@ export function buildSpeciesGeometry(
           `<circle cx="135" cy="157" r="2.6" fill="${isDarkColor(c.nose) ? "#f8fafc" : INK}"/>`,
         front: `<path d="M82 94 Q128 74 174 94 Q162 72 128 68 Q94 72 82 94 Z" fill="${c.furDark}" opacity="0.4"/>`,
         anchors: {
+          maskTop: 91,
           eyeY: 114,
           eyeScale: 0.96,
           mouthY: 176,
@@ -318,7 +332,8 @@ export function buildSpeciesGeometry(
         ears: roundEars(c.furDark, c.earInner, 13, 14, 60, 118),
         head:
           `<ellipse cx="128" cy="124" rx="54" ry="56" fill="${c.fur}" stroke="${INK}" stroke-width="4"/>` +
-          `<path d="M84 115 C84 91 106 85 128 85 C150 85 172 91 172 115 C172 138 160 146 158 164 C154 194 102 194 98 164 C96 146 84 138 84 115Z" fill="${c.face}" stroke="${INK}" stroke-width="3.2"/>`,
+          // Arch the mask above both brows, including when round frames push them up.
+          `<path d="M84 115 C84 79 99 74 128 80 C157 74 172 79 172 115 C172 138 160 146 158 164 C154 194 102 194 98 164 C96 146 84 138 84 115Z" fill="${c.face}" stroke="${INK}" stroke-width="3.2"/>`,
         nose:
           `<path d="M119 127 Q128 119 137 127 C139 134 148 137 146 146 C144 160 112 160 110 146 C108 137 117 134 119 127Z" fill="${c.faceShadow}" stroke="${INK}" stroke-width="3"/>` +
           (isDarkColor(c.faceShadow)
@@ -332,6 +347,7 @@ export function buildSpeciesGeometry(
           eyeY: 116,
           eyeScale: 0.96,
           mouthY: 169,
+          browInset: 5,
           hatY: 58,
           longRuff: true,
           headRx: 56,
@@ -431,6 +447,7 @@ export function buildSpeciesGeometry(
         // Sweeping snowy-white emperor mustache
         front: `<path d="M128 145 C100 134 75 149 61 165 Q55 172 48 173 Q63 177 76 167 Q102 145 128 152 Q154 145 180 167 Q193 177 208 173 Q201 172 195 165 C181 149 156 134 128 145Z" fill="${c.accent}" stroke="${INK}" stroke-width="3.3"/>`,
         anchors: {
+          maskTop: 94,
           eyeY: 116,
           eyeScale: 0.98,
           mouthY: 164,
@@ -494,6 +511,7 @@ export function buildSpeciesGeometry(
         nose: standardNostrils(c, 16, 141),
         front: "",
         anchors: {
+          maskTop: 91,
           eyeY: 118,
           eyeScale: 0.98,
           mouthY: 162,
@@ -553,6 +571,7 @@ export function buildSpeciesGeometry(
         })(),
         front: "",
         anchors: {
+          maskTop: 94,
           eyeY: 118,
           eyeScale: 1.02,
           mouthY: 164,
@@ -654,6 +673,7 @@ export function buildSpeciesGeometry(
         nose: `<ellipse cx="128" cy="146" rx="7" ry="5" fill="${c.nose}" stroke="${INK}" stroke-width="2.6"/>`,
         front: "",
         anchors: {
+          maskTop: 94,
           eyeY: 120,
           eyeScale: 1.32,
           browInset: 8,

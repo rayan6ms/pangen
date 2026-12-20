@@ -1,5 +1,5 @@
-import { isDarkColor } from "./palettes.js";
-import { f, INK } from "./species.js";
+import { hexLuminance, isDarkColor } from "./palettes.js";
+import { f, INK, needsBrowHighlight } from "./species.js";
 import type {
   PrimateAccessoryId,
   PrimateEarringId,
@@ -9,6 +9,7 @@ import type {
   PrimateHeadwearId,
   PrimateMouthId,
   PrimateOutfitId,
+  SpeciesColors,
 } from "./types.js";
 
 function singleEye(
@@ -72,21 +73,37 @@ export function fitForehead(
   return { top, hatY: Math.min(hatY, top - depth - browHeight) };
 }
 
+// Keep the coat's hue, lifting dim highlights toward white even on custom coats.
+function browHighlight(colors: SpeciesColors, onFur: boolean): string {
+  const base = onFur ? colors.fur : colors.face;
+  // Keep thin brows legible at icon size on very dark backgrounds.
+  const minimum = Math.max(0.35, 3 * (hexLuminance(base) + 0.05) - 0.05);
+  if (onFur && hexLuminance(colors.faceShadow) >= minimum) return colors.faceShadow;
+  let tint = colors.furLight;
+  for (let i = 0; i < 2 && hexLuminance(tint) < minimum; i++) {
+    tint = tint.replace(/[\da-f]{2}/gi, (channel) =>
+      Math.round((Number.parseInt(channel, 16) + 255) / 2).toString(16),
+    );
+  }
+  return tint;
+}
+
 export function renderBrows(
   eyes: PrimateEyeId,
   top: number | undefined,
   scale: number,
-  darkFace: boolean,
+  colors: SpeciesColors,
   inset = 0,
-  darkSurface = false,
-  lightStroke = "#f8fafc",
+  maskTop = 0,
 ): string {
   if (top === undefined) return "";
   const left = leftEyeX(scale);
   const right = 256 - left;
-  const lightSurface = darkFace || darkSurface;
-  const stroke = lightSurface ? lightStroke : INK;
-  const underStroke = lightSurface ? INK : "#fff";
+  // Frames can lift the centre of the brow above the mask and onto the coat.
+  const onFur = top + 2 < maskTop;
+  const useLight = needsBrowHighlight(onFur ? colors.fur : colors.face);
+  const stroke = useLight ? browHighlight(colors, onFur) : INK;
+  const underStroke = useLight ? INK : onFur ? colors.furLight : colors.faceShadow;
   // Shorten the outer tips where the forehead curves away above large eyes.
   const path =
     eyes === "fierce"
@@ -269,8 +286,11 @@ export function renderMouth(mouth: PrimateMouthId, y: number, darkFace = false):
 
     case "fang":
       return (
-        `<path d="M110 ${y - 2} Q128 ${y + 11} 146 ${y - 2}" stroke="${stroke}" stroke-width="4.2"/>` +
-        `<path d="M114 ${y} L118 ${y + 10} L124 ${y + 4} Z M142 ${y} L138 ${y + 10} L132 ${y + 4} Z" fill="#fff" stroke="${INK}" stroke-width="1.6"/>`
+        `<g transform="translate(128 ${y - 1})" stroke="${INK}">` +
+        `<path d="M-19 -3 Q0 5 19 -3 Q14 9 0 9 Q-14 9 -19 -3Z" fill="#54202b" stroke-width="3"/>` +
+        `<path d="M-6 7 Q0 3 6 7 Q0 9 -6 7Z" fill="#e58387" stroke="none"/>` +
+        `<path d="M-15 -2 Q-14 6 -11 10 Q-7 7 -6 0 M15 -2 Q14 6 11 10 Q7 7 6 0" fill="#fff9ed" stroke-width="2"/>` +
+        `<path d="M-19 -3 Q0 5 19 -3" stroke-width="3"/></g>`
       );
 
     case "kiss":

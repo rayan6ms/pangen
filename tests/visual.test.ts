@@ -6,6 +6,7 @@ import {
   renderEyes,
   renderGlasses,
   renderHeadwear,
+  renderMouth,
 } from "../src/features.js";
 import {
   createPrimateAvatar,
@@ -17,6 +18,7 @@ import {
   PRIMATE_PALETTE_IDS,
   PRIMATE_SPECIES_IDS,
   PRIMATE_SPECIES_MAP,
+  resolveSpeciesColors,
   type PrimateCreateOptions,
 } from "../src/index.js";
 import { buildSpeciesGeometry } from "../src/species.js";
@@ -74,7 +76,7 @@ describe("rendered facial details", () => {
       for (const eyes of ["fierce", "curious"] as const) {
         const fit = fitForehead(eyes, "none", "none", eyeY, eyeScale, hatY, browDrop);
         const brows = layer(
-          renderBrows(eyes, fit.top, eyeScale, isDarkColor(colors.face), browInset),
+          renderBrows(eyes, fit.top, eyeScale, colors, browInset, geometry.anchors.maskTop),
         );
         expect(overlap(head, brows), eyes).toBe(overlap(brows, brows));
         if (species !== "tarsier") {
@@ -85,6 +87,66 @@ describe("rendered facial details", () => {
       }
     });
   }
+
+  test("raised and fierce brows use the local palette across masks and coats", () => {
+    for (const species of PRIMATE_SPECIES_IDS) {
+      for (const palette of PRIMATE_PALETTE_IDS) {
+        const colors = resolveSpeciesColors(PRIMATE_SPECIES_MAP[species].natural, palette);
+        const { eyeY, eyeScale, hatY, browDrop, browInset, maskTop } = buildSpeciesGeometry(
+          species,
+          colors,
+        ).anchors;
+        for (const eyes of ["curious", "fierce"] as const) {
+          for (const glasses of ["none", "round"] as const) {
+            const label = `${species}/${palette}/${eyes}/${glasses}`;
+            const { top } = fitForehead(eyes, glasses, "none", eyeY, eyeScale, hatY, browDrop);
+            const brows = renderBrows(eyes, top, eyeScale, colors, browInset, maskTop);
+            expect(brows, label).not.toMatch(/stroke="(?:#fff|#f8fafc)"/);
+            const core = [...brows.matchAll(/stroke="(#[a-f0-9]+)"/g)][1]![1]!;
+            const surface = top! + 2 < (maskTop ?? 0) ? colors.fur : colors.face;
+            expect(
+              contrast(hexLuminance(core), hexLuminance(surface)),
+              label,
+            ).toBeGreaterThanOrEqual(3);
+          }
+        }
+      }
+    }
+  });
+
+  test("round frames leave the baboon's brows inside the face mask", () => {
+    const colors = PRIMATE_SPECIES_MAP.baboon.natural;
+    const { head, anchors } = buildSpeciesGeometry("baboon", colors);
+    const skin = layer(head);
+    const { eyeY, eyeScale, hatY, browInset } = anchors;
+    for (const eyes of ["curious", "fierce"] as const) {
+      const { top } = fitForehead(eyes, "round", "none", eyeY, eyeScale, hatY);
+      const brows = layer(renderBrows(eyes, top, eyeScale, colors, browInset));
+      for (let i = 3; i < brows.length; i += 4) {
+        if (brows[i]! > 245) expect(skin[i - 3]!, eyes).toBeGreaterThan(100);
+      }
+    }
+  });
+
+  test("both fangs sit below a continuous lip and clear the nose and moustache", () => {
+    for (const species of PRIMATE_SPECIES_IDS) {
+      const { anchors, nose, front } = buildSpeciesGeometry(
+        species,
+        PRIMATE_SPECIES_MAP[species].natural,
+      );
+      const y = anchors.mouthY;
+      expect(overlap(layer(renderMouth("fang", y)), layer(nose + front)), species).toBe(0);
+      for (const palette of PRIMATE_PALETTE_IDS) {
+        const image = avatar({ species, palette, mouth: "fang" });
+        const label = `${species}/${palette}`;
+        for (const x of [117, 138]) {
+          expect(luminance(image, x, y - 1), label).toBeLessThan(0.1);
+          expect(luminance(image, x, y + 3), label).toBeGreaterThan(0.8);
+        }
+        expect(luminance(image, 128, y + 3), label).toBeLessThan(0.1);
+      }
+    }
+  });
 
   test("tarsier brows use palette-matched contrast on midnight and berry coats", () => {
     const midnight = createPrimateAvatar({
@@ -382,7 +444,9 @@ describe("rendered facial details", () => {
         for (const eyes of ["curious", "fierce"] as const) {
           for (const headwear of PRIMATE_HEADWEAR_IDS) {
             const fit = fitForehead(eyes, glasses, headwear, eyeY, eyeScale, hatY, browDrop);
-            const brows = mask(renderBrows(eyes, fit.top, eyeScale, darkSurface, browInset));
+            const brows = mask(
+              renderBrows(eyes, fit.top, eyeScale, colors, browInset, geometry.anchors.maskTop),
+            );
             const hat = mask(
               renderHeadwear(headwear, fit.hatY, headRx, earX, undefined, { headphoneY }),
             );
