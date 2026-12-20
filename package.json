@@ -21,7 +21,7 @@
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "bin": {
-    "pangen": "./bin/pangen.mjs"
+    "pangen": "bin/pangen.mjs"
   },
   "exports": {
     ".": {
