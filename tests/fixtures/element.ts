@@ -1,1 +1,1 @@
-import "pangen/element";
+import "@rayan6ms/pangen/element";

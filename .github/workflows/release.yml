@@ -40,8 +40,8 @@ jobs:
       - name: Publish to npm via Trusted Publishing (OIDC)
         run: |
           VERSION="$(node -p 'require("./package.json").version')"
-          if npm view "pangen@${VERSION}" version >/dev/null 2>&1; then
-            echo "pangen@${VERSION} is already published on npm; skipping publish."
+          if npm view "@rayan6ms/pangen@${VERSION}" version >/dev/null 2>&1; then
+            echo "@rayan6ms/pangen@${VERSION} is already published on npm; skipping publish."
           else
             npm publish --provenance --access public --ignore-scripts
           fi

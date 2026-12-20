@@ -18,15 +18,15 @@ Most open-source avatar libraries either generate human portraits or generic geo
 - **Zero runtime dependencies** & **zero network calls**
 - **Zero `<defs>` ID collisions** when multiple SVGs are inlined on the same page
 - **Strict XSS sanitization** & **WCAG contrast** across all 120 species × palette combinations
-- **Tree-shakeable ESM & CJS subpath exports** (`pangen/meta`, `pangen/presets`, `pangen/serialize`, `pangen/element`, `pangen/schema.json`)
+- **Tree-shakeable ESM & CJS subpath exports** (`@rayan6ms/pangen/meta`, `@rayan6ms/pangen/presets`, `@rayan6ms/pangen/serialize`, `@rayan6ms/pangen/element`, `@rayan6ms/pangen/schema.json`)
 - **Built-in Web Component**, **CLI**, **collision-free rosters**, and **PNG export**
 
 ## Installation
 
 ```bash
-bun add pangen
+bun add @rayan6ms/pangen
 # or
-npm install pangen
+npm install @rayan6ms/pangen
 ```
 
 ## Species Roster (20)
@@ -49,7 +49,7 @@ npm install pangen
 - **Unrestricted (v1)** reproduces the previous seeded trait selection. Headwear, glasses and accessories roll independently at 45%, 28% and 35%. Outfits, earrings and face details are opt-in via their chance settings.
 
 ```ts
-import { configFromSeed, createPrimateAvatar } from "pangen";
+import { configFromSeed, createPrimateAvatar } from "@rayan6ms/pangen";
 
 const current = configFromSeed("player-42");
 const previous = configFromSeed("player-42", { mode: "unrestricted" });
@@ -70,7 +70,7 @@ import {
   createPrimateRoster,
   parsePrimateConfig,
   renderFromId,
-} from "pangen";
+} from "@rayan6ms/pangen";
 
 // 1. Deterministic from any username or seed
 const avatar = createPrimateAvatar({ seed: "player-42" });
@@ -123,13 +123,13 @@ const svgOrNull = renderFromId(emperor.id, { size: 128, shape: "circle" });
 const pngBlob = await emperor.toPngBlob(512);
 ```
 
-## Web Component (`pangen/element`)
+## Web Component (`@rayan6ms/pangen/element`)
 
 Works natively in plain HTML, React 19, Vue, Svelte, Astro, HTMX, Rails, or Django with zero framework wrappers:
 
 ```html
 <script type="module">
-  import "pangen/element";
+  import "@rayan6ms/pangen/element";
 </script>
 
 <pangen-avatar
@@ -146,12 +146,12 @@ Works natively in plain HTML, React 19, Vue, Svelte, Astro, HTMX, Rails, or Djan
 
 | Import Path | Contents | Purpose |
 | --- | --- | --- |
-| `pangen` | Full generator, roster, presets, metadata, serializer, `svgToPngBlob` | Default entry point |
-| `pangen/element` | `<pangen-avatar>` Custom Element (`PangenAvatarElement`, `definePangenElement`) | Framework-agnostic Web Component |
-| `pangen/presets` | `PRIMATE_PRESETS`, `DEFAULT_PRIMATE_CONFIG` | Curated 20-species presets (~5 KB) |
-| `pangen/meta` | `PRIMATE_SPECIES_LIST`, `PRIMATE_SPECIES_MAP`, `PRIMATE_*_OPTIONS` | Picker labels & swatches without SVG renderer (~10 KB) |
-| `pangen/serialize` | `parsePrimateConfig`, `serializePrimateConfig`, `isPrimateAvatarId` | Lightweight backend ID validation (~3 KB) |
-| `pangen/schema.json` | Canonical JSON allowlists & version | Language-agnostic validation (Rust, Go, Python, etc.) |
+| `@rayan6ms/pangen` | Full generator, roster, presets, metadata, serializer, `svgToPngBlob` | Default entry point |
+| `@rayan6ms/pangen/element` | `<pangen-avatar>` Custom Element (`PangenAvatarElement`, `definePangenElement`) | Framework-agnostic Web Component |
+| `@rayan6ms/pangen/presets` | `PRIMATE_PRESETS`, `DEFAULT_PRIMATE_CONFIG` | Curated 20-species presets (~5 KB) |
+| `@rayan6ms/pangen/meta` | `PRIMATE_SPECIES_LIST`, `PRIMATE_SPECIES_MAP`, `PRIMATE_*_OPTIONS` | Picker labels & swatches without SVG renderer (~10 KB) |
+| `@rayan6ms/pangen/serialize` | `parsePrimateConfig`, `serializePrimateConfig`, `isPrimateAvatarId` | Lightweight backend ID validation (~3 KB) |
+| `@rayan6ms/pangen/schema.json` | Canonical JSON allowlists & version | Language-agnostic validation (Rust, Go, Python, etc.) |
 
 ## CLI
 

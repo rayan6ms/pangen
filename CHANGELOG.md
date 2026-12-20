@@ -7,6 +7,7 @@
 - Improved small-size expression clarity for brows, eye styles, mouths and species markings.
 - Preserved seeded avatar IDs while updating the artwork.
 - Added contrast and collision regression coverage for the refined natural traits.
+- Published the npm package as `@rayan6ms/pangen` because npm reserves the unscoped name under its package-similarity policy; the CLI command remains `pangen`.
 
 All notable changes to `pangen` are documented in this file.
 
