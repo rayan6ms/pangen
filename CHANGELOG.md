@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.7.0] - 2026-12-20
+
+### Changed
+- Refined natural primate silhouettes, facial spacing and shared facial traits across the roster.
+- Improved small-size expression clarity for brows, eye styles, mouths and species markings.
+- Preserved seeded avatar IDs while updating the artwork.
+- Added contrast and collision regression coverage for the refined natural traits.
+
 All notable changes to `pangen` are documented in this file.
 
 ## [0.6.9] - 2026-12-16
