@@ -78,11 +78,15 @@ export function renderBrows(
   scale: number,
   darkFace: boolean,
   inset = 0,
+  darkSurface = false,
+  lightStroke = "#f8fafc",
 ): string {
   if (top === undefined) return "";
   const left = leftEyeX(scale);
   const right = 256 - left;
-  const stroke = darkFace ? "#f8fafc" : INK;
+  const lightSurface = darkFace || darkSurface;
+  const stroke = lightSurface ? lightStroke : INK;
+  const underStroke = lightSurface ? INK : "#fff";
   // Shorten the outer tips where the forehead curves away above large eyes.
   const path =
     eyes === "fierce"
@@ -90,7 +94,7 @@ export function renderBrows(
       : `M${left - 10 + inset} ${top + 4} q${10 - inset / 2} -2 ${20 - inset} 0 M${right - 10} ${top + 2} q${10 - inset / 2} -8 ${20 - inset} 0`;
   const width = eyes === "fierce" ? 4.4 : 3.8;
   return (
-    `<path d="${path}" stroke="${darkFace ? INK : "#fff"}" stroke-width="${width + 2}" opacity="0.65"/>` +
+    `<path d="${path}" stroke="${underStroke}" stroke-width="${width + 2}" opacity="0.65"/>` +
     `<path d="${path}" stroke="${stroke}" stroke-width="${width}"/>`
   );
 }

@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.7.1] - 2026-12-20
+
+### Fixed
+- Refined tarsier eyebrows in the `midnight` and `berry` palettes with palette-matched light strokes and dark outlines, replacing the detached white contrast halo while preserving the existing avatar IDs.
+
 ## [0.7.0] - 2026-12-20
 
 ### Changed

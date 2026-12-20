@@ -86,6 +86,28 @@ describe("rendered facial details", () => {
     });
   }
 
+  test("tarsier brows use palette-matched contrast on midnight and berry coats", () => {
+    const midnight = createPrimateAvatar({
+      species: "tarsier",
+      palette: "midnight",
+      eyes: "curious",
+      bgStyle: "none",
+    }).svg;
+    const berry = createPrimateAvatar({
+      species: "tarsier",
+      palette: "berry",
+      eyes: "curious",
+      bgStyle: "none",
+    }).svg;
+
+    expect(midnight).toContain('stroke="#a5b4fc" stroke-width="3.8"');
+    expect(midnight).toContain('stroke="#1c171a" stroke-width="5.8" opacity="0.65"');
+    expect(midnight).not.toContain('stroke="#fff" stroke-width="5.8" opacity="0.65"');
+    expect(berry).toContain('stroke="#f9a8d4" stroke-width="3.8"');
+    expect(berry).toContain('stroke="#1c171a" stroke-width="5.8" opacity="0.65"');
+    expect(berry).not.toContain('stroke="#fff" stroke-width="5.8" opacity="0.65"');
+  });
+
   test("the emperor tamarin's white moustache joins without a second mouth", () => {
     const image = avatar({ species: "emperor-tamarin", mouth: "smile" });
     for (let column = 104; column < 152; column++) {
