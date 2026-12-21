@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.7.6] - 2026-12-21
+
+### Fixed
+- Blended the squirrel monkey's muzzle and the colobus's forehead band into the surrounding fur.
+- Layered the baboon's mane, extended its snout between the eyes and curved the mandrill's cheek ridges toward the nose.
+- Gave the emperor tamarin's moustache fuller roots and split tips.
+- Adjusted raised and fierce brows to clear the hairline on the snow macaque, chimpanzee and marmoset. Removed the coloured edge on light faces.
+
 ## [0.7.5] - 2026-12-21
 
 ### Fixed

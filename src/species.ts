@@ -32,6 +32,8 @@ export type SpeciesGeometry = {
     /** Shorten brows at the temples and lower them when there are no frames. */
     browInset?: number;
     browDrop?: number;
+    /** Resting height for short brows tucked inside the face mask, before fitting frames. */
+    compactBrowY?: number;
     /** Omit the coloured edge on uninterrupted light facial fur. */
     browOutline?: boolean;
     /** Top of the face mask at the brow, where raised brows cross onto the coat. */
@@ -101,9 +103,16 @@ function roundEars(
   );
 }
 
-function classicPrimateMask(face: string, shadow: string): string {
+function pair(shape: string): string {
+  return shape + `<g transform="translate(256 0) scale(-1 1)">${shape}</g>`;
+}
+
+function classicPrimateMask(face: string, shadow: string, raised: boolean): string {
+  const forehead = raised
+    ? "C84 91 102 84 116 92 C122 97 125 101 128 101 C131 101 134 97 140 92 C154 84 172 91"
+    : "C84 94 102 86 116 94 C122 97 125 101 128 101 C131 101 134 97 140 94 C154 86 172 94";
   return (
-    `<path d="M84 114 C84 94 102 86 116 94 C122 97 125 101 128 101 C131 101 134 97 140 94 C154 86 172 94 172 114 C172 126 168 134 171 146 C175 164 158 184 128 184 C98 184 81 164 85 146 C88 134 84 126 84 114 Z" fill="${face}" stroke="${INK}" stroke-width="3.2"/>` +
+    `<path d="M84 114 ${forehead} 172 114 C172 126 168 134 171 146 C175 164 158 184 128 184 C98 184 81 164 85 146 C88 134 84 126 84 114 Z" fill="${face}" stroke="${INK}" stroke-width="3.2"/>` +
     `<path d="M90 152 C96 172 112 181 128 181 C144 181 160 172 166 152 C156 164 142 169 128 169 C114 169 100 164 90 152 Z" fill="${shadow}" opacity="0.36"/>` +
     `<ellipse cx="97" cy="144" rx="7.5" ry="4.5" fill="#fb7185" opacity="0.22"/>` +
     `<ellipse cx="159" cy="144" rx="7.5" ry="4.5" fill="#fb7185" opacity="0.22"/>`
@@ -145,6 +154,7 @@ export function buildSpeciesGeometry(
   c: SpeciesColors,
   eyes: PrimateEyeId = "bright",
 ): SpeciesGeometry {
+  const raised = eyes === "curious" || eyes === "fierce";
   switch (species) {
     case "gorilla": {
       const highlight = needsBrowHighlight(c.fur);
@@ -214,11 +224,13 @@ export function buildSpeciesGeometry(
         head:
           `<ellipse cx="128" cy="126" rx="60" ry="62" fill="${c.fur}" stroke="${INK}" stroke-width="4.5"/>` +
           crownSheen(72) +
-          classicPrimateMask(c.face, c.faceShadow),
+          classicPrimateMask(c.face, c.faceShadow, raised),
         nose: standardNostrils(c, 17, 142),
         front: `<path d="M112 66 Q124 52 134 64 Q142 54 148 68" fill="${c.fur}" stroke="${INK}" stroke-width="4"/>`,
         anchors: {
-          maskTop: 91,
+          maskTop: 89,
+          compactBrowY: 97.5,
+          browOutline: false,
           eyeY: 118,
           eyeScale: 1,
           mouthY: 164,
@@ -254,7 +266,10 @@ export function buildSpeciesGeometry(
         },
       };
 
-    case "mandrill":
+    case "mandrill": {
+      const forehead = raised
+        ? "C84 90 102 86 128 86 C154 86 172 90"
+        : "C84 96 102 90 128 90 C154 90 172 96";
       return {
         shoulders: standardShoulders(c.fur),
         // Golden beard & cheek ruff
@@ -262,18 +277,21 @@ export function buildSpeciesGeometry(
         ears: roundEars(c.furDark, c.earInner, 14, 15, 62, 122),
         head:
           `<path d="M68 128 C68 90 86 63 116 57 Q120 48 135 45 L131 54 Q138 50 148 53 L144 58 C172 66 188 93 188 128 C188 168 162 192 128 192 C94 192 68 168 68 128Z" fill="${c.fur}" stroke="${INK}" stroke-width="4.5"/>` +
-          `<path d="M84 114 C84 96 102 90 128 90 C154 90 172 96 172 114 C172 156 156 187 128 187 C100 187 84 156 84 114 Z" fill="${c.face}" stroke="${INK}" stroke-width="3"/>`,
+          `<path d="M84 114 ${forehead} 172 114 C172 156 156 187 128 187 C100 187 84 156 84 114 Z" fill="${c.face}" stroke="${INK}" stroke-width="3"/>`,
         // Iconic vibrant blue ribbed cheek flutes + scarlet bridge
         nose:
-          `<path d="M89 139 Q89 132 116 134 L115 157 C100 158 89 150 89 139Z" fill="${c.accent}" stroke="${INK}" stroke-width="3"/>` +
-          `<path d="M167 139 Q167 132 140 134 L141 157 C156 158 167 150 167 139Z" fill="${c.accent}" stroke="${INK}" stroke-width="3"/>` +
-          `<path d="M95 140 Q102 138 111 140 M97 147 Q104 146 111 149 M161 140 Q154 138 145 140 M159 147 Q152 146 145 149" stroke="${isDarkColor(c.accent) ? "#fff" : INK}" stroke-width="2.2" opacity="0.48"/>` +
-          `<path d="M118 122 C118 117 138 117 138 122 L142 146 C142 154 136 158 128 158 C120 158 114 154 114 146 Z" fill="${c.accentAlt}" stroke="${INK}" stroke-width="3.2"/>` +
+          pair(
+            `<path d="M87 133 C95 136 110 132 120 125 L116 156 Q93 157 87 133Z" fill="${c.accent}"/>` +
+              `<path d="M92 138 Q104 139 112 134 M96 144 Q105 145 112 141 M102 150 L112 149" stroke="${isDarkColor(c.accent) ? "#fff" : INK}" stroke-width="2.1" opacity="0.46"/>`,
+          ) +
+          `<path d="M121 112 Q128 108 135 112 C135 129 143 139 142 148 C141 162 115 162 114 148 C113 139 121 129 121 112Z" fill="${c.accentAlt}"/>` +
+          `<path d="M118 132 C113 146 109 158 128 158 C147 158 143 146 138 132" stroke="${INK}" stroke-width="2.6"/>` +
           `<circle cx="122" cy="149" r="3" fill="${INK}"/>` +
           `<circle cx="134" cy="149" r="3" fill="${INK}"/>`,
         front: "",
         anchors: {
-          maskTop: 91,
+          maskTop: 87,
+          compactBrowY: 96,
           eyeY: 115,
           eyeScale: 0.94,
           mouthY: 170,
@@ -284,7 +302,7 @@ export function buildSpeciesGeometry(
           earLobe: [67, 135],
         },
       };
-
+    }
     case "proboscis":
       return {
         shoulders: standardShoulders(c.mane),
@@ -324,10 +342,13 @@ export function buildSpeciesGeometry(
         head:
           `<path d="M70 131 C64 102 91 70 128 70 C165 70 192 102 186 131 Q182 165 157 178 L161 170 Q128 196 95 170 L99 178 Q74 165 70 131Z" fill="${c.fur}"/>` +
           `<path d="M78 112 Q92 75 128 70 Q164 75 178 112 Q153 87 134 87 L138 91 Q121 83 98 91 L107 85 Q91 90 78 112Z" fill="${c.furLight}"/>` +
-          classicPrimateMask(c.face, c.faceShadow),
+          classicPrimateMask(c.face, c.faceShadow, raised),
         nose: standardNostrils(c, 15, 143),
         front: `<path d="M61 147 Q69 169 90 173 Q75 164 72 151 L71 157Z M195 147 Q187 169 166 173 Q181 164 184 151 L185 157Z" fill="${c.furDark}" opacity="0.38"/>`,
         anchors: {
+          compactBrowY: 97.5,
+          browOutline: false,
+          maskTop: 89,
           eyeY: 118,
           eyeScale: 1,
           mouthY: 165,
@@ -341,15 +362,20 @@ export function buildSpeciesGeometry(
     case "baboon":
       return {
         shoulders: standardShoulders(c.mane),
-        // Noble shaggy cape mane
-        back: `<path d="M44 156 C44 92 78 62 128 62 C178 62 212 92 212 156 C206 184 188 206 166 204 L128 214 L90 204 C68 206 50 184 44 156 Z" fill="${c.mane}" stroke="${INK}" stroke-width="4.5"/>`,
+        // Let the cheek fur fan out into the mane without a second head outline.
+        back:
+          `<path d="M43 160 C43 104 69 64 118 62 Q140 58 155 66 L151 65 Q193 73 206 118 L201 112 Q213 135 212 158 L207 151 Q210 176 187 192 L191 184 Q168 204 128 213 Q88 204 65 184 L69 192 Q46 176 49 151 L43 160Z" fill="${c.mane}" stroke="${INK}" stroke-width="4.5"/>` +
+          pair(
+            `<path d="M78 94 Q61 112 56 147 L63 137 Q61 165 91 186 L86 176 Q102 192 128 199 Q86 164 78 94Z" fill="${c.furDark}" opacity="0.23"/>`,
+          ),
         ears: roundEars(c.furDark, c.earInner, 13, 14, 60, 118),
         head:
-          `<ellipse cx="128" cy="124" rx="54" ry="56" fill="${c.fur}" stroke="${INK}" stroke-width="4"/>` +
+          `<path d="M72 143 Q72 92 98 76 Q128 60 158 76 Q184 92 184 143 L179 137 Q177 157 156 175 L160 165 Q128 195 96 165 L100 175 Q79 157 77 137 Z" fill="${c.fur}"/>` +
           // Arch the mask above both brows, including when round frames push them up.
           `<path d="M84 115 C84 79 99 74 128 80 C157 74 172 79 172 115 C172 138 160 146 158 164 C154 194 102 194 98 164 C96 146 84 138 84 115Z" fill="${c.face}" stroke="${INK}" stroke-width="3.2"/>`,
         nose:
-          `<path d="M119 127 Q128 119 137 127 C139 134 148 137 146 146 C144 160 112 160 110 146 C108 137 117 134 119 127Z" fill="${c.faceShadow}" stroke="${INK}" stroke-width="3"/>` +
+          `<path d="M123 116 Q128 118 133 116 C134 131 147 134 147 145 C147 161 109 161 109 145 C109 134 120 132 120 117Z" fill="${c.faceShadow}"/>` +
+          `<path d="M114 136 C100 154 128 156 128 156 C128 156 156 154 142 136" stroke="${INK}" stroke-width="2.4"/>` +
           (isDarkColor(c.faceShadow)
             ? `<ellipse cx="128" cy="145" rx="14" ry="8" fill="#fff" opacity="0.34"/>`
             : "") +
@@ -408,9 +434,10 @@ export function buildSpeciesGeometry(
           `<path d="M76 116 C76 78 98 62 128 62 C158 62 180 78 180 116 C180 156 158 184 128 184 C98 184 76 156 76 116 Z" fill="${c.fur}" stroke="${INK}" stroke-width="4.2"/>` +
           `<path d="M84 118 C84 98 106 90 128 90 C150 90 172 98 172 118 C172 154 152 180 128 180 C104 180 84 154 84 118Z" fill="${c.face}" stroke="${INK}" stroke-width="3"/>`,
         nose: standardNostrils(c, 14, 142),
-        // Crisp white brow band
-        front: `<path d="M85 91 Q100 73 128 80 Q156 73 171 91 Q153 83 128 92 Q103 83 85 91Z" fill="${c.accent}" stroke="${INK}" stroke-width="2.6"/>`,
+        // Taper the white band into the temples.
+        front: `<path d="M81 99 C85 84 102 73 128 78 C154 73 171 84 175 99 Q167 91 161 90 L163 93 Q144 84 128 89 Q112 84 93 93 L95 90 Q89 91 81 99Z" fill="${c.accent}"/>`,
         anchors: {
+          compactBrowY: 98,
           eyeY: 120,
           eyeScale: 0.98,
           mouthY: 164,
@@ -459,8 +486,13 @@ export function buildSpeciesGeometry(
           `<path d="M112 177 Q128 183 144 177 Q140 186 128 190 Q116 186 112 177 Z" fill="${c.accentAlt}" stroke="${INK}" stroke-width="3"/>`,
         nose: standardNostrils(c, 12, 139),
         // Sweeping snowy-white emperor mustache
-        front: `<path d="M128 145 C100 134 75 149 61 165 Q55 172 48 173 Q63 177 76 167 Q102 145 128 152 Q154 145 180 167 Q193 177 208 173 Q201 172 195 165 C181 149 156 134 128 145Z" fill="${c.accent}" stroke="${INK}" stroke-width="3.3"/>`,
+        front:
+          `<path d="M128 145 C115 140 106 138 94 141 L98 142 C77 145 71 164 46 172 Q61 176 79 165 L73 172 Q81 170 94 160 Q108 150 128 151 Q148 150 162 160 Q175 170 183 172 L177 165 Q195 176 210 172 C185 164 179 145 158 142 L162 141 C150 138 141 140 128 145Z" fill="${c.accent}" stroke="${INK}" stroke-width="2.4"/>` +
+          pair(
+            `<path d="M117 147 Q100 143 85 155 Q95 150 99 151 L95 153 Q104 148 117 147Z" fill="${c.furDark}" opacity="0.2"/>`,
+          ),
         anchors: {
+          compactBrowY: 96,
           maskTop: 94,
           eyeY: 116,
           eyeScale: 0.98,
@@ -504,11 +536,21 @@ export function buildSpeciesGeometry(
         ears: `<path d="M77 119 Q62 107 65 126 Q67 140 78 140 M179 119 Q194 107 191 126 Q189 140 178 140" fill="${c.earInner}" stroke="${INK}" stroke-width="3"/>`,
         head:
           `<ellipse cx="128" cy="128" rx="54" ry="56" fill="${c.fur}" stroke="${INK}" stroke-width="4.5"/>` +
-          classicPrimateMask(c.face, c.faceShadow),
+          classicPrimateMask(c.face, c.faceShadow, raised),
         nose: standardNostrils(c, 12, 142),
         // Tapered white forehead blaze
         front: `<path d="M114 80 Q128 74 142 80 Q135 84 135 94 L132 91 Q131 99 128 104 Q125 99 124 91 L121 94 Q121 84 114 80Z" fill="${c.accent}"/>`,
-        anchors: { eyeY: 120, eyeScale: 1.02, mouthY: 164, hatY: 64, headRx: 52, earX: 74 },
+        anchors: {
+          eyeY: 120,
+          eyeScale: 1.02,
+          compactBrowY: 98,
+          browOutline: false,
+          maskTop: 89,
+          mouthY: 164,
+          hatY: 64,
+          headRx: 52,
+          earX: 74,
+        },
       };
 
     case "howler":
@@ -565,7 +607,10 @@ export function buildSpeciesGeometry(
         },
       };
 
-    case "squirrel-monkey":
+    case "squirrel-monkey": {
+      const forehead = raised
+        ? "C82 92 100 84 116 93 C122 97 125 102 128 102 C131 102 134 97 140 93 C156 84 174 92"
+        : "C82 96 100 88 116 96 C122 99 125 104 128 104 C131 104 134 99 140 96 C156 88 174 96";
       return {
         shoulders: standardShoulders(c.fur, c.furLight),
         back: "",
@@ -573,8 +618,8 @@ export function buildSpeciesGeometry(
         // White goggle-like facial mask + black muzzle mask
         head:
           `<ellipse cx="128" cy="126" rx="57" ry="59" fill="${c.fur}" stroke="${INK}" stroke-width="4.5"/>` +
-          `<path d="M82 122 C82 96 100 88 116 96 C122 99 125 104 128 104 C131 104 134 99 140 96 C156 88 174 96 174 122 C174 156 156 184 128 184 C100 184 82 156 82 122 Z" fill="${c.face}" stroke="${INK}" stroke-width="3.2"/>` +
-          `<ellipse cx="128" cy="158" rx="28" ry="23" fill="${c.accent}" stroke="${INK}" stroke-width="3"/>`,
+          `<path d="M82 122 ${forehead} 174 122 C174 156 156 184 128 184 C100 184 82 156 82 122 Z" fill="${c.face}" stroke="${INK}" stroke-width="3.2"/>` +
+          `<path d="M100 157 C101 148 111 148 115 141 Q119 135 128 135 Q137 135 141 141 C145 148 155 148 156 157 C157 170 143 182.5 128 182.5 C113 182.5 99 170 100 157Z" fill="${c.accent}"/>`,
         nose: (() => {
           const nostrilFill = isDarkColor(c.accent) ? "#e2e8f0" : INK;
           const nostrilOpacity = isDarkColor(c.accent) ? ' opacity="0.45"' : "";
@@ -585,7 +630,9 @@ export function buildSpeciesGeometry(
         })(),
         front: "",
         anchors: {
-          maskTop: 94,
+          maskTop: 90,
+          compactBrowY: 97.5,
+          browOutline: false,
           eyeY: 118,
           eyeScale: 1.02,
           mouthY: 164,
@@ -597,7 +644,7 @@ export function buildSpeciesGeometry(
           mouthSurface: "accent",
         },
       };
-
+    }
     case "spider-monkey":
       return {
         shoulders: standardShoulders(c.fur, c.furLight),
@@ -627,8 +674,6 @@ export function buildSpeciesGeometry(
 
     case "lemur": {
       const tail = "M178 250 C216 233 234 194 221 169";
-      const pair = (shape: string) =>
-        shape + `<g transform="translate(256 0) scale(-1 1)">${shape}</g>`;
       const contour =
         "M72 122 C72 86 96 70 128 70 C160 70 184 86 184 122 C184 158 156 188 128 188 C100 188 72 158 72 122 Z";
       return {

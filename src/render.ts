@@ -352,7 +352,6 @@ function renderResolvedSvg(safe: PrimateConfig, opts?: PrimateRenderOptions): st
     eyeScale,
     mouthY,
     cheekY: naturalCheekY = Math.round((eyeY + mouthY) / 2),
-    hatY,
     headRx = 58,
     faceRx = 45,
     earX = 72,
@@ -372,15 +371,7 @@ function renderResolvedSvg(safe: PrimateConfig, opts?: PrimateRenderOptions): st
   const darkMouth = mouthSurface === "face" ? darkFace : isDarkColor(colors.accent);
   const eyeLuminance =
     safe.glasses === "aviator" || safe.glasses === "visor" ? hexLuminance(eyeSurfaceHex) : 0;
-  const forehead = fitForehead(
-    safe.eyes,
-    safe.glasses,
-    safe.headwear,
-    eyeY,
-    eyeScale,
-    hatY,
-    geom.anchors.browDrop,
-  );
+  const forehead = fitForehead(safe.eyes, safe.glasses, safe.headwear, geom.anchors);
   const cheekY =
     safe.glasses === "none"
       ? naturalCheekY

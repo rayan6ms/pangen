@@ -54,19 +54,19 @@ export function fitForehead(
   eyes: PrimateEyeId,
   glasses: PrimateGlassesId,
   headwear: PrimateHeadwearId,
-  eyeY: number,
-  scale: number,
-  hatY: number,
-  browDrop = 0,
+  { eyeY, eyeScale, hatY, browDrop = 0, compactBrowY }: SpeciesGeometry["anchors"],
 ) {
   const depth = brimDepth[headwear] ?? 0;
-  const largeEyes = scale > 1.1;
+  const largeEyes = eyeScale > 1.1;
   const round = glasses === "round" || glasses === "monocle";
   const eyeClearance = largeEyes ? 26 : round ? 22 : glasses === "none" ? 15 : 20;
   if (eyes !== "curious" && eyes !== "fierce") {
     return { hatY: Math.min(hatY, eyeY - eyeClearance - depth) };
   }
   const browHeight = eyes === "curious" ? 7 : 4;
+  if (compactBrowY !== undefined && glasses === "none") {
+    return { top: compactBrowY, hatY: Math.min(hatY, compactBrowY - depth - browHeight) };
+  }
   const lowest =
     eyeY - eyeClearance - (eyes === "curious" ? 6 : 7) + (glasses === "none" ? browDrop : 0);
   const top = Math.min(lowest, Math.max(lowest - 2, hatY + depth + browHeight));
@@ -91,7 +91,13 @@ function browHighlight(colors: SpeciesColors, onFur: boolean): string {
 export function renderBrows(
   eyes: PrimateEyeId,
   top: number | undefined,
-  { eyeScale, browInset: inset = 0, maskTop = 0, browOutline = true }: SpeciesGeometry["anchors"],
+  {
+    eyeScale,
+    browInset: inset = 0,
+    compactBrowY,
+    maskTop = 0,
+    browOutline = true,
+  }: SpeciesGeometry["anchors"],
   colors: SpeciesColors,
 ): string {
   if (top === undefined) return "";
@@ -103,10 +109,18 @@ export function renderBrows(
   const stroke = useLight ? browHighlight(colors, onFur) : INK;
   const underStroke = useLight ? INK : onFur ? colors.furLight : colors.faceShadow;
   // Shorten the outer tips where the forehead curves away above large eyes.
-  const path =
-    eyes === "fierce"
-      ? `M${left - 11 + inset} ${top} q6 0 ${22 - inset} 6 M${right + 11 - inset} ${top} q-6 0 ${inset - 22} 6`
-      : `M${left - 10 + inset} ${top + 4} q${10 - inset / 2} -2 ${20 - inset} 0 M${right - 10} ${top + 2} q${10 - inset / 2} -8 ${20 - inset} 0`;
+  let path: string;
+  if (compactBrowY !== undefined) {
+    path =
+      eyes === "fierce"
+        ? `M96 ${top} q6 0 17 4.5 M160 ${top} q-6 0 -17 4.5`
+        : `M95 ${top + 2} q9 -2 18 0 M143 ${top + 1} q9 -6 18 0`;
+  } else {
+    path =
+      eyes === "fierce"
+        ? `M${left - 11 + inset} ${top} q6 0 ${22 - inset} 6 M${right + 11 - inset} ${top} q-6 0 ${inset - 22} 6`
+        : `M${left - 10 + inset} ${top + 4} q${10 - inset / 2} -2 ${20 - inset} 0 M${right - 10} ${top + 2} q${10 - inset / 2} -8 ${20 - inset} 0`;
+  }
   const width = eyes === "fierce" ? 4.4 : 3.8;
   const outline =
     browOutline || useLight

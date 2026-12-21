@@ -1,6 +1,6 @@
 {
   "name": "@rayan6ms/pangen",
-  "version": "0.7.5",
+  "version": "0.7.6",
   "description": "Zero-dependency procedural SVG primate avatar generator featuring 20 distinct monkey, ape, and prosimian species.",
   "type": "module",
   "engines": {

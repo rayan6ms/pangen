@@ -71,10 +71,9 @@ describe("rendered facial details", () => {
     test(`${species}: bare brows stay inside the head and off the white markings`, () => {
       const colors = PRIMATE_SPECIES_MAP[species].natural;
       const geometry = buildSpeciesGeometry(species, colors);
-      const { eyeY, eyeScale, hatY, browDrop } = geometry.anchors;
       const head = layer(geometry.head + geometry.front);
       for (const eyes of ["fierce", "curious"] as const) {
-        const fit = fitForehead(eyes, "none", "none", eyeY, eyeScale, hatY, browDrop);
+        const fit = fitForehead(eyes, "none", "none", geometry.anchors);
         const brows = layer(renderBrows(eyes, fit.top, geometry.anchors, colors));
         expect(overlap(head, brows), eyes).toBe(overlap(brows, brows));
         if (species !== "tarsier") {
@@ -91,11 +90,11 @@ describe("rendered facial details", () => {
       for (const palette of PRIMATE_PALETTE_IDS) {
         const colors = resolveSpeciesColors(PRIMATE_SPECIES_MAP[species].natural, palette);
         const { anchors } = buildSpeciesGeometry(species, colors);
-        const { eyeY, eyeScale, hatY, browDrop, maskTop } = anchors;
+        const { maskTop } = anchors;
         for (const eyes of ["curious", "fierce"] as const) {
           for (const glasses of ["none", "round"] as const) {
             const label = `${species}/${palette}/${eyes}/${glasses}`;
-            const { top } = fitForehead(eyes, glasses, "none", eyeY, eyeScale, hatY, browDrop);
+            const { top } = fitForehead(eyes, glasses, "none", anchors);
             const brows = renderBrows(eyes, top, anchors, colors);
             expect(brows, label).not.toMatch(/stroke="(?:#fff|#f8fafc)"/);
             const core = [...brows.matchAll(/stroke="(#[a-f0-9]+)"/g)].at(-1)![1]!;
@@ -114,9 +113,8 @@ describe("rendered facial details", () => {
     const colors = PRIMATE_SPECIES_MAP.baboon.natural;
     const { head, anchors } = buildSpeciesGeometry("baboon", colors);
     const skin = layer(head);
-    const { eyeY, eyeScale, hatY } = anchors;
     for (const eyes of ["curious", "fierce"] as const) {
-      const { top } = fitForehead(eyes, "round", "none", eyeY, eyeScale, hatY);
+      const { top } = fitForehead(eyes, "round", "none", anchors);
       const brows = layer(renderBrows(eyes, top, anchors, colors));
       for (let i = 3; i < brows.length; i += 4) {
         if (brows[i]! > 245) expect(skin[i - 3]!, eyes).toBeGreaterThan(100);
@@ -174,6 +172,39 @@ describe("rendered facial details", () => {
       const { svg } = createPrimateAvatar({ species: "lemur", eyes, colors: { face: "#111122" } });
       expect(svg).toContain(`stroke="#1c171a" ${outline}`);
       expect(svg).toContain(`stroke="#c4cad4" stroke-width="${width - 2}"`);
+    }
+  });
+
+  test("v0.7.6 facial refinements stay integrated across approved primates", () => {
+    const refined = [
+      ["squirrel-monkey", '<path d="M100 157', '<ellipse cx="128" cy="158"'],
+      ["colobus", '<path d="M81 99', 'stroke="#1c171a" stroke-width="2.6"'],
+      ["baboon", '<path d="M72 143', '<ellipse cx="128" cy="124"'],
+      ["mandrill", '<path d="M87 133', 'fill="#2563eb" stroke="#1c171a" stroke-width="3"'],
+      [
+        "emperor-tamarin",
+        'stroke="#1c171a" stroke-width="2.4"',
+        'stroke="#1c171a" stroke-width="3.3"',
+      ],
+    ] as const;
+    for (const [species, expected, removed] of refined) {
+      const svg = createPrimateAvatar({ species, bgStyle: "none" }).svg;
+      expect(svg, species).toContain(expected);
+      expect(svg, species).not.toContain(removed);
+    }
+  });
+
+  test("snow macaque, chimpanzee and marmoset brows stay inside the light face", () => {
+    for (const species of ["macaque", "chimpanzee", "marmoset"] as const) {
+      for (const eyes of ["curious", "fierce"] as const) {
+        for (const palette of PRIMATE_PALETTE_IDS) {
+          const svg = createPrimateAvatar({ species, eyes, palette, bgStyle: "none" }).svg;
+          expect(svg, `${species}/${palette}/${eyes}`).not.toContain('opacity="0.65"');
+          expect(svg, `${species}/${palette}/${eyes}`).toContain(
+            eyes === "curious" ? "q9 -2 18 0" : "q6 0 17 4.5",
+          );
+        }
+      }
     }
   });
 
@@ -428,7 +459,6 @@ describe("rendered facial details", () => {
     const {
       eyeY,
       eyeScale,
-      browDrop,
       hatY,
       headRx,
       earX,
@@ -482,7 +512,7 @@ describe("rendered facial details", () => {
         );
         for (const eyes of ["curious", "fierce"] as const) {
           for (const headwear of PRIMATE_HEADWEAR_IDS) {
-            const fit = fitForehead(eyes, glasses, headwear, eyeY, eyeScale, hatY, browDrop);
+            const fit = fitForehead(eyes, glasses, headwear, geometry.anchors);
             const brows = mask(renderBrows(eyes, fit.top, geometry.anchors, colors));
             const hat = mask(
               renderHeadwear(headwear, fit.hatY, headRx, earX, undefined, { headphoneY }),
