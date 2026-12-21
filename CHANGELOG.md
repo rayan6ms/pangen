@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.7.5] - 2026-12-21
+
+### Fixed
+- Blended the ring-tailed lemur's crown into the head, softened the ears and tapered the eye markings toward the nose.
+- Removed the coloured outlines around the lemur's raised and fierce brows on light faces. Dark custom faces retain contrast highlights.
+
 ## [0.7.4] - 2026-12-21
 
 ### Fixed

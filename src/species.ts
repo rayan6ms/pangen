@@ -32,6 +32,8 @@ export type SpeciesGeometry = {
     /** Shorten brows at the temples and lower them when there are no frames. */
     browInset?: number;
     browDrop?: number;
+    /** Omit the coloured edge on uninterrupted light facial fur. */
+    browOutline?: boolean;
     /** Top of the face mask at the brow, where raised brows cross onto the coat. */
     maskTop?: number;
     mouthY: number;
@@ -625,6 +627,10 @@ export function buildSpeciesGeometry(
 
     case "lemur": {
       const tail = "M178 250 C216 233 234 194 221 169";
+      const pair = (shape: string) =>
+        shape + `<g transform="translate(256 0) scale(-1 1)">${shape}</g>`;
+      const contour =
+        "M72 122 C72 86 96 70 128 70 C160 70 184 86 184 122 C184 158 156 188 128 188 C100 188 72 158 72 122 Z";
       return {
         // Subtle ring-tailed curve peeking behind shoulders on lower right
         tail:
@@ -633,18 +639,19 @@ export function buildSpeciesGeometry(
           `<path d="${tail}" stroke="${c.accent}" stroke-width="20" stroke-dasharray="12 12" stroke-linecap="butt"/>`,
         shoulders: standardShoulders(c.fur, c.furLight),
         back: "",
-        // Pointed fox-like lemur ears
-        ears:
-          `<path d="M74 118 L52 72 L102 88 Z" fill="${c.face}" stroke="${INK}" stroke-width="4.5"/>` +
-          `<path d="M76 110 L62 84 L94 94 Z" fill="${c.fur}"/>` +
-          `<path d="M182 118 L204 72 L154 88 Z" fill="${c.face}" stroke="${INK}" stroke-width="4.5"/>` +
-          `<path d="M180 110 L194 84 L162 94 Z" fill="${c.fur}"/>`,
-        // Iconic dark eye patches
+        ears: pair(
+          `<path d="M79 121 C64 117 55 97 57 76 Q58 67 67 70 Q86 75 97 95 Z" fill="${c.face}" stroke="${INK}" stroke-width="4.5"/>` +
+            `<path d="M78 112 Q65 101 66 80 Q79 83 88 97 Z" fill="${c.fur}"/>` +
+            `<path d="M77 111 Q69 101 69 91 Q79 94 82 101" fill="${c.furLight}" opacity="0.68"/>`,
+        ),
+        // Let the crown share the head outline and taper the eye patches toward the nose.
         head:
-          `<path d="M72 122 C72 86 96 70 128 70 C160 70 184 86 184 122 C184 158 156 188 128 188 C100 188 72 158 72 122 Z" fill="${c.face}" stroke="${INK}" stroke-width="4.5"/>` +
-          `<path d="M88 78 Q128 66 168 78 Q154 96 128 92 Q102 96 88 78 Z" fill="${c.fur}" stroke="${INK}" stroke-width="3.2"/>` +
-          `<ellipse cx="102" cy="120" rx="20" ry="16" fill="${c.accent}" transform="rotate(-10 102 120)"/>` +
-          `<ellipse cx="154" cy="120" rx="20" ry="16" fill="${c.accent}" transform="rotate(10 154 120)"/>`,
+          `<path d="${contour}" fill="${c.face}"/>` +
+          `<path d="M73 110 C77 84 99 70 128 70 C157 70 179 84 183 110 C175 92 163 86 149 87 Q137 88 128 99 Q119 88 107 87 C93 86 81 92 73 110Z" fill="${c.fur}"/>` +
+          `<path d="${contour}" stroke="${INK}" stroke-width="4.5"/>` +
+          pair(
+            `<path d="M82 116 C85 106 96 101 106 104 C117 107 121 119 121 130 Q121 135 117 134 C109 133 104 139 94 136 C84 133 79 125 82 116Z" fill="${c.accent}"/>`,
+          ),
         nose:
           `<path d="M116 142 C116 136 140 136 140 142 C140 150 133 156 128 156 C123 156 116 150 116 142 Z" fill="${c.nose}" stroke="${INK}" stroke-width="3"/>` +
           `<ellipse cx="128" cy="142" rx="5" ry="2.2" fill="#fff" opacity="0.35"/>`,
@@ -652,6 +659,7 @@ export function buildSpeciesGeometry(
         anchors: {
           eyeY: 120,
           eyeScale: 0.96,
+          browOutline: false,
           mouthY: 169,
           hatY: 64,
           headRx: 55,

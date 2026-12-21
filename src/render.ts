@@ -478,16 +478,7 @@ function renderResolvedSvg(safe: PrimateConfig, opts?: PrimateRenderOptions): st
     renderMouth(safe.mouth, mouthY, darkMouth) +
     geom.nose +
     geom.front +
-    (renderBrows(
-      safe.eyes,
-      forehead.top,
-      eyeScale,
-      colors,
-      geom.anchors.browInset,
-      geom.anchors.maskTop,
-    ) ||
-      geom.browRidge ||
-      "") +
+    (renderBrows(safe.eyes, forehead.top, geom.anchors, colors) || geom.browRidge || "") +
     (safe.faceDetail === "sweat-drop" ? "" : faceDetailMarkup) +
     cheekAccessory +
     renderGlasses(safe.glasses, eyeY, headRx, eyeScale, accentCss, {

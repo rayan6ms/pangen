@@ -71,13 +71,11 @@ describe("rendered facial details", () => {
     test(`${species}: bare brows stay inside the head and off the white markings`, () => {
       const colors = PRIMATE_SPECIES_MAP[species].natural;
       const geometry = buildSpeciesGeometry(species, colors);
-      const { eyeY, eyeScale, hatY, browInset, browDrop } = geometry.anchors;
+      const { eyeY, eyeScale, hatY, browDrop } = geometry.anchors;
       const head = layer(geometry.head + geometry.front);
       for (const eyes of ["fierce", "curious"] as const) {
         const fit = fitForehead(eyes, "none", "none", eyeY, eyeScale, hatY, browDrop);
-        const brows = layer(
-          renderBrows(eyes, fit.top, eyeScale, colors, browInset, geometry.anchors.maskTop),
-        );
+        const brows = layer(renderBrows(eyes, fit.top, geometry.anchors, colors));
         expect(overlap(head, brows), eyes).toBe(overlap(brows, brows));
         if (species !== "tarsier") {
           for (let i = 3; i < brows.length; i += 4) {
@@ -92,17 +90,15 @@ describe("rendered facial details", () => {
     for (const species of PRIMATE_SPECIES_IDS) {
       for (const palette of PRIMATE_PALETTE_IDS) {
         const colors = resolveSpeciesColors(PRIMATE_SPECIES_MAP[species].natural, palette);
-        const { eyeY, eyeScale, hatY, browDrop, browInset, maskTop } = buildSpeciesGeometry(
-          species,
-          colors,
-        ).anchors;
+        const { anchors } = buildSpeciesGeometry(species, colors);
+        const { eyeY, eyeScale, hatY, browDrop, maskTop } = anchors;
         for (const eyes of ["curious", "fierce"] as const) {
           for (const glasses of ["none", "round"] as const) {
             const label = `${species}/${palette}/${eyes}/${glasses}`;
             const { top } = fitForehead(eyes, glasses, "none", eyeY, eyeScale, hatY, browDrop);
-            const brows = renderBrows(eyes, top, eyeScale, colors, browInset, maskTop);
+            const brows = renderBrows(eyes, top, anchors, colors);
             expect(brows, label).not.toMatch(/stroke="(?:#fff|#f8fafc)"/);
-            const core = [...brows.matchAll(/stroke="(#[a-f0-9]+)"/g)][1]![1]!;
+            const core = [...brows.matchAll(/stroke="(#[a-f0-9]+)"/g)].at(-1)![1]!;
             const surface = top! + 2 < (maskTop ?? 0) ? colors.fur : colors.face;
             expect(
               contrast(hexLuminance(core), hexLuminance(surface)),
@@ -118,10 +114,10 @@ describe("rendered facial details", () => {
     const colors = PRIMATE_SPECIES_MAP.baboon.natural;
     const { head, anchors } = buildSpeciesGeometry("baboon", colors);
     const skin = layer(head);
-    const { eyeY, eyeScale, hatY, browInset } = anchors;
+    const { eyeY, eyeScale, hatY } = anchors;
     for (const eyes of ["curious", "fierce"] as const) {
       const { top } = fitForehead(eyes, "round", "none", eyeY, eyeScale, hatY);
-      const brows = layer(renderBrows(eyes, top, eyeScale, colors, browInset));
+      const brows = layer(renderBrows(eyes, top, anchors, colors));
       for (let i = 3; i < brows.length; i += 4) {
         if (brows[i]! > 245) expect(skin[i - 3]!, eyes).toBeGreaterThan(100);
       }
@@ -145,6 +141,39 @@ describe("rendered facial details", () => {
         }
         expect(luminance(image, 128, y + 3), label).toBeLessThan(0.1);
       }
+    }
+  });
+
+  test("lemur crown and ear fur follow the coat and the eye patches leave a clear bridge", () => {
+    for (const palette of PRIMATE_PALETTE_IDS) {
+      const colors = resolveSpeciesColors(PRIMATE_SPECIES_MAP.lemur.natural, palette);
+      const image = avatar({ species: "lemur", palette });
+      const fur = hexLuminance(colors.fur);
+      const face = hexLuminance(colors.face);
+      for (let y = 78; y <= 96; y++) {
+        expect(luminance(image, 128, y), palette).toBeCloseTo(fur);
+      }
+      expect(luminance(image, 128, 132), palette).toBeCloseTo(face);
+      for (const x of [68, 187]) {
+        expect(luminance(image, x, 89), palette).toBeCloseTo(fur);
+      }
+      for (const x of [118, 137]) {
+        expect(luminance(image, x, 132), palette).toBeCloseTo(hexLuminance(colors.accent));
+      }
+    }
+  });
+
+  test("lemur brows lose the coloured edge on light faces and keep contrast on dark faces", () => {
+    for (const eyes of ["curious", "fierce"] as const) {
+      const width = eyes === "curious" ? 5.8 : 6.4;
+      const outline = `stroke-width="${width}" opacity="0.65"`;
+      for (const palette of PRIMATE_PALETTE_IDS) {
+        const { svg } = createPrimateAvatar({ species: "lemur", palette, eyes });
+        expect(svg, palette).not.toContain(outline);
+      }
+      const { svg } = createPrimateAvatar({ species: "lemur", eyes, colors: { face: "#111122" } });
+      expect(svg).toContain(`stroke="#1c171a" ${outline}`);
+      expect(svg).toContain(`stroke="#c4cad4" stroke-width="${width - 2}"`);
     }
   });
 
@@ -399,7 +428,6 @@ describe("rendered facial details", () => {
     const {
       eyeY,
       eyeScale,
-      browInset,
       browDrop,
       hatY,
       headRx,
@@ -455,9 +483,7 @@ describe("rendered facial details", () => {
         for (const eyes of ["curious", "fierce"] as const) {
           for (const headwear of PRIMATE_HEADWEAR_IDS) {
             const fit = fitForehead(eyes, glasses, headwear, eyeY, eyeScale, hatY, browDrop);
-            const brows = mask(
-              renderBrows(eyes, fit.top, eyeScale, colors, browInset, geometry.anchors.maskTop),
-            );
+            const brows = mask(renderBrows(eyes, fit.top, geometry.anchors, colors));
             const hat = mask(
               renderHeadwear(headwear, fit.hatY, headRx, earX, undefined, { headphoneY }),
             );

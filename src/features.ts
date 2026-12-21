@@ -1,5 +1,5 @@
 import { hexLuminance, isDarkColor } from "./palettes.js";
-import { f, INK, needsBrowHighlight } from "./species.js";
+import { f, INK, needsBrowHighlight, type SpeciesGeometry } from "./species.js";
 import type {
   PrimateAccessoryId,
   PrimateEarringId,
@@ -91,13 +91,11 @@ function browHighlight(colors: SpeciesColors, onFur: boolean): string {
 export function renderBrows(
   eyes: PrimateEyeId,
   top: number | undefined,
-  scale: number,
+  { eyeScale, browInset: inset = 0, maskTop = 0, browOutline = true }: SpeciesGeometry["anchors"],
   colors: SpeciesColors,
-  inset = 0,
-  maskTop = 0,
 ): string {
   if (top === undefined) return "";
-  const left = leftEyeX(scale);
+  const left = leftEyeX(eyeScale);
   const right = 256 - left;
   // Frames can lift the centre of the brow above the mask and onto the coat.
   const onFur = top + 2 < maskTop;
@@ -110,10 +108,11 @@ export function renderBrows(
       ? `M${left - 11 + inset} ${top} q6 0 ${22 - inset} 6 M${right + 11 - inset} ${top} q-6 0 ${inset - 22} 6`
       : `M${left - 10 + inset} ${top + 4} q${10 - inset / 2} -2 ${20 - inset} 0 M${right - 10} ${top + 2} q${10 - inset / 2} -8 ${20 - inset} 0`;
   const width = eyes === "fierce" ? 4.4 : 3.8;
-  return (
-    `<path d="${path}" stroke="${underStroke}" stroke-width="${width + 2}" opacity="0.65"/>` +
-    `<path d="${path}" stroke="${stroke}" stroke-width="${width}"/>`
-  );
+  const outline =
+    browOutline || useLight
+      ? `<path d="${path}" stroke="${underStroke}" stroke-width="${width + 2}" opacity="0.65"/>`
+      : "";
+  return outline + `<path d="${path}" stroke="${stroke}" stroke-width="${width}"/>`;
 }
 
 export function renderEyes(
