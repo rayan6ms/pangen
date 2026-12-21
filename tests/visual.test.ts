@@ -223,6 +223,17 @@ describe("rendered facial details", () => {
     }
   });
 
+  test("dark nostril pads keep the resolved coat hue across palettes", () => {
+    const natural = createPrimateAvatar({ species: "gibbon", palette: "natural" }).svg;
+    const midnight = createPrimateAvatar({ species: "gibbon", palette: "midnight" }).svg;
+    const berry = createPrimateAvatar({ species: "gibbon", palette: "berry" }).svg;
+
+    expect(natural).toContain('fill="#d5d3d2" opacity="0.36"');
+    expect(midnight).toContain('fill="#d8d9fc" opacity="0.36"');
+    expect(berry).toContain('fill="#fddced" opacity="0.36"');
+    expect(midnight).not.toContain('fill="#fff1df" opacity="0.36"');
+  });
+
   test("dark nostrils stand out against the gorilla, orangutan, and proboscis muzzles across palettes", () => {
     for (const palette of PRIMATE_PALETTE_IDS) {
       const gorilla = avatar({ species: "gorilla", palette });

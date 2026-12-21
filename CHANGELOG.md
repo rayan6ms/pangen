@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.7.4] - 2026-12-21
+
+### Fixed
+- Dark-face nostril pads now use a lifted version of each species' coat highlight, keeping the natural hue in semantic palettes while preserving readable dark nostrils.
+
 ## [0.7.3] - 2026-12-20
 
 ### Fixed

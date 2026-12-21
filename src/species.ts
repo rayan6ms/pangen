@@ -112,15 +112,27 @@ function crownSheen(y = 74): string {
   return `<path d="M96 ${y + 10} Q128 ${y - 6} 160 ${y + 10}" stroke="#fff" stroke-width="5.5" opacity="0.16"/>`;
 }
 
+function liftHex(hex: string, steps = 2): string {
+  let lifted = hex;
+  for (let step = 0; step < steps; step++) {
+    lifted = lifted.replace(/[\da-f]{2}/gi, (channel) =>
+      Math.round((Number.parseInt(channel, 16) + 255) / 2)
+        .toString(16)
+        .padStart(2, "0"),
+    );
+  }
+  return lifted;
+}
+
 function standardNostrils(colors: SpeciesColors, width: number, y: number): string {
   const lx = f(128 - width * 0.42);
   const rx = f(128 + width * 0.42);
   const dark = isDarkColor(colors.face);
-  // Let the underlying skin tint the highlight on dark muzzles.
+  // Let the coat tint the highlight on dark muzzles while keeping the nostrils readable.
   const pad =
     "M-16 0 C-16 -5 -5 -9 0 -9 C5 -9 16 -5 16 0 Q16 6 8 5 Q4 5 0 8 Q-4 5 -8 5 Q-16 6 -16 0Z";
   return (
-    `<path transform="translate(128 ${y}) scale(${width / 16} 1)" d="${pad}" fill="${dark ? "#fff1df" : colors.nose}" opacity="${dark ? 0.36 : 0.26}"/>` +
+    `<path transform="translate(128 ${y}) scale(${width / 16} 1)" d="${pad}" fill="${dark ? liftHex(colors.furLight) : colors.nose}" opacity="${dark ? 0.36 : 0.26}"/>` +
     `<ellipse cx="${lx}" cy="${y}" rx="4.2" ry="3.2" fill="${INK}" transform="rotate(-14 ${lx} ${y})"/>` +
     `<ellipse cx="${rx}" cy="${y}" rx="4.2" ry="3.2" fill="${INK}" transform="rotate(14 ${rx} ${y})"/>`
   );
