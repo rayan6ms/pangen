@@ -208,6 +208,35 @@ describe("rendered facial details", () => {
     }
   });
 
+  test("v0.7.7 optional refinements preserve the distinctive small-size traits", () => {
+    for (const palette of PRIMATE_PALETTE_IDS) {
+      const proboscis = createPrimateAvatar({ species: "proboscis", palette }).svg;
+      expect(proboscis, `proboscis/${palette}`).toContain('fill="#1c171a"/>');
+      expect(proboscis, `proboscis/${palette}`).not.toContain('rx="4" ry="8"');
+
+      const gibbon = createPrimateAvatar({ species: "gibbon", palette }).svg;
+      expect(gibbon, `gibbon/${palette}`).toContain('stroke-width="2.8"');
+      expect(gibbon, `gibbon/${palette}`).not.toContain('stroke-width="3.6"');
+
+      const openSpider = createPrimateAvatar({
+        species: "spider-monkey",
+        palette,
+        eyes: "bright",
+      }).svg;
+      const closedSpider = createPrimateAvatar({
+        species: "spider-monkey",
+        palette,
+        eyes: "happy",
+      }).svg;
+      expect(openSpider, `spider-monkey/${palette}/bright`).not.toContain(
+        'transform="translate(256 0) scale(-1 1)"',
+      );
+      expect(closedSpider, `spider-monkey/${palette}/happy`).toContain(
+        'transform="translate(256 0) scale(-1 1)"',
+      );
+    }
+  });
+
   test("tarsier brows use palette-matched contrast on midnight and berry coats", () => {
     const midnight = createPrimateAvatar({
       species: "tarsier",

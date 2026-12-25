@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.7] - 2026-12-25
+
+### Fixed
+- Integrated the proboscis monkey's nose bridge with a tapered silhouette that keeps the lower nostrils readable.
+- Softened the gibbon's white face ring while preserving its contrast at avatar size.
+- Refined spider monkey eye patches only for closed-eye expressions, keeping the open-eye spectacle pattern intact.
+
 ## [0.7.6] - 2026-12-21
 
 ### Fixed

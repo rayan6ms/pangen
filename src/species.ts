@@ -315,8 +315,8 @@ export function buildSpeciesGeometry(
           `<path d="M84 112 C84 94 102 90 128 90 C154 90 172 94 172 112 C174 156 160 192 128 192 C96 192 82 156 84 112 Z" fill="${c.face}" stroke="${INK}" stroke-width="3.2"/>`,
         // Iconic big bulbous pear-shaped nose
         nose:
-          `<path d="M121 120 Q128 113 135 120 C139 134 145 146 143 155 Q138 165 128 165 Q118 165 113 155 C111 146 117 134 121 120Z" fill="${c.nose}" stroke="${INK}" stroke-width="3.6"/>` +
-          `<ellipse cx="123" cy="148" rx="4" ry="8" fill="#fff" opacity="0.22" transform="rotate(-10 123 148)"/>` +
+          `<path d="M122 117 C120 127 109 144 111.3 155.5 Q116.4 166.8 128 166.8 Q139.6 166.8 144.7 155.5 C147 144 136 127 134 117Z" fill="${INK}"/>` +
+          `<path d="M122 117 C122 130 113 143 114.7 154.4 Q119.6 163.2 128 163.2 Q136.4 163.2 141.3 154.4 C143 143 134 130 134 117 Q128 113 122 117Z" fill="${c.nose}"/>` +
           `<circle cx="121" cy="157" r="2.6" fill="${isDarkColor(c.nose) ? "#f8fafc" : INK}"/>` +
           `<circle cx="135" cy="157" r="2.6" fill="${isDarkColor(c.nose) ? "#f8fafc" : INK}"/>`,
         front: `<path d="M82 94 Q128 74 174 94 Q162 72 128 68 Q94 72 82 94 Z" fill="${c.furDark}" opacity="0.4"/>`,
@@ -405,8 +405,8 @@ export function buildSpeciesGeometry(
         head:
           `<ellipse cx="128" cy="126" rx="60" ry="60" fill="${c.fur}" stroke="${INK}" stroke-width="4.5"/>` +
           crownSheen(72) +
-          `<path d="M128 81 C165 81 181 100 181 127 C181 157 160 179 128 179 C96 179 75 157 75 127 C75 100 91 81 128 81Z" fill="${c.accent}" stroke="${INK}" stroke-width="3.6"/>` +
-          `<path d="M128 89 C161 89 173 102 173 127 C173 152 155 172 128 172 C101 172 83 152 83 127 C83 102 95 89 128 89Z" fill="${c.face}" stroke="${INK}" stroke-width="3"/>`,
+          `<path d="M128 83 C162 81 179 98 179 124 Q180 138 173 148 L174 144 C167 164 147 178 128 178 C109 178 89 164 82 144 L83 148 Q76 138 77 124 C77 98 94 81 128 83Z" fill="${c.accent}"/>` +
+          `<path d="M128 89 C161 89 173 102 173 127 C173 152 155 172 128 172 C101 172 83 152 83 127 C83 102 95 89 128 89Z" fill="${c.face}" stroke="${INK}" stroke-width="2.8"/>`,
         nose: standardNostrils(c, 13, 138),
         front: "",
         anchors: {
@@ -646,6 +646,16 @@ export function buildSpeciesGeometry(
       };
     }
     case "spider-monkey":
+      const closedEyes = eyes === "happy" || eyes === "sleepy" || eyes === "tears";
+      const eyePatch = (closed: boolean) =>
+        closed
+          ? `<path d="M86 116 C95 101 117 104 120 128 Q120 131 118 131 Q111 131 105 133 C94 136 88 128 86 116Z" fill="${c.accent}" opacity="0.88"/>`
+          : `<path d="M86 113 Q94 99 107 103 Q121 107 120 125 Q118 139 103 137 Q86 135 86 113Z" fill="${c.accent}" opacity="0.88"/>`;
+      const eyePatches =
+        closedEyes || eyes === "wink"
+          ? eyePatch(closedEyes) +
+            `<g transform="translate(256 0) scale(-1 1)">${eyePatch(closedEyes || eyes === "wink")}</g>`
+          : `<path d="M86 113 Q94 99 107 103 Q121 107 120 125 Q118 139 103 137 Q86 135 86 113Z M170 113 Q162 99 149 103 Q135 107 136 125 Q138 139 153 137 Q170 135 170 113Z" fill="${c.accent}" opacity="0.88"/>`;
       return {
         shoulders: standardShoulders(c.fur, c.furLight),
         back: "",
@@ -655,7 +665,7 @@ export function buildSpeciesGeometry(
           `<path d="M73 128 Q73 86 106 74 Q114 60 137 50 L133 62 Q143 56 156 58 Q146 63 148 74 Q183 85 183 128 C183 160 159 186 128 186 C97 186 73 160 73 128Z" fill="${c.fur}" stroke="${INK}" stroke-width="4.5"/>` +
           `<path d="M104 81 Q113 68 132 63 L126 71 Q133 68 144 69 L139 75 Q121 74 104 81Z" fill="${c.furLight}" opacity="0.72"/>` +
           `<path d="M82 126 C82 99 103 88 128 88 C153 88 174 99 174 126 C174 160 154 180 128 180 C102 180 82 160 82 126Z" fill="${c.face}" stroke="${INK}" stroke-width="3.2"/>` +
-          `<path d="M86 113 Q94 99 107 103 Q121 107 120 125 Q118 139 103 137 Q86 135 86 113Z M170 113 Q162 99 149 103 Q135 107 136 125 Q138 139 153 137 Q170 135 170 113Z" fill="${c.accent}" opacity="0.88"/>`,
+          eyePatches,
         nose: standardNostrils(c, 14, 142),
         front: "",
         anchors: {
