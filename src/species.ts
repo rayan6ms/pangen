@@ -119,10 +119,6 @@ function classicPrimateMask(face: string, shadow: string, raised: boolean): stri
   );
 }
 
-function crownSheen(y = 74): string {
-  return `<path d="M96 ${y + 10} Q128 ${y - 6} 160 ${y + 10}" stroke="#fff" stroke-width="5.5" opacity="0.16"/>`;
-}
-
 function liftHex(hex: string, steps = 2): string {
   let lifted = hex;
   for (let step = 0; step < steps; step++) {
@@ -216,17 +212,25 @@ export function buildSpeciesGeometry(
         anchors: { eyeY: 118, eyeScale: 0.96, mouthY: 166, hatY: 54, headRx: 58, earX: 78 },
       };
 
-    case "chimpanzee":
+    case "chimpanzee": {
+      const forehead = raised
+        ? "C82 91 101 82 117 91 Q128 101 139 91 C155 82 174 91 174 114"
+        : "C82 94 101 85 117 95 Q128 105 139 95 C155 85 174 94 174 114";
       return {
         shoulders: standardShoulders(c.fur, c.furLight),
         back: "",
-        ears: roundEars(c.face, c.earInner, 23, 21, 66, 122),
+        ears: pair(
+          `<path d="M76 111 C66 96 41 99 40 119 C39 136 51 146 66 142 Q74 140 78 133Z" fill="${c.face}" stroke="${INK}" stroke-width="4.5"/>` +
+            `<path d="M69 114 C58 104 46 112 47 122 Q48 134 62 135 Q55 131 59 125 Q65 119 69 128Z" fill="${c.earInner}"/>` +
+            `<path d="M52 121 Q53 114 60 116 Q63 117 60 120" stroke="${INK}" stroke-width="2.2" opacity="0.34"/>`,
+        ),
         head:
-          `<ellipse cx="128" cy="126" rx="60" ry="62" fill="${c.fur}" stroke="${INK}" stroke-width="4.5"/>` +
-          crownSheen(72) +
-          classicPrimateMask(c.face, c.faceShadow, raised),
+          `<path d="M68 124 C67 94 84 71 109 66 Q115 58 127 58 L123 63 Q136 56 150 65 C173 72 190 96 188 124 Q189 136 184 146 C175 173 156 189 128 189 C100 189 81 173 72 146 Q67 136 68 124Z" fill="${c.fur}" stroke="${INK}" stroke-width="4.5"/>` +
+          `<path d="M84 96 Q95 71 128 68 L120 73 Q134 68 151 76 Q129 74 110 85 L114 80 Q96 83 84 96Z" fill="${c.furLight}" opacity="0.32"/>` +
+          `<path d="M82 114 ${forehead} C174 128 166 131 170 145 C176 163 156 184 128 184 C100 184 80 163 86 145 C90 131 82 128 82 114Z" fill="${c.face}" stroke="${INK}" stroke-width="2.6"/>` +
+          `<path d="M87 147 C90 166 108 178 128 178 C148 178 166 166 169 147 C172 164 153 182 128 182 C103 182 84 164 87 147Z" fill="${c.faceShadow}" opacity="0.28"/>`,
         nose: standardNostrils(c, 17, 142),
-        front: `<path d="M112 66 Q124 52 134 64 Q142 54 148 68" fill="${c.fur}" stroke="${INK}" stroke-width="4"/>`,
+        front: "",
         anchors: {
           maskTop: 89,
           compactBrowY: 97.5,
@@ -240,22 +244,27 @@ export function buildSpeciesGeometry(
           earLobe: [75, 140],
         },
       };
+    }
 
     case "bonobo":
       return {
         shoulders: standardShoulders(c.fur, c.furLight),
         back: "",
         ears: roundEars(c.fur, c.earInner, 17, 18, 63, 126),
+        // The two sweeps meet at the part and fall into the sideburns.
         head:
-          `<path d="M128 72 C99 60 70 85 70 127 C70 163 95 188 128 188 C161 188 186 163 186 127 C186 85 157 60 128 72Z" fill="${c.fur}" stroke="${INK}" stroke-width="4.5"/>` +
-          `<path d="M86 116 C86 98 104 92 128 92 C152 92 170 98 170 116 C170 156 156 184 128 184 C100 184 86 156 86 116 Z" fill="${c.face}" stroke="${INK}" stroke-width="3.2"/>` +
-          `<ellipse cx="98" cy="144" rx="8" ry="5" fill="${c.accent}" opacity="0.35"/>` +
-          `<ellipse cx="158" cy="144" rx="8" ry="5" fill="${c.accent}" opacity="0.35"/>`,
+          `<path d="M128 72 C105 60 76 77 71 104 Q67 122 74 143 Q79 165 96 178 Q110 189 128 189 Q146 189 160 178 Q177 165 182 143 Q189 122 185 104 C180 77 151 60 128 72Z" fill="${c.fur}" stroke="${INK}" stroke-width="4.5"/>` +
+          pair(
+            `<path d="M126 77 Q95 69 79 107 Q85 98 94 94 L88 103 Q98 94 112 89 L107 88 Q118 85 126 77Z" fill="${c.furLight}" opacity="0.38"/>`,
+          ) +
+          `<path d="M128 96 C114 89 86 93 85 115 C84 129 93 137 93 149 C92 167 106 184 128 184 C150 184 164 167 163 149 C163 137 172 129 171 115 C170 93 142 89 128 96Z" fill="${c.face}" stroke="${c.furDark}" stroke-width="2.6"/>` +
+          `<path d="M95 149 C98 167 111 179 128 179 C145 179 158 167 161 149 C162 166 149 182 128 182 C107 182 94 166 95 149Z" fill="${c.faceShadow}" opacity="0.32"/>`,
         nose: standardNostrils(c, 14, 142),
-        // Signature center-parted sleek bonobo bangs
-        front: `<path d="M78 110 Q86 71 125 77 Q115 84 98 90 L103 85 Q90 91 78 110Z M178 110 Q170 71 131 77 Q141 84 158 90 L153 85 Q166 91 178 110Z" fill="${c.furLight}" opacity="0.84"/>`,
+        front: "",
         anchors: {
           maskTop: 93,
+          browDrop: 4,
+          browInset: 4,
           eyeY: 120,
           eyeScale: 1,
           mouthY: 164,
@@ -401,12 +410,11 @@ export function buildSpeciesGeometry(
         shoulders: standardShoulders(c.fur, c.furLight),
         back: "",
         ears: roundEars(c.fur, c.earInner, 11, 13, 60, 126),
-        // Iconic bright white ring around round dark face
+        // The pale fur fans out at the cheeks and narrows below the chin.
         head:
-          `<ellipse cx="128" cy="126" rx="60" ry="60" fill="${c.fur}" stroke="${INK}" stroke-width="4.5"/>` +
-          crownSheen(72) +
-          `<path d="M128 83 C162 81 179 98 179 124 Q180 138 173 148 L174 144 C167 164 147 178 128 178 C109 178 89 164 82 144 L83 148 Q76 138 77 124 C77 98 94 81 128 83Z" fill="${c.accent}"/>` +
-          `<path d="M128 89 C161 89 173 102 173 127 C173 152 155 172 128 172 C101 172 83 152 83 127 C83 102 95 89 128 89Z" fill="${c.face}" stroke="${INK}" stroke-width="2.8"/>`,
+          `<path d="M67 125 C67 88 90 65 128 65 C166 65 189 88 189 125 Q190 141 181 155 C168 177 150 188 128 188 C106 188 88 177 75 155 Q66 141 67 125Z" fill="${c.fur}" stroke="${INK}" stroke-width="4.5"/>` +
+          `<path d="M128 83 C101 77 79 95 76 122 L80 117 Q74 138 89 155 L88 149 Q104 178 128 179 Q152 178 168 149 L167 155 Q182 138 176 117 L180 122 C177 95 155 77 128 83Z" fill="${c.accent}" opacity="0.84"/>` +
+          `<path d="M128 93 C109 86 85 94 85 117 C85 136 95 139 99 153 C103 166 115 174 128 174 C141 174 153 166 157 153 C161 139 171 136 171 117 C171 94 147 86 128 93Z" fill="${c.face}" stroke="${c.faceShadow}" stroke-width="2.8"/>`,
         nose: standardNostrils(c, 13, 138),
         front: "",
         anchors: {

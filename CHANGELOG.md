@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.8] - 2026-12-26
+
+### Fixed
+- Tapered the gibbon's pale face frame around the cheeks and chin.
+- Softened the bonobo's center part and integrated the chimpanzee's crown tuft and ear folds into its silhouette.
+- Removed cheek spots and kept the skin tone even between the eyes and muzzle, with subtle shading along the jaw.
+
 ## [0.7.7] - 2026-12-25
 
 ### Fixed

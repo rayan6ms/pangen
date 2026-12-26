@@ -394,6 +394,36 @@ describe("rendered facial details", () => {
     }
   });
 
+  test("gibbon cheek fur frames the dark muzzle across palettes", () => {
+    for (const palette of PRIMATE_PALETTE_IDS) {
+      const image = avatar({ species: "gibbon", palette });
+      const chin = luminance(image, 128, 171);
+      for (const x of [83, 89, 166, 172]) {
+        expect(contrast(luminance(image, x, 140), chin), palette).toBeGreaterThan(4.5);
+      }
+      expect(contrast(luminance(image, 128, 177), chin), palette).toBeGreaterThan(4.5);
+    }
+  });
+
+  test("gibbon, bonobo and chimpanzee keep the face tone from the eyes to the muzzle", () => {
+    for (const species of ["gibbon", "bonobo", "chimpanzee"] as const) {
+      for (const palette of PRIMATE_PALETTE_IDS) {
+        const image = avatar({ species, palette, eyes: "bright", mouth: "smile" });
+        const face = resolveSpeciesColors(PRIMATE_SPECIES_MAP[species].natural, palette).face;
+        const tone = hexLuminance(face);
+        // Sample both cheeks clear of the eye outlines and nostril pad.
+        for (const x of [103, 108, 147, 152]) {
+          for (let y = 134; y <= 150; y++) {
+            expect(luminance(image, x, y), `${species}/${palette} at ${x},${y}`).toBeCloseTo(
+              tone,
+              3,
+            );
+          }
+        }
+      }
+    }
+  });
+
   test("a gibbon's yawn leaves space between the nose and chin ring", () => {
     const image = avatar({ species: "gibbon", mouth: "yawn" });
     for (const row of [147, 170]) expect(luminance(image, 128, row)).toBeLessThan(0.1);
