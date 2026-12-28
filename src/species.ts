@@ -38,6 +38,10 @@ export type SpeciesGeometry = {
     browOutline?: boolean;
     /** Top of the face mask at the brow, where raised brows cross onto the coat. */
     maskTop?: number;
+    /** Color token behind brows lifted above `maskTop` (defaults to `"fur"`). */
+    foreheadSurface?: "fur" | "accent";
+    /** Top Y of a static `browRidge` so frames and headwear clear it. */
+    browRidgeTop?: number;
     mouthY: number;
     cheekY?: number;
     hatY: number;
@@ -58,6 +62,8 @@ export type SpeciesGeometry = {
     eyeBack?: string;
     /** Which color token sits behind the eyes (used to compute WCAG contrast + chill eyelid fill). */
     eyeSurface?: "face" | "accent";
+    /** Override color token for `chill`/`side-eye` eyelids when `eyeSurface` is an iris rather than skin. */
+    eyelidSurface?: "face" | "accent";
     /** Which color token sits behind the mouth (used to compute WCAG contrast). */
     mouthSurface?: "face" | "accent";
   };
@@ -154,6 +160,8 @@ export function buildSpeciesGeometry(
   switch (species) {
     case "gorilla": {
       const highlight = needsBrowHighlight(c.fur);
+      const ridgeHighlight =
+        highlight && hexLuminance(c.furLight) < 0.08 ? liftHex(c.furLight) : c.furLight;
       return {
         shoulders:
           `<path d="M36 260 C40 202 78 186 128 186 C178 186 216 202 220 260 Z" fill="${c.fur}" stroke="${INK}" stroke-width="4.5"/>` +
@@ -175,10 +183,11 @@ export function buildSpeciesGeometry(
           `<ellipse cx="138" cy="144" rx="5.2" ry="3.8" fill="${INK}" transform="rotate(12 138 144)"/>`,
         front: "",
         browRidge:
-          `<path d="M82 104 Q104 94 128 100 Q152 94 174 104" stroke="${highlight ? c.furLight : c.furDark}" stroke-width="7.5"${highlight ? ' opacity="0.55"' : ""}/>` +
+          `<path d="M82 104 Q104 94 128 100 Q152 94 174 104" stroke="${highlight ? ridgeHighlight : c.furDark}" stroke-width="7.5"${highlight ? ' opacity="0.55"' : ""}/>` +
           `<path d="M84 103 Q104 94 128 100 Q152 94 172 103" stroke="${INK}" stroke-width="3.2"/>`,
         anchors: {
           maskTop: 96,
+          browRidgeTop: 94,
           eyeY: 120,
           eyeScale: 0.96,
           mouthY: 168,
@@ -209,7 +218,15 @@ export function buildSpeciesGeometry(
           `<ellipse cx="136" cy="143" rx="4.3" ry="3.2" fill="${INK}"/>`,
         // Wild shaggy ginger crown tufts
         front: `<path d="M76 94 Q95 63 135 66 L122 73 Q148 64 175 86 Q152 77 139 81 L145 77 Q127 79 114 85 L117 79 Q96 80 76 94Z" fill="${c.furLight}" opacity="0.85"/>`,
-        anchors: { eyeY: 118, eyeScale: 0.96, mouthY: 166, hatY: 54, headRx: 58, earX: 78 },
+        anchors: {
+          maskTop: 91,
+          eyeY: 118,
+          eyeScale: 0.96,
+          mouthY: 166,
+          hatY: 54,
+          headRx: 58,
+          earX: 78,
+        },
       };
 
     case "chimpanzee": {
@@ -232,7 +249,7 @@ export function buildSpeciesGeometry(
         nose: standardNostrils(c, 17, 142),
         front: "",
         anchors: {
-          maskTop: 89,
+          maskTop: 90,
           compactBrowY: 97.5,
           browOutline: false,
           eyeY: 118,
@@ -330,7 +347,7 @@ export function buildSpeciesGeometry(
           `<circle cx="135" cy="157" r="2.6" fill="${isDarkColor(c.nose) ? "#f8fafc" : INK}"/>`,
         front: `<path d="M82 94 Q128 74 174 94 Q162 72 128 68 Q94 72 82 94 Z" fill="${c.furDark}" opacity="0.4"/>`,
         anchors: {
-          maskTop: 91,
+          maskTop: 94,
           eyeY: 114,
           eyeScale: 0.96,
           mouthY: 176,
@@ -391,8 +408,9 @@ export function buildSpeciesGeometry(
           `<circle cx="121" cy="145" r="3.4" fill="${INK}"/>` +
           `<circle cx="135" cy="145" r="3.4" fill="${INK}"/>`,
         front: "",
-        browRidge: `<path d="M96 97 Q107 92 119 97 M137 97 Q149 92 160 97" stroke="${c.furDark}" stroke-width="4.6"/>`,
+        browRidge: `<path d="M96 97 Q107 92 119 97 M137 97 Q149 92 160 97" stroke="${needsBrowHighlight(c.face) ? liftHex(c.furLight) : c.furDark}" stroke-width="4.6"/>`,
         anchors: {
+          browRidgeTop: 90,
           eyeY: 116,
           eyeScale: 0.96,
           mouthY: 169,
@@ -446,6 +464,8 @@ export function buildSpeciesGeometry(
         front: `<path d="M81 99 C85 84 102 73 128 78 C154 73 171 84 175 99 Q167 91 161 90 L163 93 Q144 84 128 89 Q112 84 93 93 L95 90 Q89 91 81 99Z" fill="${c.accent}"/>`,
         anchors: {
           compactBrowY: 98,
+          maskTop: 92,
+          foreheadSurface: "accent",
           eyeY: 120,
           eyeScale: 0.98,
           mouthY: 164,
@@ -553,7 +573,7 @@ export function buildSpeciesGeometry(
           eyeScale: 1.02,
           compactBrowY: 98,
           browOutline: false,
-          maskTop: 89,
+          maskTop: 91,
           mouthY: 164,
           hatY: 64,
           headRx: 52,
@@ -638,7 +658,7 @@ export function buildSpeciesGeometry(
         })(),
         front: "",
         anchors: {
-          maskTop: 90,
+          maskTop: 93,
           compactBrowY: 97.5,
           browOutline: false,
           eyeY: 118,
@@ -691,7 +711,7 @@ export function buildSpeciesGeometry(
       };
 
     case "lemur": {
-      const tail = "M178 250 C216 233 234 194 221 169";
+      const tail = "M168 234 C194 216 212 186 206 164";
       const contour =
         "M72 122 C72 86 96 70 128 70 C160 70 184 86 184 122 C184 158 156 188 128 188 C100 188 72 158 72 122 Z";
       return {
@@ -762,11 +782,12 @@ export function buildSpeciesGeometry(
           browInset: 8,
           browDrop: 2,
           eyeSurface: "accent",
+          eyelidSurface: "face",
           mouthY: 164,
           cheekY: 151,
           hatY: 70,
           headRx: 55,
-          earX: 74,
+          earX: 78,
           earLobe: [82, 148],
           eyeBack: iris(101, closed) + iris(155, closed || eyes === "wink"),
         },

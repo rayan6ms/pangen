@@ -1,4 +1,4 @@
-import { createPrimateAvatar } from "./render.js";
+import { createPrimateAvatar, stripInvalidXmlChars } from "./render.js";
 import { PRIMATE_SPECIES_MAP } from "./species-meta.js";
 import type { PrimateAvatarResult, PrimateCreateOptions } from "./types.js";
 import { MAX_SVG_SIZE } from "./validate.js";
@@ -141,21 +141,35 @@ export class PangenAvatarElement extends BaseElement {
           shadowRoot?: {
             append(...nodes: unknown[]): void;
             replaceChildren?(...nodes: unknown[]): void;
+            querySelector?(selector: string): unknown;
           } | null;
         }
       ).shadowRoot;
       const shadow = existing ?? this.attachShadow({ mode: "open" });
-      this.#style = document.createElement("style");
-      const img = document.createElement("img");
-      img.setAttribute("part", "img");
-      img.setAttribute("width", "256");
-      img.setAttribute("height", "256");
-      if (existing && typeof shadow.replaceChildren === "function") {
-        shadow.replaceChildren(this.#style, img);
+      const existingStyle =
+        typeof existing?.querySelector === "function"
+          ? (existing.querySelector("style") as HTMLStyleElement | null)
+          : null;
+      const existingImg =
+        typeof existing?.querySelector === "function"
+          ? (existing.querySelector('img[part="img"]') as HTMLImageElement | null)
+          : null;
+      if (existingStyle && existingImg) {
+        this.#style = existingStyle;
+        this.#img = existingImg;
       } else {
-        shadow.append(this.#style, img);
+        this.#style = document.createElement("style");
+        const img = document.createElement("img");
+        img.setAttribute("part", "img");
+        img.setAttribute("width", "256");
+        img.setAttribute("height", "256");
+        if (existing && typeof shadow.replaceChildren === "function") {
+          shadow.replaceChildren(this.#style, img);
+        } else {
+          shadow.append(this.#style, img);
+        }
+        this.#img = img;
       }
-      this.#img = img;
     }
   }
 
@@ -405,15 +419,26 @@ export class PangenAvatarElement extends BaseElement {
     if (borderColor) {
       const width = borderWidthRaw ? Number(borderWidthRaw) : undefined;
       opts.border =
-        width !== undefined && Number.isFinite(width) ? { color: borderColor, width } : borderColor;
+        width !== undefined && Number.isFinite(width) && width > 0
+          ? { color: borderColor, width }
+          : borderColor;
     }
 
     const size = sizeRaw ? Number(sizeRaw) : undefined;
     if (size !== undefined && Number.isFinite(size) && size > 0) {
       opts.size = Math.min(MAX_SVG_SIZE, Math.max(1, Math.round(size)));
     }
-    const dimensions = opts.size ? `width:${opts.size}px;height:${opts.size}px` : "";
-    const styleText = `:host{display:inline-block;line-height:0;aspect-ratio:1;${dimensions}}img{display:block;width:100%;height:100%}`;
+    const extraHostRules = [
+      opts.size ? `width:${opts.size}px;height:${opts.size}px` : "",
+      shape === "circle"
+        ? "border-radius:50%;overflow:hidden"
+        : shape === "rounded"
+          ? "border-radius:18.75%;overflow:hidden"
+          : "",
+    ]
+      .filter(Boolean)
+      .join(";");
+    const styleText = `:host{display:inline-block;line-height:0;aspect-ratio:1${extraHostRules ? `;${extraHostRules}` : ""}}img{display:block;width:100%;height:100%}`;
     if (styleText !== this.#lastStyle) {
       this.#lastStyle = styleText;
       this.#style.textContent = styleText;
@@ -425,7 +450,11 @@ export class PangenAvatarElement extends BaseElement {
       this.#lastSvg = result.svg;
       this.#img.src = result.toDataUri();
     }
-    const alt = title ?? `${PRIMATE_SPECIES_MAP[result.config.species].labelEn} avatar`;
+    const cleanTitle = title !== undefined ? stripInvalidXmlChars(title) : undefined;
+    const alt =
+      cleanTitle !== undefined
+        ? cleanTitle
+        : `${PRIMATE_SPECIES_MAP[result.config.species].labelEn} avatar`;
     if (alt !== this.#lastAlt) {
       this.#lastAlt = alt;
       this.#img.alt = alt;

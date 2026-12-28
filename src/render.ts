@@ -53,7 +53,7 @@ import {
   validOrFallback,
 } from "./validate.js";
 
-function stripInvalidXmlChars(text: string): string {
+export function stripInvalidXmlChars(text: string): string {
   let cleaned = "";
   let start = 0;
   for (let i = 0; i < text.length; i += 1) {
@@ -346,7 +346,12 @@ function renderResolvedSvg(safe: PrimateConfig, opts?: PrimateRenderOptions): st
   const meta = PRIMATE_SPECIES_MAP[safe.species];
   const resolvedColors = resolveSpeciesColors(meta.natural, safe.palette);
   const colors = applyColorOverrides(resolvedColors, renderOpts.colors);
-  const geom = buildSpeciesGeometry(safe.species, colors, safe.eyes);
+  const opaqueLenses = safe.glasses === "pixel" || safe.glasses === "shades";
+  const geomEyes =
+    opaqueLenses && safe.eyes !== "curious" && safe.eyes !== "fierce" && safe.eyes !== "tears"
+      ? "bright"
+      : safe.eyes;
+  const geom = buildSpeciesGeometry(safe.species, colors, geomEyes);
   const {
     eyeY,
     eyeScale,
@@ -362,10 +367,13 @@ function renderResolvedSvg(safe: PrimateConfig, opts?: PrimateRenderOptions): st
     wideShoulders = false,
     eyeBack,
     eyeSurface = "face",
+    eyelidSurface = eyeSurface,
     mouthSurface = "face",
   } = geom.anchors;
 
   const eyeSurfaceHex = eyeSurface === "accent" ? colors.accent : colors.face;
+  const eyelidFillHex = eyelidSurface === "accent" ? colors.accent : colors.face;
+  const cheekSurfaceHex = cheekSurface === "accent" ? colors.accent : colors.face;
   const darkFace = isDarkColor(colors.face);
   const darkEyes = eyeSurface === "face" ? darkFace : isDarkColor(eyeSurfaceHex);
   const darkMouth = mouthSurface === "face" ? darkFace : isDarkColor(colors.accent);
@@ -404,8 +412,13 @@ function renderResolvedSvg(safe: PrimateConfig, opts?: PrimateRenderOptions): st
 
   const defsClip = safeClipMode === "defs" ? shapeClipDefs(safeShape) : null;
   const clipAttr = defsClip ? "" : shapeClipAttr(safeShape);
-  const opaqueLenses = safe.glasses === "pixel" || safe.glasses === "shades";
-  const hasAnimatedTarget = animate && (!opaqueLenses || safe.headwear === "halo");
+  const blinks =
+    animate &&
+    !opaqueLenses &&
+    safe.eyes !== "happy" &&
+    safe.eyes !== "sleepy" &&
+    safe.eyes !== "tears";
+  const hasAnimatedTarget = blinks || (animate && safe.headwear === "halo");
   const styleTag = hasAnimatedTarget ? ANIMATE_STYLE : "";
 
   const isCheekAccessory = safe.accessory === "bandaid";
@@ -414,7 +427,7 @@ function renderResolvedSvg(safe: PrimateConfig, opts?: PrimateRenderOptions): st
   const withMedal = safe.accessory === "collar";
   const ribbon = withMedal ? renderMedalRibbon(accentCss, longRuff) : "";
   const cheekAccessory = isCheekAccessory
-    ? renderAccessory(safe.accessory, accentCss, cheekY, mouthProp, faceRx)
+    ? renderAccessory(safe.accessory, accentCss, Math.max(cheekY, eyeY + 23), mouthProp, faceRx)
     : "";
   const outfitMarkup = renderOutfit(
     safe.outfit,
@@ -436,6 +449,8 @@ function renderResolvedSvg(safe: PrimateConfig, opts?: PrimateRenderOptions): st
     accentCss,
     isCheekAccessory,
     mouthProp,
+    eyeScale,
+    cheekSurfaceHex,
   );
   const parseBgOverride = (raw: unknown): "transparent" | string | null =>
     isTransparentBg(raw) ? "transparent" : normalizeHex6(raw);
@@ -454,6 +469,18 @@ function renderResolvedSvg(safe: PrimateConfig, opts?: PrimateRenderOptions): st
     ? "none"
     : validOrFallback<PrimateBackgroundStyle>(renderOpts.bgStyle, BG_STYLE_SET, fallbackBgStyle);
 
+  const eyeGroupInner =
+    (opaqueLenses ? "" : (eyeBack ?? "")) +
+    renderEyes(safe.eyes, eyeY, eyeScale, darkEyes, eyelidFillHex, false, opaqueLenses);
+  const eyeLayer = blinks
+    ? `<g class="pg-eyes" style="transform-origin:128px ${eyeY}px">${eyeGroupInner}</g>`
+    : eyeGroupInner;
+  const browRidgeMarkup = geom.browRidge
+    ? forehead.ridgeDy
+      ? `<g transform="translate(0 ${forehead.ridgeDy})">${geom.browRidge}</g>`
+      : geom.browRidge
+    : "";
+
   const character =
     (geom.tail ?? "") +
     neck +
@@ -464,12 +491,11 @@ function renderResolvedSvg(safe: PrimateConfig, opts?: PrimateRenderOptions): st
     geom.ears +
     geom.head +
     earringMarkup +
-    (opaqueLenses ? "" : (eyeBack ?? "")) +
-    renderEyes(safe.eyes, eyeY, eyeScale, darkEyes, eyeSurfaceHex, animate, opaqueLenses) +
+    eyeLayer +
     renderMouth(safe.mouth, mouthY, darkMouth) +
     geom.nose +
     geom.front +
-    (renderBrows(safe.eyes, forehead.top, geom.anchors, colors) || geom.browRidge || "") +
+    (renderBrows(safe.eyes, forehead.top, geom.anchors, colors) || browRidgeMarkup) +
     (safe.faceDetail === "sweat-drop" ? "" : faceDetailMarkup) +
     cheekAccessory +
     renderGlasses(safe.glasses, eyeY, headRx, eyeScale, accentCss, {

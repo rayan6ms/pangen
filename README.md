@@ -149,32 +149,34 @@ Works natively in plain HTML, React 19, Vue, Svelte, Astro, HTMX, Rails, or Djan
 | `@rayan6ms/pangen` | Full generator, roster, presets, metadata, serializer, `svgToPngBlob` | Default entry point |
 | `@rayan6ms/pangen/element` | `<pangen-avatar>` Custom Element (`PangenAvatarElement`, `definePangenElement`) | Framework-agnostic Web Component |
 | `@rayan6ms/pangen/presets` | `PRIMATE_PRESETS`, `DEFAULT_PRIMATE_CONFIG` | Curated 20-species presets (~5 KB) |
-| `@rayan6ms/pangen/meta` | `PRIMATE_SPECIES_LIST`, `PRIMATE_SPECIES_MAP`, `PRIMATE_*_OPTIONS` | Picker labels & swatches without SVG renderer (~10 KB) |
-| `@rayan6ms/pangen/serialize` | `parsePrimateConfig`, `serializePrimateConfig`, `isPrimateAvatarId` | Lightweight backend ID validation (~3 KB) |
+| `@rayan6ms/pangen/meta` | `PRIMATE_SPECIES_LIST`, `PRIMATE_SPECIES_MAP`, `PRIMATE_*_OPTIONS` | Picker labels & swatches without SVG renderer (~12 KB) |
+| `@rayan6ms/pangen/serialize` | `parsePrimateConfig`, `serializePrimateConfig`, `isPrimateAvatarId` | Lightweight backend ID validation (~4 KB) |
 | `@rayan6ms/pangen/schema.json` | Canonical JSON allowlists & version | Language-agnostic validation (Rust, Go, Python, etc.) |
 
 ## CLI
 
+Run `pangen` directly after installing `@rayan6ms/pangen`, or invoke it on demand with `npx -p @rayan6ms/pangen pangen`:
+
 ```bash
 # Generate deterministic SVG to stdout or file
-npx pangen "player-42" -o avatar.svg
+npx -p @rayan6ms/pangen pangen "player-42" -o avatar.svg
 
 # Customize traits, shape, ring border, accent tint, and animation
-npx pangen --species tarsier --headwear wizard --accent-color 6366f1 --bg transparent --shape circle --border f5b82e --animate -o tarsier.svg
+npx -p @rayan6ms/pangen pangen --species tarsier --headwear wizard --accent-color 6366f1 --bg transparent --shape circle --border f5b82e --animate -o tarsier.svg
 
 # Constrained seeded generation
-npx pangen "player-42" --group new-world --bg-tone dark --natural-only --no-glasses
+npx -p @rayan6ms/pangen pangen "player-42" --group new-world --bg-tone dark --natural-only --no-glasses
 
 # Print compact serialized ID, UTF-8 Data URI, or Base64 Data URI
-npx pangen "player-42" --print-id
-npx pangen "player-42" --data-uri
-npx pangen "player-42" --base64
+npx -p @rayan6ms/pangen pangen "player-42" --print-id
+npx -p @rayan6ms/pangen pangen "player-42" --data-uri
+npx -p @rayan6ms/pangen pangen "player-42" --base64
 
 # Generate from a curated preset (with optional overrides)
-npx pangen --preset primate-tarsier --headwear wizard -o tarsier.svg
+npx -p @rayan6ms/pangen pangen --preset primate-tarsier --headwear wizard -o tarsier.svg
 
 # List valid values for any trait
-npx pangen --list headwear
+npx -p @rayan6ms/pangen pangen --list headwear
 ```
 
 ## API Reference

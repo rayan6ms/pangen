@@ -54,7 +54,9 @@ function fits(species: PrimateSpeciesId, slot: Slot, value: string): boolean {
     case "accessory":
       return (
         value !== "bandaid" ||
-        !["mandrill", "emperor-tamarin", "proboscis", "gibbon", "tarsier"].includes(species)
+        !["gorilla", "mandrill", "emperor-tamarin", "proboscis", "gibbon", "tarsier"].includes(
+          species,
+        )
       );
     case "faceDetail":
       if (species === "mandrill" || species === "emperor-tamarin") return value === "sweat-drop";

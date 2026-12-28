@@ -2,8 +2,10 @@ import { Resvg } from "@resvg/resvg-js";
 import { describe, expect, test } from "bun:test";
 import {
   fitForehead,
+  renderAccessory,
   renderBrows,
   renderEyes,
+  renderFaceDetail,
   renderGlasses,
   renderHeadwear,
   renderMouth,
@@ -85,25 +87,237 @@ describe("rendered facial details", () => {
     });
   }
 
-  test("raised and fierce brows use the local palette across masks and coats", () => {
+  test("raised and fierce brows use the local palette and stay legible against rendered pixels", () => {
     for (const species of PRIMATE_SPECIES_IDS) {
       for (const palette of PRIMATE_PALETTE_IDS) {
         const colors = resolveSpeciesColors(PRIMATE_SPECIES_MAP[species].natural, palette);
-        const { anchors } = buildSpeciesGeometry(species, colors);
-        const { maskTop } = anchors;
         for (const eyes of ["curious", "fierce"] as const) {
+          const { anchors } = buildSpeciesGeometry(species, colors, eyes);
+          const { maskTop = 0, compactBrowY, foreheadSurface = "fur" } = anchors;
           for (const glasses of ["none", "round"] as const) {
             const label = `${species}/${palette}/${eyes}/${glasses}`;
             const { top } = fitForehead(eyes, glasses, "none", anchors);
             const brows = renderBrows(eyes, top, anchors, colors);
             expect(brows, label).not.toMatch(/stroke="(?:#fff|#f8fafc)"/);
             const core = [...brows.matchAll(/stroke="(#[a-f0-9]+)"/g)].at(-1)![1]!;
-            const surface = top! + 2 < (maskTop ?? 0) ? colors.fur : colors.face;
+            const browMidY =
+              top! +
+              (eyes === "fierce"
+                ? compactBrowY !== undefined
+                  ? 2
+                  : 2.5
+                : compactBrowY !== undefined
+                  ? 0.5
+                  : 1.5);
+            const onFur = maskTop > 0 && browMidY < maskTop;
+            const furSurface = foreheadSurface === "accent" ? colors.accent : colors.fur;
+            const surface = onFur ? furSurface : colors.face;
             expect(
               contrast(hexLuminance(core), hexLuminance(surface)),
               label,
             ).toBeGreaterThanOrEqual(3);
           }
+        }
+      }
+    }
+
+    // Verify actual rasterized pixel contrast on previously failing hairline/band cases
+    for (const [species, palette, eyes, glasses] of [
+      ["chimpanzee", "natural", "curious", "round"],
+      ["squirrel-monkey", "midnight", "curious", "round"],
+      ["squirrel-monkey", "midnight", "curious", "shades"],
+      ["marmoset", "midnight", "curious", "round"],
+      ["proboscis", "midnight", "curious", "none"],
+      ["colobus", "golden", "curious", "round"],
+      ["orangutan", "golden", "curious", "round"],
+    ] as const) {
+      const colors = resolveSpeciesColors(PRIMATE_SPECIES_MAP[species].natural, palette);
+      const geom = buildSpeciesGeometry(species, colors, eyes);
+      const bg = layer(geom.back + geom.ears + geom.head + geom.front);
+      const { top } = fitForehead(eyes, glasses, "none", geom.anchors);
+      const brows = renderBrows(eyes, top, geom.anchors, colors);
+      const core = [...brows.matchAll(/stroke="(#[a-f0-9]+)"/g)].at(-1)![1]!;
+      const corePath = brows.match(/d="([^"]+)"/)![1]!;
+      const browPixels = layer(`<path d="${corePath}" stroke="${core}" stroke-width="4"/>`);
+      const coreLum = hexLuminance(core);
+      let low = 0;
+      let total = 0;
+      for (let i = 0; i < browPixels.length; i += 4) {
+        if (browPixels[i + 3]! > 200 && bg[i + 3]! > 200) {
+          total += 1;
+          if (contrast(coreLum, hexLuminance(bg.toString("hex", i, i + 3))) < 2.5) low += 1;
+        }
+      }
+      expect(low / total, `${species}/${palette}/${eyes}/${glasses}`).toBeLessThan(0.4);
+    }
+  });
+
+  test("gorilla and baboon static brow ridges clear glasses and headwear", () => {
+    for (const species of ["gorilla", "baboon"] as const) {
+      const colors = PRIMATE_SPECIES_MAP[species].natural;
+      const geom = buildSpeciesGeometry(species, colors, "bright");
+      for (const glasses of PRIMATE_GLASSES_IDS) {
+        if (glasses === "none") continue;
+        const fit = fitForehead("bright", glasses, "none", geom.anchors);
+        const ridge = layer(
+          fit.ridgeDy
+            ? `<g transform="translate(0 ${fit.ridgeDy})">${geom.browRidge}</g>`
+            : geom.browRidge!,
+        );
+        const frames = layer(
+          renderGlasses(glasses, geom.anchors.eyeY, geom.anchors.headRx, geom.anchors.eyeScale),
+        );
+        expect(overlap(ridge, frames), `${species}/${glasses}`).toBe(0);
+      }
+      for (const headwear of PRIMATE_HEADWEAR_IDS) {
+        if (headwear === "none") continue;
+        const fit = fitForehead("bright", "none", headwear, geom.anchors);
+        const ridge = layer(geom.browRidge!);
+        const hat = layer(
+          renderHeadwear(headwear, fit.hatY, geom.anchors.headRx, geom.anchors.earX, undefined, {
+            headphoneY: geom.anchors.headphoneY,
+          }),
+        );
+        expect(overlap(ridge, hat), `${species}/${headwear}`).toBe(0);
+      }
+    }
+  });
+
+  test("war-paint maintains contrast across all 120 species x palette combinations", () => {
+    for (const species of PRIMATE_SPECIES_IDS) {
+      for (const palette of PRIMATE_PALETTE_IDS) {
+        const colors = resolveSpeciesColors(PRIMATE_SPECIES_MAP[species].natural, palette);
+        const geom = buildSpeciesGeometry(species, colors);
+        const {
+          eyeY,
+          mouthY,
+          headRx = 58,
+          faceRx = 45,
+          cheekY = Math.round((eyeY + mouthY) / 2),
+          cheekSurface = "face",
+          eyeScale,
+        } = geom.anchors;
+        const cheekHex = cheekSurface === "accent" ? colors.accent : colors.face;
+        const bg = layer(geom.back + geom.ears + geom.head + geom.nose + geom.front);
+        const paint = layer(
+          renderFaceDetail(
+            "war-paint",
+            eyeY,
+            cheekY,
+            headRx,
+            faceRx,
+            isDarkColor(cheekHex),
+            undefined,
+            false,
+            false,
+            eyeScale,
+            cheekHex,
+          ),
+        );
+        let low = 0;
+        let total = 0;
+        for (let i = 0; i < paint.length; i += 4) {
+          if (paint[i + 3]! > 200 && bg[i + 3]! > 200) {
+            total += 1;
+            const fl = hexLuminance(paint.toString("hex", i, i + 3));
+            const bl = hexLuminance(bg.toString("hex", i, i + 3));
+            if (contrast(fl, bl) < 2) low += 1;
+          }
+        }
+        expect(low / total, `${species}/${palette}`).toBeLessThanOrEqual(0.5);
+      }
+    }
+  });
+
+  test("sweat-drop, tarsier headphones, cheek props, and lemur tail stay free of collisions and clipping", () => {
+    for (const species of ["golden-tamarin", "tarsier"] as const) {
+      const geom = buildSpeciesGeometry(species, PRIMATE_SPECIES_MAP[species].natural);
+      const {
+        eyeY,
+        eyeScale,
+        mouthY,
+        headRx = 58,
+        faceRx = 45,
+        cheekY = Math.round((eyeY + mouthY) / 2),
+      } = geom.anchors;
+      const drop = layer(
+        renderFaceDetail(
+          "sweat-drop",
+          eyeY,
+          cheekY,
+          headRx,
+          faceRx,
+          false,
+          undefined,
+          false,
+          false,
+          eyeScale,
+        ),
+      );
+      const eyes = layer((geom.anchors.eyeBack ?? "") + renderEyes("wide", eyeY, eyeScale));
+      expect(overlap(drop, eyes), `${species} sweat-drop`).toBe(0);
+    }
+
+    const tarsier = buildSpeciesGeometry("tarsier", PRIMATE_SPECIES_MAP.tarsier.natural);
+    const headphones = layer(
+      renderHeadwear(
+        "headphones",
+        tarsier.anchors.hatY,
+        tarsier.anchors.headRx,
+        tarsier.anchors.earX,
+      ),
+    );
+    for (const glasses of ["shades", "heart", "pixel"] as const) {
+      const frames = layer(
+        renderGlasses(
+          glasses,
+          tarsier.anchors.eyeY,
+          tarsier.anchors.headRx,
+          tarsier.anchors.eyeScale,
+        ),
+      );
+      expect(overlap(headphones, frames), `tarsier headphones vs ${glasses}`).toBe(0);
+    }
+
+    const bubble = layer(renderMouth("bubblegum", tarsier.anchors.mouthY, false));
+    const star = layer(
+      renderFaceDetail(
+        "star-sticker",
+        tarsier.anchors.eyeY,
+        tarsier.anchors.cheekY!,
+        tarsier.anchors.headRx,
+        tarsier.anchors.faceRx ?? 45,
+        false,
+        undefined,
+        true,
+        true,
+        tarsier.anchors.eyeScale,
+      ),
+    );
+    expect(overlap(star, bubble)).toBe(0);
+
+    for (const species of ["baboon", "gibbon", "capuchin"] as const) {
+      const geom = buildSpeciesGeometry(species, PRIMATE_SPECIES_MAP[species].natural);
+      const cheekY = Math.max(
+        geom.anchors.cheekY ?? Math.round((geom.anchors.eyeY + geom.anchors.mouthY) / 2),
+        geom.anchors.eyeY + 23,
+      );
+      const bandaid = layer(
+        renderAccessory("bandaid", undefined, cheekY, false, geom.anchors.faceRx ?? 45),
+      );
+      expect(overlap(bandaid, layer(geom.nose)), `${species} bandaid vs nose`).toBe(0);
+      expect(
+        overlap(bandaid, layer(renderEyes("wide", geom.anchors.eyeY, geom.anchors.eyeScale))),
+        `${species} bandaid vs eyes`,
+      ).toBe(0);
+    }
+
+    const lemur = buildSpeciesGeometry("lemur", PRIMATE_SPECIES_MAP.lemur.natural);
+    const tail = layer(lemur.tail!);
+    for (let y = 0; y < 256; y++) {
+      for (let x = 0; x < 256; x++) {
+        if (tail[(y * 256 + x) * 4 + 3]! > 128) {
+          expect((x - 127.5) ** 2 + (y - 127.5) ** 2).toBeLessThanOrEqual(128 ** 2);
         }
       }
     }

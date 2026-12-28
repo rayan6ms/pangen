@@ -54,30 +54,49 @@ export function fitForehead(
   eyes: PrimateEyeId,
   glasses: PrimateGlassesId,
   headwear: PrimateHeadwearId,
-  { eyeY, eyeScale, hatY, browDrop = 0, compactBrowY }: SpeciesGeometry["anchors"],
+  { eyeY, eyeScale, hatY, browDrop = 0, compactBrowY, browRidgeTop }: SpeciesGeometry["anchors"],
 ) {
   const depth = brimDepth[headwear] ?? 0;
   const largeEyes = eyeScale > 1.1;
   const round = glasses === "round" || glasses === "monocle";
-  const eyeClearance = largeEyes ? 26 : round ? 22 : glasses === "none" ? 15 : 20;
+  const eyeClearance = largeEyes
+    ? 26
+    : round
+      ? 22
+      : glasses === "heart"
+        ? 21
+        : glasses === "none"
+          ? 15
+          : 20;
   if (eyes !== "curious" && eyes !== "fierce") {
-    return { hatY: Math.min(hatY, eyeY - eyeClearance - depth) };
+    if (browRidgeTop !== undefined) {
+      const ridgeDy = glasses === "none" ? 0 : round ? -7 : -4;
+      const ridgeTop = browRidgeTop + ridgeDy;
+      return {
+        hatY: Math.min(hatY, eyeY - eyeClearance - depth, ridgeTop - depth - 2),
+        ridgeDy,
+      };
+    }
+    return { hatY: Math.min(hatY, eyeY - eyeClearance - depth), ridgeDy: 0 };
   }
   const browHeight = eyes === "curious" ? 7 : 4;
   if (compactBrowY !== undefined && glasses === "none") {
-    return { top: compactBrowY, hatY: Math.min(hatY, compactBrowY - depth - browHeight) };
+    return {
+      top: compactBrowY,
+      hatY: Math.min(hatY, compactBrowY - depth - browHeight),
+      ridgeDy: 0,
+    };
   }
   const lowest =
     eyeY - eyeClearance - (eyes === "curious" ? 6 : 7) + (glasses === "none" ? browDrop : 0);
   const top = Math.min(lowest, Math.max(lowest - 2, hatY + depth + browHeight));
-  return { top, hatY: Math.min(hatY, top - depth - browHeight) };
+  return { top, hatY: Math.min(hatY, top - depth - browHeight), ridgeDy: 0 };
 }
 
 // Keep the coat's hue, lifting dim highlights toward white even on custom coats.
-function browHighlight(colors: SpeciesColors, onFur: boolean): string {
-  const base = onFur ? colors.fur : colors.face;
+function browHighlight(colors: SpeciesColors, surface: string, onFur: boolean): string {
   // Keep thin brows legible at icon size on very dark backgrounds.
-  const minimum = Math.max(0.35, 3 * (hexLuminance(base) + 0.05) - 0.05);
+  const minimum = Math.max(0.35, 3 * (hexLuminance(surface) + 0.05) - 0.05);
   if (onFur && hexLuminance(colors.faceShadow) >= minimum) return colors.faceShadow;
   let tint = colors.furLight;
   for (let i = 0; i < 2 && hexLuminance(tint) < minimum; i++) {
@@ -96,6 +115,7 @@ export function renderBrows(
     browInset: inset = 0,
     compactBrowY,
     maskTop = 0,
+    foreheadSurface = "fur",
     browOutline = true,
   }: SpeciesGeometry["anchors"],
   colors: SpeciesColors,
@@ -103,10 +123,22 @@ export function renderBrows(
   if (top === undefined) return "";
   const left = leftEyeX(eyeScale);
   const right = 256 - left;
-  // Frames can lift the centre of the brow above the mask and onto the coat.
-  const onFur = top + 2 < maskTop;
-  const useLight = needsBrowHighlight(onFur ? colors.fur : colors.face);
-  const stroke = useLight ? browHighlight(colors, onFur) : INK;
+  // Frames can lift the centre of the brow above the mask hairline and onto the coat.
+  const browMidY =
+    top +
+    (eyes === "fierce"
+      ? compactBrowY !== undefined
+        ? 2
+        : 2.5
+      : compactBrowY !== undefined
+        ? 0.5
+        : 1.5);
+  const onFur = maskTop > 0 && browMidY < maskTop;
+  const nearHairline = maskTop > 0 && top <= maskTop + 2;
+  const furSurface = foreheadSurface === "accent" ? colors.accent : colors.fur;
+  const surface = onFur ? furSurface : colors.face;
+  const useLight = needsBrowHighlight(surface);
+  const stroke = useLight ? browHighlight(colors, surface, onFur) : INK;
   const underStroke = useLight ? INK : onFur ? colors.furLight : colors.faceShadow;
   // Shorten the outer tips where the forehead curves away above large eyes.
   let path: string;
@@ -123,7 +155,7 @@ export function renderBrows(
   }
   const width = eyes === "fierce" ? 4.4 : 3.8;
   const outline =
-    browOutline || useLight
+    browOutline || nearHairline || useLight
       ? `<path d="${path}" stroke="${underStroke}" stroke-width="${width + 2}" opacity="0.65"/>`
       : "";
   return outline + `<path d="${path}" stroke="${stroke}" stroke-width="${width}"/>`;
@@ -252,7 +284,7 @@ export function renderEyes(
     }
   }
 
-  return animate && !opaqueLenses
+  return animate && !opaqueLenses && eyes !== "happy" && eyes !== "sleepy" && eyes !== "tears"
     ? `<g class="pg-eyes" style="transform-origin:128px ${eyeY}px">${markup}</g>`
     : markup;
 }
@@ -342,6 +374,12 @@ export function renderMouth(mouth: PrimateMouthId, y: number, darkFace = false):
   }
 }
 
+function contrastRatio(firstHex: string, secondHex: string): number {
+  const l1 = hexLuminance(firstHex);
+  const l2 = hexLuminance(secondHex);
+  return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+}
+
 export function renderFaceDetail(
   detail: PrimateFaceDetailId | undefined,
   eyeY: number,
@@ -352,6 +390,8 @@ export function renderFaceDetail(
   accentColor?: string,
   hasBandage = false,
   mouthProp = false,
+  eyeScale = 1,
+  cheekSurfaceHex?: string,
 ): string {
   if (!detail || detail === "none") return "";
 
@@ -359,6 +399,7 @@ export function renderFaceDetail(
   const lx = 128 - cheekDx;
   const rx = 128 + cheekDx;
   const narrow = faceRx < 40;
+  const crowdedRight = hasBandage && mouthProp;
 
   switch (detail) {
     case "blush": {
@@ -386,21 +427,23 @@ export function renderFaceDetail(
     case "scar": {
       const scarColor = darkFace ? "#ffe4e6" : "#881337";
       const start = lx + 9;
-      const mirror = hasBandage && mouthProp ? ' transform="translate(256 0) scale(-1 1)"' : "";
-      return `<path d="M${start} ${cheekY - 7} l-12 15 m1 -8 l6 5 m-2 -10 l6 5" stroke="${scarColor}" stroke-width="2.8"${mirror}/>`;
+      const sy = crowdedRight ? Math.min(cheekY, eyeY + 22) : cheekY;
+      const mirror = crowdedRight ? ' transform="translate(256 0) scale(-1 1)"' : "";
+      return `<path d="M${start} ${sy - 7} l-12 15 m1 -8 l6 5 m-2 -10 l6 5" stroke="${scarColor}" stroke-width="2.8"${mirror}/>`;
     }
 
     case "star-sticker": {
       const fill = accentColor ?? "#fde047";
       const inset = narrow ? 2 : 4;
       const cx = hasBandage !== mouthProp ? lx + inset : rx - inset;
-      const cy = cheekY;
+      const cy = crowdedRight ? Math.min(cheekY, eyeY + 24) : cheekY;
       return `<path d="M${cx} ${cy - 8.5} L${cx + 2.5} ${cy - 2.5} L${cx + 8.5} ${cy - 2} L${cx + 3.8} ${cy + 1.9} L${cx + 5.2} ${cy + 8} L${cx} ${cy + 4.7} L${cx - 5.2} ${cy + 8} L${cx - 3.8} ${cy + 1.9} L${cx - 8.5} ${cy - 2} L${cx - 2.5} ${cy - 2.5} Z" fill="${fill}" stroke="${INK}" stroke-width="2.2"/>`;
     }
 
     case "sweat-drop": {
-      const sx = Math.min(182, 128 + headRx - 10);
-      const sy = eyeY - 18;
+      const minSx = eyeScale > 1.1 ? 186 : 176;
+      const sx = Math.max(minSx, Math.min(188, 128 + headRx - 10));
+      const sy = eyeScale > 1.1 ? eyeY - 26 : eyeY - 22;
       return (
         `<path d="M${sx} ${sy - 11} C${sx + 9} ${sy + 1} ${sx + 9} ${sy + 11} ${sx} ${sy + 11} C${sx - 9} ${sy + 11} ${sx - 9} ${sy + 1} ${sx} ${sy - 11} Z" fill="#38bdf8" stroke="${INK}" stroke-width="2.6"/>` +
         `<circle cx="${sx - 2.5}" cy="${sy + 3}" r="2" fill="#fff" opacity="0.85"/>`
@@ -408,7 +451,15 @@ export function renderFaceDetail(
     }
 
     case "war-paint": {
-      const paint = accentColor ?? (darkFace ? "#38bdf8" : "#ef4444");
+      let defaultPaint = darkFace ? "#38bdf8" : "#ef4444";
+      if (!accentColor && cheekSurfaceHex && contrastRatio(defaultPaint, cheekSurfaceHex) < 3) {
+        defaultPaint = darkFace
+          ? "#f8fafc"
+          : contrastRatio("#1e293b", cheekSurfaceHex) >= 3
+            ? "#1e293b"
+            : "#f8fafc";
+      }
+      const paint = accentColor ?? defaultPaint;
       const half = narrow ? 6 : 8;
       return (
         `<path d="M${lx - half} ${cheekY - 2} L${lx + half} ${cheekY - 1} M${lx - half + 2} ${cheekY + 5} L${lx + half - 1} ${cheekY + 6}" stroke="${paint}" stroke-width="3.8"/>` +
@@ -573,10 +624,11 @@ export function renderGlasses(
 
   const lx = 103;
   const rx = 256 - lx;
-  const templeLeft = Math.max(66, 128 - headRx);
-  const templeRight = Math.min(190, 128 + headRx);
   // Gently expand frames for large-eyed species like Tarsier (eyeScale 1.32)
   const frameScale = eyeScale > 1.1 ? f(Math.min(1.22, 1 + (eyeScale - 1) * 0.65)) : 1;
+  const templeSpan = frameScale > 1 ? Math.round(headRx / frameScale) : headRx;
+  const templeLeft = Math.max(66, 128 - templeSpan);
+  const templeRight = Math.min(190, 128 + templeSpan);
 
   let inner: string;
   switch (glasses) {
@@ -599,20 +651,30 @@ export function renderGlasses(
       );
     }
 
-    case "shades":
+    case "shades": {
+      const rim = darkSurface ? "#cbd5e1" : INK;
       inner =
-        `<rect x="82" y="${eyeY - 14}" width="40" height="27" rx="8" fill="#111827" stroke="${INK}" stroke-width="3.6"/>` +
-        `<rect x="134" y="${eyeY - 14}" width="40" height="27" rx="8" fill="#111827" stroke="${INK}" stroke-width="3.6"/>` +
-        `<path d="M122 ${eyeY - 3} L134 ${eyeY - 3} M82 ${eyeY - 5} L${templeLeft} ${eyeY - 7} M174 ${eyeY - 5} L${templeRight} ${eyeY - 7}" stroke="${INK}" stroke-width="4"/>` +
+        `<rect x="82" y="${eyeY - 14}" width="40" height="27" rx="8" fill="#111827" stroke="${rim}" stroke-width="3.6"/>` +
+        `<rect x="134" y="${eyeY - 14}" width="40" height="27" rx="8" fill="#111827" stroke="${rim}" stroke-width="3.6"/>` +
+        `<path d="M122 ${eyeY - 3} L134 ${eyeY - 3} M82 ${eyeY - 5} L${templeLeft} ${eyeY - 7} M174 ${eyeY - 5} L${templeRight} ${eyeY - 7}" stroke="${rim}" stroke-width="4"/>` +
         `<path d="M90 ${eyeY - 8} L100 ${eyeY + 6} M142 ${eyeY - 8} L152 ${eyeY + 6}" stroke="#fff" stroke-width="3" opacity="0.35"/>`;
       break;
+    }
 
-    case "aviator":
+    case "aviator": {
+      const leftLens = `M82 ${eyeY - 11} H122 C122 ${eyeY + 12} 110 ${eyeY + 18} 98 ${eyeY + 16} C86 ${eyeY + 14} 82 ${eyeY + 4} 82 ${eyeY - 11} Z`;
+      const rightLens = `M134 ${eyeY - 11} H174 C174 ${eyeY + 4} 170 ${eyeY + 14} 158 ${eyeY + 16} C146 ${eyeY + 18} 134 ${eyeY + 12} 134 ${eyeY - 11} Z`;
+      const bridge = `M84 ${eyeY - 11} H172 M122 ${eyeY - 4} Q128 ${eyeY - 7} 134 ${eyeY - 4}`;
+      const outline = darkSurface
+        ? ""
+        : `<path d="${leftLens}" stroke="${INK}" stroke-width="5.6"/><path d="${rightLens}" stroke="${INK}" stroke-width="5.6"/><path d="${bridge}" stroke="${INK}" stroke-width="5.6"/>`;
       inner =
-        `<path d="M82 ${eyeY - 11} H122 C122 ${eyeY + 12} 110 ${eyeY + 18} 98 ${eyeY + 16} C86 ${eyeY + 14} 82 ${eyeY + 4} 82 ${eyeY - 11} Z" fill="#0f766e" fill-opacity="${tintOpacity}" stroke="#eab308" stroke-width="3.6"/>` +
-        `<path d="M134 ${eyeY - 11} H174 C174 ${eyeY + 4} 170 ${eyeY + 14} 158 ${eyeY + 16} C146 ${eyeY + 18} 134 ${eyeY + 12} 134 ${eyeY - 11} Z" fill="#0f766e" fill-opacity="${tintOpacity}" stroke="#eab308" stroke-width="3.6"/>` +
-        `<path d="M84 ${eyeY - 11} H172 M122 ${eyeY - 4} Q128 ${eyeY - 7} 134 ${eyeY - 4}" stroke="#eab308" stroke-width="3.6"/>`;
+        outline +
+        `<path d="${leftLens}" fill="#0f766e" fill-opacity="${tintOpacity}" stroke="#eab308" stroke-width="3.6"/>` +
+        `<path d="${rightLens}" fill="#0f766e" fill-opacity="${tintOpacity}" stroke="#eab308" stroke-width="3.6"/>` +
+        `<path d="${bridge}" stroke="#eab308" stroke-width="3.6"/>`;
       break;
+    }
 
     case "monocle": {
       const radius = eyeScale > 1.1 ? 23 : 19;
@@ -644,19 +706,26 @@ export function renderGlasses(
 
     case "heart": {
       const frame = accentColor ?? "#ec4899";
-      const heartPath = (cx: number) =>
-        `<path d="M${cx} ${eyeY + 16} C${cx - 20} ${eyeY + 4} ${cx - 22} ${eyeY - 16} ${cx - 8} ${eyeY - 16} C${cx - 2} ${eyeY - 16} ${cx} ${eyeY - 10} ${cx} ${eyeY - 8} C${cx} ${eyeY - 10} ${cx + 2} ${eyeY - 16} ${cx + 8} ${eyeY - 16} C${cx + 22} ${eyeY - 16} ${cx + 20} ${eyeY + 4} ${cx} ${eyeY + 16} Z" fill="${frame}" fill-opacity="0.34" stroke="${frame}" stroke-width="3.6"/>`;
+      const heartD = (cx: number) =>
+        `M${cx} ${eyeY + 16} C${cx - 20} ${eyeY + 4} ${cx - 22} ${eyeY - 16} ${cx - 8} ${eyeY - 16} C${cx - 2} ${eyeY - 16} ${cx} ${eyeY - 10} ${cx} ${eyeY - 8} C${cx} ${eyeY - 10} ${cx + 2} ${eyeY - 16} ${cx + 8} ${eyeY - 16} C${cx + 22} ${eyeY - 16} ${cx + 20} ${eyeY + 4} ${cx} ${eyeY + 16} Z`;
+      const edge = darkSurface ? "#f8fafc" : INK;
+      const outline =
+        isDarkColor(frame) === darkSurface
+          ? `<path d="${heartD(lx)}" stroke="${edge}" stroke-width="6"/><path d="${heartD(rx)}" stroke="${edge}" stroke-width="6"/>`
+          : "";
       inner =
-        heartPath(lx) +
-        heartPath(rx) +
+        outline +
+        `<path d="${heartD(lx)}" fill="${frame}" fill-opacity="0.34" stroke="${frame}" stroke-width="3.6"/>` +
+        `<path d="${heartD(rx)}" fill="${frame}" fill-opacity="0.34" stroke="${frame}" stroke-width="3.6"/>` +
         `<path d="M${lx + 16} ${eyeY - 4} Q128 ${eyeY - 8} ${rx - 16} ${eyeY - 4} M${lx - 17} ${eyeY - 6} L${templeLeft} ${eyeY - 8} M${rx + 17} ${eyeY - 6} L${templeRight} ${eyeY - 8}" stroke="${frame}" stroke-width="3.4"/>`;
       break;
     }
 
     case "pixel": {
       const y0 = eyeY - 11;
+      const rim = darkSurface ? "#cbd5e1" : INK;
       inner =
-        `<path d="M76 ${y0} H180 V${y0 + 7} H172 V${y0 + 14} H165 V${y0 + 21} H141 V${y0 + 14} H134 V${y0 + 7} H122 V${y0 + 14} H115 V${y0 + 21} H91 V${y0 + 14} H84 V${y0 + 7} H76 Z" fill="#111827" stroke="${INK}" stroke-width="2.4" stroke-linejoin="miter"/>` +
+        `<path d="M76 ${y0} H180 V${y0 + 7} H172 V${y0 + 14} H165 V${y0 + 21} H141 V${y0 + 14} H134 V${y0 + 7} H122 V${y0 + 14} H115 V${y0 + 21} H91 V${y0 + 14} H84 V${y0 + 7} H76 Z" fill="#111827" stroke="${rim}" stroke-width="2.4" stroke-linejoin="miter"/>` +
         `<rect x="92" y="${y0 + 5}" width="7" height="5" fill="#fff" opacity="0.88"/>` +
         `<rect x="100" y="${y0 + 10}" width="7" height="5" fill="#fff" opacity="0.88"/>` +
         `<rect x="142" y="${y0 + 5}" width="7" height="5" fill="#fff" opacity="0.88"/>` +
@@ -913,7 +982,7 @@ export function renderAccessory(
       );
 
     case "bandaid": {
-      const dx = Math.min(30, Math.round(faceRx * 0.72));
+      const dx = Math.min(36, Math.round(faceRx * 0.8));
       return (
         `<g transform="translate(${left ? 128 - dx : 128 + dx} ${cheekY}) rotate(${left ? 16 : -16})">` +
         `<rect x="-13" y="-6" width="26" height="12" rx="5" fill="#fde68a" stroke="${INK}" stroke-width="2.6"/>` +

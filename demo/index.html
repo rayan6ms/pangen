@@ -195,7 +195,8 @@
       .species-field {
         grid-column: span 2;
       }
-      label {
+      label,
+      .field {
         display: flex;
         flex-direction: column;
         min-width: 0;
@@ -389,9 +390,9 @@
           </label>
           <div class="actions">
             <button id="randomBtn" class="primary" type="button">Randomize</button>
-            <button id="copyBtn" type="button">Copy SVG</button>
+            <button id="copyBtn" type="button" title="Copy inline web SVG (CSS clip-path, zero defs IDs)">Copy SVG</button>
             <button id="copyIdBtn" type="button">Copy ID</button>
-            <button id="downloadSvgBtn" type="button">Download SVG</button>
+            <button id="downloadSvgBtn" type="button" title="Download standalone SVG (clipPath defs for design tools)">Download SVG</button>
             <button id="downloadPngBtn" type="button">Download PNG</button>
           </div>
         </div>
@@ -465,20 +466,20 @@
               <option value="square">Square</option>
             </select>
           </label>
-          <label>
-            Border Ring
+          <div class="field">
+            <label for="borderCheck">Border Ring</label>
             <div class="inline-row">
               <input id="borderCheck" type="checkbox" checked />
-              <input id="borderColor" type="color" aria-label="Border color" />
+              <input id="borderColor" type="color" value="#60a5fa" aria-label="Border color" />
             </div>
-          </label>
-          <label>
-            Accent Tint
+          </div>
+          <div class="field">
+            <label for="accentCheck">Accent Tint</label>
             <div class="inline-row">
               <input id="accentCheck" type="checkbox" />
               <input id="accentColor" type="color" value="#6366f1" aria-label="Accent tint color" />
             </div>
-          </label>
+          </div>
           <div class="toggles">
             <label>
               <input id="flipCheck" type="checkbox" />
@@ -797,6 +798,11 @@
         render();
       });
 
+      avatarIdInput.addEventListener("blur", () => {
+        avatarIdInput.value = latestId;
+        avatarIdInput.removeAttribute("aria-invalid");
+      });
+
       document.getElementById("randomBtn").addEventListener("click", () => {
         seedInput.value = `rand-${Math.random().toString(36).slice(2)}`;
         generate();
@@ -880,6 +886,8 @@
           state = { ...preset.config };
           bgStyle = preset.config.bgStyle ?? "spotlight";
           borderHex = preset.ring;
+          useAccent = false;
+          animate = false;
           flip = false;
           render();
         });

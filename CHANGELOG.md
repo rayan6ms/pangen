@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.7.9] - 2026-12-28
+
+### Fixed
+- Improved raised/fierce brow contrast when lifted onto fur hairlines or forehead markings (chimpanzee, squirrel monkey, marmoset, macaque, proboscis, colobus, orangutan), and verified contrast against actual rasterized pixels.
+- Shifted gorilla and baboon static brow ridges clear of glasses and headwear, and adapted custom-coat brow ridge contrast.
+- Selected contrast-safe default `war-paint` colors across all 120 species × palette combinations (including red/warm faces like bald uakari and snow macaque).
+- Positioned `sweat-drop`, `bandaid`, cheek stickers/scars with mouth props, and tarsier headphone ear cups/eyelids/blink animations cleanly without overlaps; excluded gorilla from curated `bandaid` rolls; kept spider monkey eye patches invariant behind opaque shades; tucked the lemur tail inside circle bounds.
+- Added contrast outlines/rims for `shades`, `pixel`, `aviator`, and `heart` glasses on matching face luminances.
+- Improved `<pangen-avatar>` Declarative Shadow DOM reuse, `img.alt` XML control-char sanitization, CSS `border-radius` clipping for rounded/circle shapes, and non-positive `border-width` handling.
+- Made CLI `--list ""` and `--size` bounds (`1–16384`) validation consistent, fixed playground HTML label nesting, `#avatarId` blur sync, and preset card resets, and updated scoped CLI/JSDoc documentation.
+
 ## [0.7.8] - 2026-12-26
 
 ### Fixed

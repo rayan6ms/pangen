@@ -152,6 +152,14 @@ function validateBorderWidth(flag, raw) {
   return value;
 }
 
+function validateSize(flag, raw) {
+  const value = validatePositiveNumber(flag, raw);
+  if (value < 1 || value > 16384) {
+    fail(`Invalid ${flag} "${raw}". Expected a number between 1 and 16384.`);
+  }
+  return value;
+}
+
 function readVersion() {
   const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
   return pkg.version;
@@ -238,9 +246,12 @@ function main(argv) {
         const key =
           inlineValue !== null
             ? inlineValue
-            : argv[i + 1] && !argv[i + 1].startsWith("-")
+            : i + 1 < argv.length && !argv[i + 1].startsWith("-")
               ? argv[++i]
               : "species";
+        if (key === "") {
+          fail(`Missing value for ${arg}. Valid: ${Object.keys(LISTS).join(", ")}`);
+        }
         const items = Object.hasOwn(LISTS, key) ? LISTS[key] : undefined;
         if (!items) {
           fail(`Unknown list "${key}". Valid: ${Object.keys(LISTS).join(", ")}`);
@@ -348,7 +359,7 @@ function main(argv) {
         options.animate = true;
         break;
       case "--size":
-        options.size = validatePositiveNumber(arg, next());
+        options.size = validateSize(arg, next());
         break;
       case "--title":
         options.title = next();

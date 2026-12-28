@@ -293,6 +293,7 @@ describe("pangen", () => {
         expect(["none", "crown", "halo", "flower"]).toContain(headwear);
       if (species === "proboscis")
         expect(["yawn", "whistle", "bubblegum", "open"]).not.toContain(mouth);
+      if (species === "gorilla") expect(accessory).not.toBe("bandaid");
       if (species === "mandrill" || species === "emperor-tamarin") {
         expect(mouth).not.toBe("bubblegum");
         expect(accessory).not.toBe("bandaid");
@@ -1250,6 +1251,30 @@ describe("pangen", () => {
       for (const eyes of ["tears", "fierce", "curious"] as const) {
         expect(createPrimateAvatar({ ...base, eyes }).svg).not.toBe(wide.svg);
       }
+      // Spider-monkey eye patches also stay invariant across hidden eyes behind opaque shades
+      expect(createPrimateAvatar({ species: "spider-monkey", glasses, eyes: "bright" }).svg).toBe(
+        createPrimateAvatar({ species: "spider-monkey", glasses, eyes: "happy" }).svg,
+      );
+      // Dark-surface opaque shades receive a readable light rim stroke
+      expect(createPrimateAvatar({ species: "lemur", glasses }).svg).toContain('stroke="#cbd5e1"');
+    }
+
+    // Tarsier eyelids use face skin (not iris accent), blink wraps iris + eyes, and closed eyes do not blink
+    const tarsierChill = createPrimateAvatar({
+      species: "tarsier",
+      eyes: "chill",
+      animate: true,
+    }).svg;
+    expect(tarsierChill).toContain('fill="#baa088" stroke="#1c171a" stroke-width="3.6"');
+    expect(tarsierChill).toMatch(/class="pg-eyes"[^>]*><circle cx="101" cy="120" r="22"/);
+    for (const closed of ["happy", "sleepy", "tears"] as const) {
+      const closedAnim = createPrimateAvatar({
+        species: "gorilla",
+        eyes: closed,
+        animate: true,
+      }).svg;
+      expect(closedAnim).not.toContain('class="pg-eyes"');
+      expect(closedAnim).not.toContain("<style>");
     }
   });
 
@@ -1599,12 +1624,15 @@ describe("pangen", () => {
       expect(srcWrites).toBe(2);
       expect(styleWrites).toBe(1);
 
-      // Whitespace border-width falls back to default 8 (not clamped 1); circle ring overdraws +4 outward
+      // Whitespace or non-positive border-width falls back to default 8 (not clamped 1); circle ring overdraws +4 outward
       el.border = "#ffffff";
       expect(el.avatar?.svg).toContain(
         '<circle cx="128" cy="128" r="126" stroke="#ffffff" stroke-width="12"/>',
       );
       expect(el.avatar?.svg).toContain("translate(8 8)");
+      el.borderWidth = 0;
+      expect(el.avatar?.svg).toContain("translate(8 8)");
+      expect(styleEl._text).toContain("border-radius:50%;overflow:hidden");
 
       // Reflected JS properties sync attributes & re-render without shadowing Element.prototype.animate
       el.bgColor = "#112233";
@@ -1658,6 +1686,11 @@ describe("pangen", () => {
       decorative.connectedCallback();
       expect(emptyAltWrites).toBe(1);
       expect(emptyImg._alt).toBe("");
+
+      // Control-character title is sanitized consistently on shadow img.alt
+      emptyTitleAttrs.set("title", "Hi\x00\x07!");
+      decorative.render();
+      expect(emptyImg._alt).toBe("Hi!");
 
       // Pre-upgrade own properties flush on connect in a single render and stay reactive
       const upgradeAttrs = new Map<string, string>();
@@ -1733,6 +1766,27 @@ describe("pangen", () => {
       new DeclarativeTestElement();
       expect(attachCalls).toBe(0);
       expect(replacedNodes).toBe(2);
+
+      // Reuses pre-rendered Declarative Shadow DOM <style> + <img part="img"> without wiping SSR nodes
+      let ssrReplaced = 0;
+      const ssrStyle = { textContent: "ssr" };
+      const ssrImg = { src: "data:ssr", alt: "ssr" };
+      const ssrRoot = {
+        append: () => {},
+        replaceChildren: () => {
+          ssrReplaced += 1;
+        },
+        querySelector: (sel: string) =>
+          sel === "style" ? ssrStyle : sel === 'img[part="img"]' ? ssrImg : null,
+      } as unknown as ShadowRoot;
+      class SsrDeclarativeElement extends PangenAvatarElement {
+        get shadowRoot() {
+          return ssrRoot;
+        }
+      }
+      new SsrDeclarativeElement();
+      expect(ssrReplaced).toBe(0);
+      expect(ssrImg.src).toBe("data:ssr");
     } finally {
       (globalThis as Record<string, unknown>).document = origDocument;
     }
@@ -1889,6 +1943,7 @@ describe("pangen", () => {
     for (const badArgs of [
       ["--list", "toString"],
       ["--list="],
+      ["--list", ""],
       ["--species", "not-a-species"],
       ["--preset", "not-a-preset"],
       ["--id", presetId, "--id", presetId],
@@ -1898,6 +1953,8 @@ describe("pangen", () => {
       ["--preset", "primate-tarsier", "--seed", "seed-a"],
       ["--id", "bad-id"],
       ["--size", "abc"],
+      ["--size", "0.5"],
+      ["--size", "99999"],
       ["--bg", "not-hex"],
       ["--border-width", "12"],
       ["--border", "ffffff", "--border-width", "30"],

@@ -281,7 +281,7 @@ export type PrimateRenderOptions = {
   clipMode?: PrimateClipMode | undefined;
   /** Optional outer ring/border matching `shape` (hex color or `{ color, width }`). */
   border?: PrimateBorderOption | undefined;
-  /** Optional 6-digit hex color to tint themeable headwear, glasses, outfits, face details, and accessories. */
+  /** Optional 6-digit hex color to tint themeable headwear, glasses, outfits, earrings, face details, and accessories. */
   accentColor?: string | undefined;
   /** Optional per-token hex color overrides merged onto the resolved species palette. */
   colors?: Partial<SpeciesColors> | undefined;
@@ -312,7 +312,7 @@ export type PrimateCreateOptions = {
   clipMode?: PrimateClipMode | undefined;
   /** Optional outer ring/border matching `shape` (hex color or `{ color, width }`). */
   border?: PrimateBorderOption | undefined;
-  /** Optional 6-digit hex color to tint themeable headwear, glasses, outfits, face details, and accessories. */
+  /** Optional 6-digit hex color to tint themeable headwear, glasses, outfits, earrings, face details, and accessories. */
   accentColor?: string | undefined;
   /** Optional per-token hex color overrides merged onto the resolved species palette. */
   colors?: Partial<SpeciesColors> | undefined;
